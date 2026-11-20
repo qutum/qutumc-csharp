@@ -24,9 +24,5 @@
 		<OutputPath>..\bin\</OutputPath>
 	</PropertyGroup>
 
-	<ItemGroup>
-		<ProjectReference Include="..\parser\parser.csproj" />
-	</ItemGroup>
-
 	<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

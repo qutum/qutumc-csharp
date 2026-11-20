@@ -31,7 +31,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\syntax\syntax.csproj" />
 		<ProjectReference Include="..\other\other.csproj" />
 	</ItemGroup>
 

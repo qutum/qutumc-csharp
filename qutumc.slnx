@@ -10,6 +10,4 @@
 	<Project Path="qutumc/qutumc.csproj" />
 	<Project Path="parser-test/parser-test.csproj" />
 	<Project Path="syntax-test/syntax-test.csproj" />
-	<Project Path="other/other.csproj" />
-	<Project Path="other-test/other-test.csproj" />
 </Solution>
