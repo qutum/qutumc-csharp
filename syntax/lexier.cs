@@ -386,7 +386,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 	}
 	protected override void Eor(Bytex via)
 	{
-		if (lexs.size.zero || Buf(lexs.size - 1).key != K.EOL)
+		if (lexs.nil || Buf(lexs.size - 1).key != K.EOL)
 			Lexi(K.EOL, (via, via), null); // eol at end of read
 		Lexi(default, (via, via), null);
 	}

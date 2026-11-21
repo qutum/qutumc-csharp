@@ -163,7 +163,7 @@ public partial class Synter<K, L, N, T, Ler>
 		if (+forms.size is 0 or > 32767)
 			throw new($"{nameof(forms)} size {forms.size}");
 		stack = new() { altRec = a => alts[a].rec };
-		init = forms[Formx.Z] ?? forms[Formx.One];
+		init = forms[Formx.Z] ?? forms[Formx.l];
 		foreach (var (f, fx) in forms.Each())
 			f?.index = fx;
 		InitDump();
@@ -319,7 +319,7 @@ public partial class Synter<K, L, N, T, Ler>
 		for (; rec.sx.no; key = ler.Next() ? keyOrd(ler) : default)
 			// not found, fake it
 			if (key == default) {
-				var sx = Stax.One;
+				var sx = Stax.l;
 				foreach (var (_, x) in recSs.Each())
 					if (recSs[x][^1] >= sx && Fake(key, x, recSs[x][^1]) is var r && r.tx.yes)
 						if (r.tx > sx || r.want > rec.want)

@@ -269,7 +269,7 @@ public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 	// first line and column are 1, column is byte index inside line, error: ~err index
 	public (Jot line, Jov col) LineCol(Jov<X<Lexi<K>>> jot)
 	{
-		if (lexs.size.zero)
+		if (lexs.nil)
 			return ((1, 1), (1, 1));
 		var (on, via) = jot; Bytex bo, bv;
 		if (+on >= 0) {
@@ -314,9 +314,9 @@ public partial class Lexier<K>
 					begin]; // for lexi end
 				foreach (var (wad, wx) in prod.Each(1)) {
 					var first = firsts[wx];
-					if (wad.size.zero)
+					if (wad.nil)
 						throw new($"No altern in {Kw(k, wx)}");
-					if (wad.head.size.zero) // empty alt for option wad
+					if (wad.head.nil) // empty alt for option wad
 						if (wx == 1) throw new($"Empty altern in first wad {Kw(k, 1)}");
 						else if (+wad.size == 1) throw new($"No byte in {Kw(k, wx)}");
 						else if (wad.redo) throw new($"Redo empty {Kw(k, wx)}.1");
@@ -331,9 +331,9 @@ public partial class Lexier<K>
 				foreach (var (wad, wx) in prod.Each(1)) {
 					// build alt
 					lasts[wx] = [];
-					foreach (var (alt, ax) in wad.Each(Altx.One)) {
+					foreach (var (alt, ax) in wad.Each(Altx.l)) {
 						var bz = (Bytex)alt.Sum(b => b.str.Length + (b.one.size > 0 ? 1 : 0));
-						if (alt.size.zero ? ax > Altx.One : bz.zero)
+						if (alt.nil ? ax > Altx.l : bz.zero)
 							throw new($"No byte in {Kw(k, wx)}.{ax}");
 						if (+bz > AltBytez)
 							throw new($"{Kw(k, wx)}.{ax} exceeds {AltBytez} bytes");
@@ -360,7 +360,7 @@ public partial class Lexier<K>
 								if (lasts[wy].Any(last => last.next[b] != null))
 									throw new($"{Kw(k, wx)} and {Kw(k, wy)} clash over dup");
 						}
-					if (wad.head.size.pos)
+					if (wad.head.any)
 						lasts[wx - 1] = null; // TODO test this
 				}
 			}

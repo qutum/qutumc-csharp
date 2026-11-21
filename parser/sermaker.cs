@@ -115,7 +115,7 @@ public partial class SerMaker<K, N>
 	// phase 1: find first keys of each name and each alt want
 	public void Firsts()
 	{
-		if (firstAs.head.size.pos)
+		if (firstAs.head.any)
 			return;
 		for (bool loop = true; !(loop = !loop);)
 			foreach (var (p, nx) in prods.Each()) {
@@ -263,7 +263,7 @@ public partial class SerMaker<K, N>
 	// phase 2: make all transition forms
 	public void Forms()
 	{
-		if (forms.size.pos)
+		if (forms.any)
 			return;
 		Items init = [];
 		AddItem(init, alts.head, Conx.Z, KordXs.One(keys.size, Kordx.Z), default, 1);
@@ -447,7 +447,7 @@ public partial class SerMaker<K, N>
 				// content
 				if (+a.size > 30)
 					throw new($"{p.name}.{pax} size {a.size}");
-				if (a.size.zero && ax.zero)
+				if (a.nil && ax.zero)
 					throw new($"initial {p.name}.{pax} emppty");
 				foreach (var c in a)
 					if (c.K) {
@@ -471,14 +471,14 @@ public partial class SerMaker<K, N>
 				if (a.rec && ax.zero)
 					throw new($"initial {p.name}.{pax} recovery");
 				if (a.rec)
-					if (a.size.pos && a.tail.K)
+					if (a.any && a.tail.K)
 						recs.Add(keyOrd(a.tail.k));
 					else
 						throw new($"{p.name}.{pax} no final lexic key");
 				// synt
-				if (a.synt == 2 && (a.size.zero || a.head.K))
+				if (a.synt == 2 && (a.nil || a.head.K))
 					throw new($"{p.name}.{pax} leftmost not name");
-				if (a.synt == 3 && (a.size.zero || a.tail.K))
+				if (a.synt == 3 && (a.nil || a.tail.K))
 					throw new($"{p.name}.{pax} rightmost not name");
 				alts[a.index = ax++] = a;
 				if (np != p)

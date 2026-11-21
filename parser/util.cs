@@ -27,14 +27,18 @@ public struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperators<X<_>, 
 	int x;
 	/// <summary>== 0</summary>
 	public readonly bool zero => x == 0;
-	/// <summary>> 0</summary>
-	public readonly bool pos => x > 0;
-	/// <summary>&lt; 0</summary>
-	public readonly bool neg => x < 0;
 	/// <summary>>= 0</summary>
 	public readonly bool zpos => x >= 0;
 	/// <summary>&lt;= 0</summary>
 	public readonly bool zneg => x <= 0;
+	/// <summary>> 0</summary>
+	public readonly bool pos => x > 0;
+	/// <summary>&lt; 0</summary>
+	public readonly bool neg => x < 0;
+	/// <summary>> 1</summary>
+	public readonly bool pos1 => x > 1;
+	/// <summary>&lt; -1</summary>
+	public readonly bool neg1 => x < -1;
 	/// <summary>!= -1</summary>
 	public readonly bool yes => x != -1;
 	/// <summary>== -1</summary>
@@ -42,7 +46,7 @@ public struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperators<X<_>, 
 	/// <summary>0</summary>
 	public static readonly X<_> Z = default;
 	/// <summary>1</summary>
-	public static readonly X<_> One = (X<_>)1;
+	public static readonly X<_> l = (X<_>)1;
 	/// <summary>-1</summary>
 	public static readonly X<_> No = (X<_>)(-1);
 
@@ -74,19 +78,28 @@ public struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperators<X<_>, 
 #pragma warning restore CS0661 // Type defines operator == or operator != but does not override Object.GetHashCode()
 #pragma warning restore CS0660 // Type defines operator == or operator != but does not override Object.Equals(object o)
 
+/// <summary>size of data, may overflow</summary>
+public interface ISize<out X> where X : IUnaryPlusOperators<X, int>
+{
+	/// <summary>size of data, may overflow</summary>
+	public X size { get; }
+}
+
 /// <summary>jot of data, [on,to] inclusive end, default size should be 1</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
-public struct Jot<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+public struct Jot<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>index on head, [on]==head</summary>
 	public X on;
 	/// <summary>inclusive index to tail, tail==[to]</summary>
 	public X to;
 
+	/// <summary>not empty, on &lt;= to, also size > 0 if no overflow</summary>
+	public readonly bool any => +on <= +to;
+	/// <summary>empty, on > to, also size <= 0 if no overflow</summary>
+	public readonly bool nil => +on > +to;
 	/// <summary>to - on + 1, default is 1, may overflow</summary>
 	public readonly X size => to + -+on + 1;
-	/// <summary>on &lt;= to, also size > 0</summary>
-	public readonly bool any => +on <= +to;
 	public readonly Range range => +on..+(to + 1);
 	public readonly void Deconstruct(out X on, out X to) => (on, to) = (this.on, this.to);
 
@@ -98,23 +111,26 @@ public struct Jot<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAddition
 	/// <summary>enumerate a copy of this jot</summary>
 	public readonly IEnumerator<X> GetEnumerator()
 	{
-		X x = on; for (; +x < +to; x += 1) yield return x;
-		if (+x == +to) yield return x; // no overflow
+		X x = on; if (+x > +to) yield break;
+	get: yield return x;
+		if (+x < +to) { x += 1; goto get; } // no overflow
 	}
 }
 /// <summary>jot of data, [on,via) exclusive end, default size should be 0</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
-public struct Jov<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+public struct Jov<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>index on head, [on]==head</summary>
 	public X on;
 	/// <summary>exclusive index via tail, tail==[via-1]</summary>
 	public X via;
 
+	/// <summary>not empty, on &lt; via, also size > 0 if no overflow</summary>
+	public readonly bool any => +on < +via;
+	/// <summary>empty, on >= via, also size <= 0 if no overflow</summary>
+	public readonly bool nil => +on >= +via;
 	/// <summary>via - on, default is 0, may overflow</summary>
 	public readonly X size => via + -+on;
-	/// <summary>on &lt; via, also size > 0</summary>
-	public readonly bool any => +on < +via;
 	public readonly Range range => +on..+via;
 	public readonly void Deconstruct(out X on, out X via) => (on, via) = (this.on, this.via);
 
@@ -129,12 +145,18 @@ public struct Jov<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAddition
 
 /// <summary>array jot at typed index (or int). use 'ref this' to change the jot</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
-public struct Arr<X, T> : IEnum<T> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+public struct Arr<X, T> : ISize<X>, IEnum<T>
+	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>actual array, may large than <see cref="j">jot</see></summary>
 	public T[] s;
 	/// <summary>jot</summary>
 	public Jov<X> j;
+
+	/// <summary>not empty</summary>
+	public readonly bool any => j.any;
+	/// <summary>empty</summary>
+	public readonly bool nil => j.nil;
 	/// <summary>size, should &lt;= <see cref="s">actual array</see> length</summary>
 	public readonly X size => j.size;
 	/// <summary>read or write at typed index inside <see cref="j">jot</see></summary>
@@ -231,9 +253,15 @@ public static class ArrExtention
 }
 
 /// <summary>array jot at typed index (or int). no need 'ref this' vs <see cref="Arr{X, T}"/></summary>
-public class List<X, T> : IEnum<T> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+public class List<X, T> : ISize<X>, IEnum<T>
+	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	Arr<X, T> s;
+
+	/// <summary>not empty</summary>
+	public bool any => s.any;
+	/// <summary>empty</summary>
+	public bool nil => s.nil;
 	/// <summary>size, should &lt;= actual array length</summary>
 	public X size => s.size;
 	/// <summary>read or write at typed index inside jot</summary>
