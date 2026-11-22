@@ -5,7 +5,7 @@
 // http://qutum.com  http://qutum.cn
 //
 global using Bytex = qutum.parser.X<byte>;
-global using JovBx = qutum.parser.Jov<qutum.parser.X<byte>>;
+global using JotBx = qutum.parser.Jot<qutum.parser.X<byte>>;
 global using Lexix = qutum.parser.X<qutum.parser.Lexi<qutum.syntax.Lek>>;
 using qutum.parser;
 using System;
@@ -279,7 +279,7 @@ public sealed partial class Lexier : LexierArr<K>
 		goto Next;
 	}
 
-	void Lexi(K k, JovBx j, object v)
+	void Lexi(K k, JotBx j, object v)
 	{
 		// indent at start of line
 		if (G.left.key == K.EOL)
@@ -310,10 +310,10 @@ public sealed partial class Lexier : LexierArr<K>
 		else
 			Add(k, j, v);
 	}
-	void Add(K k, JovBx j, object v) => Add(new() { key = k, j = j, value = v });
+	void Add(K k, JotBx j, object v) => Add(new() { key = k, j = j, value = v });
 
 	// indent column from 0
-	void Indent(int ind, JovBx j, bool junct = false)
+	void Indent(int ind, JotBx j, bool junct = false)
 	{
 		var i = Array.BinarySearch(inds, 1, indz, ind + IndMin); // indent with offset
 		i ^= i >> 31; // >= 1
@@ -364,7 +364,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 	}
 
 	public Lexi<K> left, lex, right;
-	public (K k, JovBx j, object v) Get(ref Lexix l, out bool ok)
+	public (K k, JotBx j, object v) Get(ref Lexix l, out bool ok)
 	{
 		ok = Next() || l < loc;
 		if (!ok)
@@ -374,11 +374,11 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 	}
 
 	protected override void Add(Lexi<K> lexi) { Buf(lexs.size) = lexi; lexs.j.via++; }
-	public new void Error(K k, JovBx j, object value) => base.Error(k, j, value);
-	public void Blank(K k, JovBx j, object value) => blanks?.Add(
+	public new void Error(K k, JotBx j, object value) => base.Error(k, j, value);
+	public void Blank(K k, JotBx j, object value) => blanks?.Add(
 		new() { key = k, j = j, value = value, err = 1 });
 
-	protected override void WadErr(K k, int wad, bool end, int b, JovBx j)
+	protected override void WadErr(K k, int wad, bool end, int b, JotBx j)
 	{
 		if (k == K.PATH)
 			k = K.NAME; // TODO
@@ -399,13 +399,13 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 	Bytex ni, nf, ne; // end of each number wad
 	readonly List<string> path = [];
 
-	protected override void Wad(K k, int wad, ref bool end, JovBx j)
+	protected override void Wad(K k, int wad, ref bool end, JotBx j)
 	{
 		object d = null;
 		if (!lon.yes) {
 			lon = j.on; bz = default; path.Clear();
 		}
-		JovBx lj = (lon, j.via);
+		JotBx lj = (lon, j.via);
 		switch (k) {
 
 		case K.EOL:
@@ -536,7 +536,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 		lon = Bytex.No;
 	}
 
-	Bytex Read(JovBx j, Bytex bon = default)
+	Bytex Read(JotBx j, Bytex bon = default)
 	{
 		var n = bon + j.size;
 		if (bs.size < n) bs.Resize(n + 4095 & (Bytex)~4095);
@@ -544,7 +544,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 		return n;
 	}
 
-	void Unesc(JovBx j)
+	void Unesc(JotBx j)
 	{
 		if (bs[bz] != '\\')
 			bz += j.size;

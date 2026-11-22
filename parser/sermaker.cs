@@ -17,8 +17,8 @@ using Nord = ushort;
 // syntax grammar
 public partial class SynGram<K, N>
 {
-	public readonly List<Prod> prods = [];
-	public class Prod : List<Alt>
+	public readonly List1<int, Prod> prods = [];
+	public class Prod : List1<int, Alt>
 	{
 		public N name;
 		public string label;
@@ -50,18 +50,18 @@ public partial class SynGram<K, N>
 
 	public SynGram<K, N> n(N name, string label = null, bool labelYes = true)
 	{
-		prods.Add(new() { name = name, label = label, labelYes = labelYes }); return this;
+		prods.Ad(new() { name = name, label = label, labelYes = labelYes }); return this;
 	}
 
 	// K : lexic key, N : syntax name, .. : latest is main lex
 	public SynGram<K, N> this[params object[] cons] {
 		get {
-			var p = prods[^1];
+			var p = prods.tail;
 			Alt a = new() { name = p.name, label = p.labelYes ? p.label : null };
-			p.Add(a);
+			p.Ad(a);
 			foreach (var c in cons)
 				if (c is Range)
-					a.lex = a.lex.yes ? throw new($"{p.name}.{p.Count - 1} lex {a.lex}")
+					a.lex = a.lex.yes ? throw new($"{p.name}.{p.size} lex {a.lex}")
 						: a.size - 1;
 				else if (c is K k)
 					a.Ad(new(Kordx.Z, k));
@@ -72,18 +72,18 @@ public partial class SynGram<K, N>
 			return this;
 		}
 	}
-	public SynGram<K, N> clash { get { prods[^1][^1].clash = (Altx)(-2); return this; } }
-	public SynGram<K, N> clashRight { get { prods[^1][^1].clash = (Altx)(-3); return this; } }
-	public SynGram<K, N> clashPrev { get { prods[^1][^1].clash = Altx.Z; return this; } }
-	public SynGram<K, N> synt { get { prods[^1][^1].synt = 1; return this; } }
-	public SynGram<K, N> syntLeft { get { prods[^1][^1].synt = 2; return this; } }
-	public SynGram<K, N> syntRight { get { prods[^1][^1].synt = 3; return this; } }
-	public SynGram<K, N> syntOmit { get { prods[^1][^1].synt = -1; return this; } }
-	public SynGram<K, N> asName(N n) { prods[^1][^1].asName = n; return this; }
-	public SynGram<K, N> recover { get { prods[^1][^1].rec = true; return this; } }
-	public SynGram<K, N> label(string w) { prods[^1][^1].label = w.ToString(); return this; }
-	public SynGram<K, N> labelNo { get { prods[^1][^1].label = null; return this; } }
-	public SynGram<K, N> labelYes { get { prods[^1][^1].label = prods[^1].label; return this; } }
+	public SynGram<K, N> clash { get { prods.tail.tail.clash = (Altx)(-2); return this; } }
+	public SynGram<K, N> clashRight { get { prods.tail.tail.clash = (Altx)(-3); return this; } }
+	public SynGram<K, N> clashPrev { get { prods.tail.tail.clash = Altx.Z; return this; } }
+	public SynGram<K, N> synt { get { prods.tail.tail.synt = 1; return this; } }
+	public SynGram<K, N> syntLeft { get { prods.tail.tail.synt = 2; return this; } }
+	public SynGram<K, N> syntRight { get { prods.tail.tail.synt = 3; return this; } }
+	public SynGram<K, N> syntOmit { get { prods.tail.tail.synt = -1; return this; } }
+	public SynGram<K, N> asName(N n) { prods.tail.tail.asName = n; return this; }
+	public SynGram<K, N> recover { get { prods.tail.tail.rec = true; return this; } }
+	public SynGram<K, N> label(string w) { prods.tail.tail.label = w.ToString(); return this; }
+	public SynGram<K, N> labelNo { get { prods.tail.tail.label = null; return this; } }
+	public SynGram<K, N> labelYes { get { prods.tail.tail.label = prods.tail.label; return this; } }
 	// for sourcecode format
 	public SynGram<K, N> _ => this;
 	public SynGram<K, N> __ => this;
@@ -421,14 +421,14 @@ public partial class SerMaker<K, N>
 		this.dump = dump; this.keyOrd = keyOrd; this.nameOrd = nameOrd;
 		// names
 		SortedDictionary<Nord, N> ns = [];
-		foreach (var (p, px) in gram.prods.Each())
+		foreach (var p in gram.prods)
 			if (!ns.TryAdd(nameOrd(p.name), p.name) && !ns[nameOrd(p.name)].Equals(p.name))
 				throw new($"duplicate ordinal of {ns[nameOrd(p.name)]} and {p.name}");
 		nameOs = new(ns.Keys);
 		names = new(ns.Values);
 		if (nameOs.head == default)
 			throw new($"default name ordinal");
-		var accept = gram.prods[0].name;
+		var accept = gram.prods[1].name;
 
 		SortedDictionary<Kord, K> ks = new() { [keyOrd(default)] = default };
 		SortedSet<Kord> recs = [];
@@ -437,7 +437,7 @@ public partial class SerMaker<K, N>
 		foreach (var p in gram.prods)
 			prods[Name(p.name)] ??= p;
 		// alts
-		alts = new((Altx)gram.prods.Sum(p => p.Count));
+		alts = new((Altx)gram.prods.Sum(p => p.size));
 		if (+alts.size is 0 or > 32767)
 			throw new($"total {alts.size} alterns");
 		var ax = Altx.Z; Kord ko;
@@ -482,10 +482,10 @@ public partial class SerMaker<K, N>
 					throw new($"{p.name}.{pax} rightmost not name");
 				alts[a.index = ax++] = a;
 				if (np != p)
-					np.Add(a); // append alterns to same name production
+					np.Ad(a); // append alterns to same name production
 			}
 		}
-		if (prods[Name(accept)].Count > 1)
+		if (prods[Name(accept)].size > 1)
 			throw new($"multiple alterns of initial name {accept}");
 
 		// keys

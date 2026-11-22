@@ -5,7 +5,7 @@
 // http://qutum.com  http://qutum.cn
 //
 global using Bytex = qutum.parser.X<byte>;
-global using JovBx = qutum.parser.Jov<qutum.parser.X<byte>>;
+global using JotBx = qutum.parser.Jot<qutum.parser.X<byte>>;
 
 using System;
 using System.Collections.Generic;
@@ -26,8 +26,8 @@ public interface Lexer<K, L> : IDisposable
 	bool Is(X<L> loc, K aim);
 	bool Is(K key, K aim);
 
-	Span<L> Lexs(Jov<X<L>> j, Span<L> s);
-	IEnumerable<L> Lexs(Jov<X<L>> j);
+	Span<L> Lexs(Jot<X<L>> j, Span<L> s);
+	IEnumerable<L> Lexs(Jot<X<L>> j);
 
 	// get single or several keys
 	IEnumerable<K> Keys(string keys);
@@ -49,9 +49,9 @@ public class LerStr(string read) : Lexer<char, char>
 	public virtual bool Is(X<char> loc, char aim) => read[+loc] == aim;
 	public virtual bool Is(char key, char aim) => key == aim;
 
-	public Span<char> Lexs(Jov<X<char>> j, Span<char> s) { read.AsSpan(j.range).CopyTo(s); return s; }
-	public string Lexs(Jov<X<char>> j) => read[j.range];
-	IEnumerable<char> Lexer<char, char>.Lexs(Jov<X<char>> j) => Lexs(j);
+	public Span<char> Lexs(Jot<X<char>> j, Span<char> s) { read.AsSpan(j.range).CopyTo(s); return s; }
+	public string Lexs(Jot<X<char>> j) => read[j.range];
+	IEnumerable<char> Lexer<char, char>.Lexs(Jot<X<char>> j) => Lexs(j);
 
 	public IEnumerable<char> Keys(string keys) => keys;
 }
@@ -72,8 +72,8 @@ public class LerByte(byte[] read) : Lexer<byte, byte>
 	public virtual bool Is(Bytex loc, byte aim) => read[+loc] == aim;
 	public virtual bool Is(byte key, byte aim) => key == aim;
 
-	public Span<byte> Lexs(JovBx j, Span<byte> s) { ((Span<byte>)read)[j.range].CopyTo(s); return s; }
-	public IEnumerable<byte> Lexs(JovBx j) => new Arr<Bytex, byte>(read, j);
+	public Span<byte> Lexs(JotBx j, Span<byte> s) { ((Span<byte>)read)[j.range].CopyTo(s); return s; }
+	public IEnumerable<byte> Lexs(JotBx j) => new Arr<Bytex, byte>(read, j);
 
 	public IEnumerable<byte> Keys(string keys) => keys.Select(k => (byte)k);
 }

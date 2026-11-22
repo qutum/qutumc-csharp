@@ -34,7 +34,7 @@ public readonly struct Ser(Synt t, Synter s)
 		public static int operator +(Dec a) => (int)a.d;
 	}
 
-	public readonly Ser Eq(N? name = null, object d = null, Jov<Dec>? j = null, int err = 0)
+	public readonly Ser Eq(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
 	{
 		IsNotNull(t);
 		AreEqual(err, t.err);
@@ -77,14 +77,14 @@ public readonly struct Ser(Synt t, Synter s)
 		return this;
 	}
 
-	public Ser h(N? name = null, object d = null, Jov<Dec>? j = null, int err = 0)
+	public Ser h(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
 		=> new Ser(t.head, s).Eq(name, d, j, err).Vine;
-	public Ser n(N? name = null, object d = null, Jov<Dec>? j = null, int err = 0)
+	public Ser n(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
 		=> new Ser(t.next, s).Eq(name, d, j, err).Vine;
 
-	public Ser H(N? name = null, object d = null, Jov<Dec>? j = null, int err = 0)
+	public Ser H(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
 		=> new Ser(t.head, s).Eq(name, d, j, err).Leaf;
-	public Ser N(N? name = null, object d = null, Jov<Dec>? j = null, int err = 0)
+	public Ser N(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
 		=> new Ser(t.next, s).Eq(name, d, j, err).Leaf;
 
 	public Ser Vine { get { IsNotNull(t.head); return this; } }
@@ -102,7 +102,7 @@ public readonly struct Ser(Synt t, Synter s)
 
 	public Ser e(int err = -1) => n(err: err);
 
-	public Ser j(object d = null, Jov<Dec>? j = null, int err = 0)
+	public Ser j(object d = null, Jot<Dec>? j = null, int err = 0)
 		=> n(Syn.junc, d, j, err).h(Syn.block);
 }
 

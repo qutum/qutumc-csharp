@@ -24,7 +24,7 @@ namespace qutum.parser;
 public partial struct Lexi<K> where K : struct
 {
 	public K key;
-	public JovBx j; // jot of read: on >=0, jot of error read: on <0
+	public JotBx j; // jot of read: on >=0, jot of error read: on <0
 	public int err; // error: <0, no error: >=0
 	public object value;
 }
@@ -107,7 +107,7 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 	protected Lexer<byte, byte> read;
 	Bytex bz; // total bytes got
 	readonly Arr<Bytex, byte> bytes = new((Bytex)AltBytez + 1); // {latest bytes}[read.loc & AltBytez]
-	JovBx bj; // jot of read for each wad
+	JotBx bj; // jot of read for each wad
 	protected Bytex lon; // read.loc for current lexi
 
 	public const int AltBytez = 15;
@@ -193,11 +193,11 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 	}
 
 	// make each wad of a lexi
-	protected virtual void Wad(K key, int wad, ref bool end, JovBx j)
+	protected virtual void Wad(K key, int wad, ref bool end, JotBx j)
 	{
 		if (lon.no) lon = j.on;
 		if (end) {
-			JovBx lj = (lon, j.via);
+			JotBx lj = (lon, j.via);
 			Span<byte> s = +lj.size <= 1024 ? stackalloc byte[+lj.size] : new byte[+lj.size];
 			read.Lexs(lj, s);
 			Lexi(key, lj, Encoding.UTF8.GetString(s));
@@ -206,15 +206,15 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 	}
 
 	// error wad. eor: Byte < 0
-	protected virtual void WadErr(K key, int wad, bool end, int Byte, JovBx j)
+	protected virtual void WadErr(K key, int wad, bool end, int Byte, JotBx j)
 	{
 		if (lon.no) lon = j.on;
 		Error(key, j, Byte >= 0 ? (char)Byte : null);
 		if (end) lon = Bytex.No;
 	}
 
-	protected void Lexi(K key, JovBx j, object value) => Add(new() { key = key, j = j, value = value });
-	protected void Error(K key, JovBx j, object value)
+	protected void Lexi(K key, JotBx j, object value) => Add(new() { key = key, j = j, value = value });
+	protected void Error(K key, JotBx j, object value)
 	{
 		var l = new Lexi<K> { key = key, j = j, value = value, err = -1 };
 		if (errs != null) errs.Add(l); else Add(l);
@@ -248,11 +248,11 @@ public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 	public bool Is(X<Lexi<K>> loc, K aim) => Is(Lex(loc).key, aim);
 	public virtual bool Is(K key, K aim) => aim.Equals(key);
 
-	public Span<Lexi<K>> Lexs(Jov<X<Lexi<K>>> j, Span<Lexi<K>> s)
+	public Span<Lexi<K>> Lexs(Jot<X<Lexi<K>>> j, Span<Lexi<K>> s)
 	{
 		lexs.Jot(j).Span.CopyTo(s); return s;
 	}
-	public IEnumerable<Lexi<K>> Lexs(Jov<X<Lexi<K>>> j) => lexs.Jot(j);
+	public IEnumerable<Lexi<K>> Lexs(Jot<X<Lexi<K>>> j) => lexs.Jot(j);
 
 	public static IEnumerable<K> Keys_(string keys) => [Enum.Parse<K>(keys)];
 	public IEnumerable<K> Keys(string keys) => Keys_(keys);
@@ -267,12 +267,12 @@ public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 	public (int line, int col) LineCol(X<Lexi<K>> loc) => LineCol(Lex(loc).j.on);
 
 	// first line and column are 1, column is byte index inside line, error: ~err index
-	public (Jot line, Jov col) LineCol(Jov<X<Lexi<K>>> jot)
+	public (Jot line, Jot col) LineCol(Jot<X<Lexi<K>>> jot)
 	{
 		if (lexs.nil)
-			return ((1, 1), (1, 1));
-		var (on, via) = jot; Bytex bo, bv;
-		if (+on >= 0) {
+			return default;
+		var (on, _, via) = jot; Bytex bo, bv;
+		if (on.zpos) {
 			bo = on < lexs.size ? Lex(on).j.on : Lex(on - 1).j.via;
 			bv = on < via ? Lex(via - 1).j.via.Max(bo) : bo;
 		}
@@ -282,7 +282,7 @@ public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 			bv = on < via ? errs[+via - 1].j.via.Max(bo) : bo;
 		}
 		var (lo, co) = LineCol(bo); var (lt, cv) = LineCol(bv);
-		return ((lo, lt), (co, cv));
+		return ((lo, lt, ..), (co, cv));
 	}
 }
 

@@ -22,12 +22,8 @@ using Nord = ushort;
 public partial struct X<_>
 {
 }
-[DebuggerDisplay("[ {+on}, {+to} ] size {+size} {X}")]
+[DebuggerDisplay("[ {+on}..{+to}..{+via} ) size {+size} {X}")]
 public partial struct Jot<X>
-{
-}
-[DebuggerDisplay("[ {+on}, {+via} ) size {size}")]
-public partial struct Jov<X>
 {
 }
 [DebuggerDisplay("0{j} [{s.Length}]:{s[0]}...")]
@@ -255,7 +251,7 @@ public partial class Synter<K, L, N, T, Ler>
 				t.dump = (Dumps.Str)(string)s;
 				s.s.Clear();
 			}
-			return t.Dumper((ler as LexierArr<K>)?.LineCol((Jov<X<Lexi<K>>>)(object)t.j) is var (l, c)
+			return t.Dumper((ler as LexierArr<K>)?.LineCol((Jot<X<Lexi<K>>>)(object)t.j) is var (l, c)
 				? (s.s != null ? s : new()) + l.on + '.' + c.on + ':' + l.to + '.' + c.via
 				: s, Dumper);
 		}
