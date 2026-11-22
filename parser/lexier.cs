@@ -32,12 +32,12 @@ public partial struct Lexi<K> where K : struct
 // lexic grammar
 public partial class LexGram<K> where K : struct
 {
-	public readonly List<Prod> prods = [];
-	public class Prod : List<Wad>
+	public readonly List1<int, Prod> prods = [];
+	public class Prod : List1<int, Wad>
 	{
 		public K key;
 	}
-	public class Wad : List<Altx, Alt>
+	public class Wad : List1<Altx, Alt>
 	{
 		// skip mismatched read then redo this wad
 		public bool redo;
@@ -58,17 +58,17 @@ public partial class LexGram<K> where K : struct
 	}
 
 	// add a product with key
-	public LexGram<K> k(K key) { prods.Add(new() { key = key }); return this; }
+	public LexGram<K> k(K key) { prods.Ad(new() { key = key }); return this; }
 	// add a wad to latest product
-	public LexGram<K> w { get { prods[^1].Add([]); return this; } }
+	public LexGram<K> w { get { prods.tail.Ad([]); return this; } }
 	// add a redo wad to latest Prod
-	public LexGram<K> redo { get { prods[^1].Add(new() { redo = true }); return this; } }
+	public LexGram<K> redo { get { prods.tail.Ad(new() { redo = true }); return this; } }
 	// add a altern to latest wad
 	// string : byte sequence, ByteSet.One : one byte set, .. : duplicate
 	public LexGram<K> this[params object[] cons] {
 		get {
 			Alt a = [];
-			prods[^1][^1].Ad(a);
+			prods.tail.tail.Ad(a);
 			foreach (var c in cons)
 				if (c is Range) a.tail.dup = true;
 				else if (c is string str) a.Ad(new() { str = str });
@@ -78,7 +78,7 @@ public partial class LexGram<K> where K : struct
 		}
 	}
 	// mark latest altern loop
-	public LexGram<K> loop { get { prods[^1][^1].tail.loop = true; return this; } }
+	public LexGram<K> loop { get { prods.tail.tail.tail.loop = true; return this; } }
 }
 
 // lexic parser
@@ -250,7 +250,7 @@ public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 
 	public Span<Lexi<K>> Lexs(Jov<X<Lexi<K>>> j, Span<Lexi<K>> s)
 	{
-		lexs.Span[j.range].CopyTo(s); return s;
+		lexs.Jot(j).Span.CopyTo(s); return s;
 	}
 	public IEnumerable<Lexi<K>> Lexs(Jov<X<Lexi<K>>> j) => lexs.Jot(j);
 
@@ -297,7 +297,7 @@ public partial class Lexier<K>
 	{
 		internal Unit Do(LexGram<K> grammar, bool dump)
 		{
-			if (grammar.prods.Count < 1)
+			if (grammar.prods.size < 1)
 				throw new("No product");
 			if (dump)
 				grammar.Dump();
@@ -305,14 +305,14 @@ public partial class Lexier<K>
 			// build prod
 			foreach (var prod in grammar.prods) {
 				var k = prod.key;
-				if (prod.Count == 0) throw new($"No wad in {k}");
+				if (prod.size == 0) throw new($"No wad in {k}");
 				// alts last units having next, of each wad
-				var lasts = new List<Unit>[prod.Count + 1];
+				var lasts = new List<Unit>[prod.size + 1];
 				// first unit of each wad
 				Unit[] firsts = [null, begin, // for lexi begin
-					..prod.Each(1).Skip(1).Select(w => new Unit(ler) { key = k, wad = w.x }),
+					..prod.Each().Skip(1).Select(w => new Unit(ler) { key = k, wad = w.x }),
 					begin]; // for lexi end
-				foreach (var (wad, wx) in prod.Each(1)) {
+				foreach (var (wad, wx) in prod.Each()) {
 					var first = firsts[wx];
 					if (wad.nil)
 						throw new($"No altern in {Kw(k, wx)}");
@@ -328,10 +328,10 @@ public partial class Lexier<K>
 						{ first.go = begin; first.mode = -3; }
 				}
 				// build wad
-				foreach (var (wad, wx) in prod.Each(1)) {
+				foreach (var (wad, wx) in prod.Each()) {
 					// build alt
 					lasts[wx] = [];
-					foreach (var (alt, ax) in wad.Each(Altx.l)) {
+					foreach (var (alt, ax) in wad.Each()) {
 						var bz = (Bytex)alt.Sum(b => b.str.Length + (b.one.size > 0 ? 1 : 0));
 						if (alt.nil ? ax > Altx.l : bz.zero)
 							throw new($"No byte in {Kw(k, wx)}.{ax}");

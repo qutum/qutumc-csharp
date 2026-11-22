@@ -78,9 +78,9 @@ public partial struct OrdFormx<Ord> where Ord : struct, IBinaryInteger<Ord>
 			};
 	}
 }
-internal class SynStack<L> : List<Stax,
+internal class SynStack<L> : List1<Stax,
 	// (form, lex loc i.e synt start, synt or null for lex)
-	(SynForm form, X<L> loc, object what)> // index from 1
+	(SynForm form, X<L> loc, object what)>
 {
 	internal Func<Altx, Krecx> altRec;
 	Arr<Krecx, List<Stax>> recSs; // { 0, recovery stack index... } of each recovery key
@@ -92,12 +92,12 @@ internal class SynStack<L> : List<Stax,
 		Ad((form, loc, what));
 		if (recSs.s != null && form.recs != null)
 			foreach (var a in form.recs)
-				recSs[altRec(a.alt)].Add(size - 1);
+				recSs[altRec(a.alt)].Add(size);
 	}
 	internal void Pops(Stax? on = null, Conx? tail = null)
 	{
-		var o = on ?? (size - (Stax)(+tail ?? 1));
-		Drop((o, size));
+		var o = on ?? (via - (Stax)(+tail ?? 1));
+		Drop((o, via));
 		if (recSs.s != null)
 			foreach (var cs in recSs) {
 				var x = cs.Count;
@@ -116,7 +116,7 @@ internal class SynStack<L> : List<Stax,
 				recSs[altRec(a.alt)].Add(x);
 		return recSs;
 	}
-	public override SynStack<L> Clear() { base.Clear(); Ad(default); recSs = default; return this; }
+	public override SynStack<L> Clear() { base.Clear(); recSs = default; return this; }
 }
 
 // syntax parser
@@ -306,7 +306,7 @@ public partial class Synter<K, L, N, T, Ler>
 			return (-1, Conx.No, null);
 		// want a recovery key right now, fake it
 		if (key != default) {
-			rec = Fake(key, Krecx.No, stack.size - 1);
+			rec = Fake(key, Krecx.No, stack.size);
 			if (rec.sx.yes) {
 				go = SynForm.Redu(rec.a);
 				e.j.via = e.j.on;
@@ -346,7 +346,7 @@ public partial class Synter<K, L, N, T, Ler>
 					return (tx, a, want);
 		if (key == default)
 			foreach (var (a, want) in stack[tx].form.recs ?? [])
-				if ((kx.no || alts[a].rec == kx) && (want.pos || (stack.size - 1 - tx).pos))
+				if ((kx.no || alts[a].rec == kx) && (want.pos || (stack.size - tx).pos))
 					return (tx, a, want);
 		return (Stax.No, Altx.No, Conx.No);
 	}

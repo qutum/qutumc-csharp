@@ -30,12 +30,20 @@ public partial struct Jot<X>
 public partial struct Jov<X>
 {
 }
-[DebuggerDisplay("{j} [{s.Length}]:{s[0]}...")]
+[DebuggerDisplay("0{j} [{s.Length}]:{s[0]}...")]
 public partial struct Arr<X, T>
+{
+}
+[DebuggerDisplay("1{j} [{s?.Length}]:{s?[0]}...")]
+public partial struct Arr1<X, T>
 {
 }
 [DebuggerDisplay("{s}")]
 public partial class List<X, T>
+{
+}
+[DebuggerDisplay("{s}")]
+public partial class List1<X, T>
 {
 }
 

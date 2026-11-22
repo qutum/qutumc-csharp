@@ -94,10 +94,14 @@ public partial struct Jot<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<
 	public readonly Range range => +on..+(to + 1);
 	public readonly void Deconstruct(out X on, out X to) => (on, to) = (this.on, this.to);
 
+	public static readonly Jov<X> l = (default(X) + 1, default(X) + 1);
 	public static implicit operator Jot<X>((X on, X to) j) => new() { on = j.on, to = j.to };
 	public static implicit operator (X on, X to)(Jot<X> j) => (j.on, j.to);
 	public static implicit operator Jot<X>(Jov<X> j) => (j.on, j.via + -1);
 	public static explicit operator Jot<int>(Jot<X> j) => (+j.on, +j.to);
+	public static Jot<X> operator +(Jot<X> a, Jot<X> b) => (a.on + +b.on, a.to + +b.to);
+	public static Jot<X> operator -(Jot<X> a, Jot<X> b) => (a.on + -+b.on, a.to + -+b.to);
+	public static Jot<X> operator *(Jot<X> a, Jot<X> b) => (a.on + +b.on, a.on + +b.to);
 
 	/// <summary>enumerate a copy of this jot</summary>
 	public readonly IEnumerator<X> GetEnumerator()
@@ -125,10 +129,14 @@ public partial struct Jov<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<
 	public readonly Range range => +on..+via;
 	public readonly void Deconstruct(out X on, out X via) => (on, via) = (this.on, this.via);
 
+	public static readonly Jov<X> l = (default(X) + 1, default(X) + 1);
 	public static implicit operator Jov<X>((X on, X via) j) => new() { on = j.on, via = j.via };
 	public static implicit operator (X on, X via)(Jov<X> j) => (j.on, j.via);
 	public static implicit operator Jov<X>(Jot<X> j) => (j.on, j.to + 1);
 	public static explicit operator Jov<int>(Jov<X> j) => (+j.on, +j.via);
+	public static Jov<X> operator +(Jov<X> a, Jov<X> b) => (a.on + +b.on, a.via + +b.via);
+	public static Jov<X> operator -(Jov<X> a, Jov<X> b) => (a.on + -+b.on, a.via + -+b.via);
+	public static Jov<X> operator *(Jov<X> a, Jov<X> b) => (a.on + +b.on, a.on + +b.via);
 
 	/// <summary>enumerate a copy of this jot</summary>
 	public readonly IEnumerator<X> GetEnumerator() { for (X x = on; +x < +via; x += 1) yield return x; }
@@ -153,11 +161,11 @@ public partial struct Arr<X, T> : ISize<X>, IEnum<T>
 	/// <summary>read or write at typed index inside <see cref="j">jot</see></summary>
 	public readonly ref T this[X x] { get => ref Span[+x]; }
 	/// <summary>read or write at head, == [0]</summary>
-	public readonly ref T head => ref s[+j.on];
-	/// <summary>read or write at tail, == [^1]</summary>
-	public readonly ref T tail => ref s[+j.via - 1];
-	/// <summary>read or write on backward typed index, == [^x]</summary>
-	public readonly ref T Tail(X x) => ref Span[^+x];
+	public readonly ref T head => ref Span[0];
+	/// <summary>read or write at tail, == Tail(0)</summary>
+	public readonly ref T tail => ref Span[^1];
+	/// <summary>read or write on backward typed index 0 based, == Span[^(x+1)]</summary>
+	public readonly ref T Tail(X x) => ref Span[^(+x + 1)];
 
 	/// <summary>empty array</summary>
 	public Arr() => s = []; // used for Arr<X, T> a = []
@@ -166,7 +174,7 @@ public partial struct Arr<X, T> : ISize<X>, IEnum<T>
 	/// <summary>new array of data, like [..s], jot is full</summary>
 	public Arr(IEnumerable<T> s) : this([.. s]) { }
 	/// <summary>new array with an actual one, jot is full</summary>
-	public Arr(T[] s) { this.s = s; j = (default, default(X) + s.Length); }
+	public Arr(T[] s) { this.s = s; j.via += s.Length; }
 	/// <summary>new array with size and a jot</summary>
 	public Arr(X size, Jov<X> j) : this(+size > 0 ? new T[+size] : [], j) { }
 	/// <summary>array with an actual one and a jot</summary>
@@ -202,9 +210,107 @@ public partial struct Arr<X, T> : ISize<X>, IEnum<T>
 	/// <summary>Span of array jot</summary>
 	public readonly Span<T> Span => ((Span<T>)s)[j.range];
 	/// <summary>array with jot inside this array jot</summary>
-	public readonly Arr<X, T> Jot(Jov<X> j) => new(s, (this.j.on + +j.on, this.j.on + +j.via));
+	public readonly Arr<X, T> Jot(Jov<X> j)
+	{
+		_ = Span[j.range]; return new(s, this.j * j);
+	}
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Arr<X, T> Jot(int on, X via) => Jot((default(X) + on, via));
+
+	/// <summary>enumerate this array of a jot copy</summary>
+	public readonly IEnumerator<T> GetEnumerator()
+	{
+		for (int x = +j.on; x < +j.via; x++) yield return s[x];
+	}
+	/// <summary>enumerate this array of a jot copy, add each index by an offset</summary>
+	public readonly IEnumerable<(T d, X x)> Each(X offset = default)
+	{
+		int o = +j.on; offset += -o;
+		for (int x = o; x < +j.via; x++) yield return (s[x], offset + x);
+	}
+
+	/// <summary>use <see cref="Array.BinarySearch{T}(T[], T)"/> to search a data in this array jot.
+	/// </summary>
+	/// <returns>typed index of BinarySearch returned, if not found and xNo is true: -1</returns>
+	public readonly X BinFind(T v, bool xNo = true) =>
+		default(X) + (Array.BinarySearch(s, +j.on, +j.size, v) is var x && x < 0 && xNo ? -1 : x);
+}
+
+/// <summary>array jot at typed index (or int) 1 based. use 'ref this' to change the jot</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
+public partial struct Arr1<X, T> : ISize<X>, IEnum<T>
+	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+{
+	/// <summary>actual array (0 based for debug), may large than <see cref="j">jot</see></summary>
+	public T[] s;
+	/// <summary>jot 1 based</summary>
+	public Jov<X> j = Jov<X>.l;
+
+	/// <summary>not empty</summary>
+	public readonly bool any => j.any;
+	/// <summary>empty</summary>
+	public readonly bool nil => j.nil;
+	/// <summary>size, should &lt;= <see cref="s">actual array</see> length</summary>
+	public readonly X size => j.size;
+	/// <summary>read or write at typed index inside <see cref="j">jot</see></summary>
+	public readonly ref T this[X x] { get => ref Span[+x]; }
+	/// <summary>read or write at head, == [1]</summary>
+	public readonly ref T head => ref Span[1];
+	/// <summary>read or write at tail, == Tail(1)</summary>
+	public readonly ref T tail => ref Span[^1];
+	/// <summary>read or write on backward typed index 1 based, == Span[^x]</summary>
+	public readonly ref T Tail(X x) => ref Span[^+x];
+
+	/// <summary>empty array</summary>
+	public Arr1() => s = []; // used for Arr<X, T> a = []
+	/// <summary>new array with size, jot is full</summary>
+	public Arr1(X size) : this(+size > 0 ? new T[+size + 1] : []) { }
+	/// <summary>new array of data, like [..s], jot is full</summary>
+	public Arr1(IEnumerable<T> s) : this([default, .. s]) { }
+	/// <summary>new array with an actual one 0 based, jot is full</summary>
+	public Arr1(T[] s) { this.s = s; if (s.Length > 0) j.via += s.Length - 1; }
+	/// <summary>new array with size and a jot</summary>
+	public Arr1(X size, Jov<X> j) : this(+size > 0 ? new T[+size + 1] : [], j) { }
+	/// <summary>array with an actual one and a jot</summary>
+	public Arr1(T[] s, Jov<X> j) { this.s = s; this.j = j; _ = Span; }
+
+	internal Arr1<X, T> _Add(T d)
+	{
+		if (+j.via >= s.Length)
+			Array.Resize(ref s, +j.via + (s.Length < 16384 ? int.Max(s.Length, 1023) : s.Length >> 1));
+		s[+j.via] = d; j.via += 1;
+		return this;
+	}
+	internal Arr1<X, T> _Drop(X x) => _Drop((x, x + 1));
+	internal Arr1<X, T> _Drop(Jov<X> j_)
+	{
+		if (Jot(j_) is { j: var jj } && jj.any) {
+			Array.Copy(s, +jj.via, s, +jj.on, +j.via - +jj.via);
+			j = (j.on, j.via + -+jj.size);
+		}
+		return this;
+	}
+	internal Arr1<X, T> _Resize(X size, bool keepJ = false) =>
+		_Resize(size, keepJ ? j : Jov<X>.l + (default, size));
+	internal Arr1<X, T> _Resize(X size, Jov<X> j)
+	{
+		Array.Resize(ref s, +size + 1); this.j = j; _ = Span; return this;
+	}
+	internal Arr1<X, T> _Clear()
+	{
+		if (s.Length <= 1024) Array.Clear(s); else s = [];
+		j = Jov<X>.l; return this;
+	}
+
+	/// <summary>1 based span of array jot</summary>
+	public readonly Span1<T> Span => new(s, 1, (Jov)j);
+	/// <summary>array with jot inside this array jot</summary>
+	public readonly Arr1<X, T> Jot(Jov<X> j)
+	{
+		_ = Span[(Jov)j]; return new(s, this.j * (j - Jov<X>.l));
+	}
+	/// <summary>array with jot inside this array jot</summary>
+	public readonly Arr1<X, T> Jot(int on, X via) => Jot((default(X) + on, via));
 
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<T> GetEnumerator()
@@ -240,6 +346,21 @@ public static class ArrExtention
 		public Arr<X, T> Resize(X size, Jov<X> j) => s = s._Resize(size, j);
 		/// <summary>drop all data, zero jot. use 'ref this'</summary>
 		public Arr<X, T> Clear() => s = s._Clear();
+	}
+	extension<X, T>(ref Arr1<X, T> s) where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+	{
+		/// <summary>add a data after tail, resize the actual array if required. use 'ref this'</summary>
+		public Arr1<X, T> Ad(T d) => s = s._Add(d); // not 'Add' to deny [..data] to call each Add
+		/// <summary>drop a data, move data else. use 'ref this'</summary>
+		public Arr1<X, T> Drop(X x) => s = s._Drop(x);
+		/// <summary>drop a jot of data, move data else. use 'ref this'</summary>
+		public Arr1<X, T> Drop(Jov<X> j) => s = s._Drop(j);
+		/// <summary>resize the actual array, unchange the jot or set it full. use 'ref this'</summary>
+		public Arr1<X, T> Resize(X size, bool keepJ = false) => s = s._Resize(size, keepJ);
+		/// <summary>resize the actual array, set jot. use 'ref this'</summary>
+		public Arr1<X, T> Resize(X size, Jov<X> j) => s = s._Resize(size, j);
+		/// <summary>drop all data, zero jot. use 'ref this'</summary>
+		public Arr1<X, T> Clear() => s = s._Clear();
 	}
 }
 
@@ -287,6 +408,55 @@ public partial class List<X, T> : ISize<X>, IEnum<T>
 	{
 		int o = +s.j.on; offset += -o;
 		for (int x = o; x < +s.j.via; x++) yield return (s.s[x], offset + x); // s.j.via may change
+	}
+}
+
+/// <summary>array jot at typed index (or int). no need 'ref this' vs <see cref="Arr1{X, T}"/></summary>
+public partial class List1<X, T> : ISize<X>, IEnum<T>
+	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+{
+	Arr1<X, T> s;
+
+	/// <summary>not empty</summary>
+	public bool any => s.any;
+	/// <summary>empty</summary>
+	public bool nil => s.nil;
+	/// <summary>size+1, should &lt;= actual array via</summary>
+	public X via => s.size + 1;
+	/// <summary>size, should &lt;= actual array length</summary>
+	public X size => s.size;
+	/// <summary>read or write at typed index inside jot</summary>
+	public ref T this[X x] { get => ref s[x]; }
+	/// <summary>read or write at head, == [0]</summary>
+	public ref T head => ref s.head;
+	/// <summary>read or write at tail, == [^1]</summary>
+	public ref T tail => ref s.tail;
+	/// <summary>read or write on backward typed index, == [^x]</summary>
+	public ref T Tail(X x) => ref s.Tail(x);
+
+	/// <summary>new array with size, jot is full</summary>
+	public List1(X size = default) => s = new(size);
+	/// <summary>new array of data, like [..s], jot is full</summary>
+	public List1(IEnumerable<T> ds) => s = new(ds);
+	/// <summary>add a data after tail, resize the actual array if required</summary>
+	public List1<X, T> Ad(T d) { s.Ad(d); return this; } // not 'Add' to deny [..data] to call each Add
+	/// <summary>drop a data, move data else</summary>
+	public List1<X, T> Drop(X x) { s.Drop(x); return this; }
+	/// <summary>drop a jot of data, move data else</summary>
+	public List1<X, T> Drop(Jov<X> j) { s.Drop(j); return this; }
+	/// <summary>drop all data, zero jot</summary>
+	public virtual List1<X, T> Clear() { s.Clear(); return this; }
+
+	/// <summary>enumerate this array, jot end may change</summary>
+	public IEnumerator<T> GetEnumerator()
+	{
+		for (int x = +s.j.on; x < +s.j.via; x++) yield return s.s[x]; // s.j.via may change
+	}
+	/// <summary>enumerate this array, jot end may change</summary>
+	public IEnumerable<(T d, X x)> Each()
+	{
+		int x = +s.j.on; X o = default(X) + (1 - x);
+		for (; x < +s.j.via; x++) yield return (s.s[x], o + x); // s.j.via may change
 	}
 }
 
@@ -610,6 +780,26 @@ public interface ISize<out X> where X : IUnaryPlusOperators<X, int>
 public interface IEnum<out T> : IEnumerable<T> where T : allows ref struct
 {
 	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}
+
+public readonly ref struct Span1<T> : ISize<int>
+{
+	readonly Span<T> s;
+
+	public Span1(Span<T> s) => this.s = s;
+	public Span1(T[] s, int head, Jot j) => this.s = s.AsSpan(j.on - 1 + head, j.size);
+	public Span1(T[] s, int head, Jov j) => this.s = s.AsSpan(j.on - 1 + head, j.size);
+	public int size => s.Length + 1;
+	public ref T this[int x] => ref s[x - 1];
+	public ref T this[Index x] => ref s[x.GetOffset(size) - 1];
+
+	public Span<T> Span => s;
+	public Span1<T> this[Jot j] => new(s.Slice(j.on - 1, j.size));
+	public Span1<T> this[Jov j] => new(s.Slice(j.on - 1, j.size));
+	public Span1<T> this[Range j] => this[(Jov)(j.Start.GetOffset(size), j.End.GetOffset(size))];
+	public Span1<T> Slice(int x, int len) => new(s.Slice(x - 1, len));
+	public void CopyTo(Span1<T> to) => s.CopyTo(to.s);
+	public void CopyTo(Span<T> to) => s.CopyTo(to);
 }
 
 public readonly struct StrMake
