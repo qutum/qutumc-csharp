@@ -19,9 +19,7 @@ using System.Text;
 namespace qutum.parser;
 
 /// <summary>typed index, _ for name only, actual value is int</summary>
-#pragma warning disable CS0660 // Type defines operator == or operator != but does not override Object.Equals(object o)
-#pragma warning disable CS0661 // Type defines operator == or operator != but does not override Object.GetHashCode()
-public struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperators<X<_>, X<_>, bool>,
+public partial struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperators<X<_>, X<_>, bool>,
 	IAdditionOperators<X<_>, int, X<_>>, IBitwiseOperators<X<_>, X<_>, X<_>>, IComparable<X<_>>
 {
 	int x;
@@ -74,20 +72,13 @@ public struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperators<X<_>, 
 	public static X<_> operator ^(X<_> a, X<_> b) => (X<_>)(a.x ^ b.x);
 	public static X<_> operator ~(X<_> a) => (X<_>)~a.x;
 	public readonly int CompareTo(X<_> that) => x - that.x;
-}
-#pragma warning restore CS0661 // Type defines operator == or operator != but does not override Object.GetHashCode()
-#pragma warning restore CS0660 // Type defines operator == or operator != but does not override Object.Equals(object o)
-
-/// <summary>size of data, may overflow</summary>
-public interface ISize<out X> where X : IUnaryPlusOperators<X, int>
-{
-	/// <summary>size of data, may overflow</summary>
-	public X size { get; }
+	public override readonly bool Equals(object obj) => obj is X<_> x && this.x == x.x;
+	public override readonly int GetHashCode() => x;
 }
 
 /// <summary>jot of data, [on,to] inclusive end, default size should be 1</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
-public struct Jot<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+public partial struct Jot<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>index on head, [on]==head</summary>
 	public X on;
@@ -118,7 +109,7 @@ public struct Jot<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<X, int>,
 }
 /// <summary>jot of data, [on,via) exclusive end, default size should be 0</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
-public struct Jov<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+public partial struct Jov<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>index on head, [on]==head</summary>
 	public X on;
@@ -145,7 +136,7 @@ public struct Jov<X> : ISize<X>, IEnum<X> where X : IUnaryPlusOperators<X, int>,
 
 /// <summary>array jot at typed index (or int). use 'ref this' to change the jot</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
-public struct Arr<X, T> : ISize<X>, IEnum<T>
+public partial struct Arr<X, T> : ISize<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>actual array, may large than <see cref="j">jot</see></summary>
@@ -253,7 +244,7 @@ public static class ArrExtention
 }
 
 /// <summary>array jot at typed index (or int). no need 'ref this' vs <see cref="Arr{X, T}"/></summary>
-public class List<X, T> : ISize<X>, IEnum<T>
+public partial class List<X, T> : ISize<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	Arr<X, T> s;
@@ -610,6 +601,12 @@ public struct BitSet<_> : IEnum<X<_>>
 	}
 }
 
+/// <summary>size of data, may overflow</summary>
+public interface ISize<out X> where X : IUnaryPlusOperators<X, int>
+{
+	/// <summary>size of data, may overflow</summary>
+	public X size { get; }
+}
 public interface IEnum<out T> : IEnumerable<T> where T : allows ref struct
 {
 	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

@@ -18,6 +18,27 @@ namespace qutum.parser;
 using Kord = char;
 using Nord = ushort;
 
+[DebuggerDisplay("{x} :X<{typeof(_).Name,nq}>")]
+public partial struct X<_>
+{
+}
+[DebuggerDisplay("[ {+on}, {+to} ] size {+size} {X}")]
+public partial struct Jot<X>
+{
+}
+[DebuggerDisplay("[ {+on}, {+via} ) size {size}")]
+public partial struct Jov<X>
+{
+}
+[DebuggerDisplay("{j} [{s.Length}]:{s[0]}...")]
+public partial struct Arr<X, T>
+{
+}
+[DebuggerDisplay("{s}")]
+public partial class List<X, T>
+{
+}
+
 public partial struct Lexi<K>
 {
 	public override readonly string ToString() => Dumper(null);
