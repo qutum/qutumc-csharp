@@ -132,7 +132,7 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	public readonly IEnumerator<X> GetEnumerator() { for (X x = on; +x < +via; x += 1) yield return x; }
 }
 
-/// <summary>array jot at typed index (or int). use 'ref this' to change the jot</summary>
+/// <summary>array jot at typed index (or int); use 'ref this' to change the jot</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
 public partial struct Arr<X, T> : Ijot<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
@@ -228,7 +228,7 @@ public partial struct Arr<X, T> : Ijot<X>, IEnum<T>
 		default(X) + (Array.BinarySearch(s, +j.on, +j.size, v) is var x && x < 0 && xNo ? -1 : x);
 }
 
-/// <summary>array jot at typed index (or int) 1 based. use 'ref this' to change the jot</summary>
+/// <summary>array jot at typed index (or int) 1 based; use 'ref this' to change the jot</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
 public partial struct Arr1<X, T> : Ijot<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
@@ -324,41 +324,66 @@ public partial struct Arr1<X, T> : Ijot<X>, IEnum<T>
 	public readonly X BinFind(T v, bool xNo = true) =>
 		default(X) + (Array.BinarySearch(s, +j.on, +j.size, v) is var x && x < 0 && xNo ? -1 : x);
 }
-public static class ArrExtention
+public static class ArrExtension
 {
-	extension<X, T>(ref Arr<X, T> s) where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
-	{
-		/// <summary>add a data after tail, resize the actual array if required. use 'ref this'</summary>
-		public Arr<X, T> Ad(T d) => s = s._Add(d); // not 'Add' to deny [..data] to call each Add
-		/// <summary>drop a data, move data else. use 'ref this'</summary>
-		public Arr<X, T> Drop(X x) => s = s._Drop(x);
-		/// <summary>drop a jot of data, move data else. use 'ref this'</summary>
-		public Arr<X, T> Drop(Jot<X> j) => s = s._Drop(j);
-		/// <summary>resize the actual array, unchange the jot or set it full. use 'ref this'</summary>
-		public Arr<X, T> Resize(X size, bool keepJ = false) => s = s._Resize(size, keepJ);
-		/// <summary>resize the actual array, set jot. use 'ref this'</summary>
-		public Arr<X, T> Resize(X size, Jot<X> j) => s = s._Resize(size, j);
-		/// <summary>drop all data, zero jot. use 'ref this'</summary>
-		public Arr<X, T> Clear() => s = s._Clear();
-	}
-	extension<X, T>(ref Arr1<X, T> s) where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
-	{
-		/// <summary>add a data after tail, resize the actual array if required. use 'ref this'</summary>
-		public Arr1<X, T> Ad(T d) => s = s._Add(d); // not 'Add' to deny [..data] to call each Add
-		/// <summary>drop a data, move data else. use 'ref this'</summary>
-		public Arr1<X, T> Drop(X x) => s = s._Drop(x);
-		/// <summary>drop a jot of data, move data else. use 'ref this'</summary>
-		public Arr1<X, T> Drop(Jot<X> j) => s = s._Drop(j);
-		/// <summary>resize the actual array, unchange the jot or set it full. use 'ref this'</summary>
-		public Arr1<X, T> Resize(X size, bool keepJ = false) => s = s._Resize(size, keepJ);
-		/// <summary>resize the actual array, set jot. use 'ref this'</summary>
-		public Arr1<X, T> Resize(X size, Jot<X> j) => s = s._Resize(size, j);
-		/// <summary>drop all data, zero jot. use 'ref this'</summary>
-		public Arr1<X, T> Clear() => s = s._Clear();
-	}
+	/// <summary>add a data after tail, resize the actual array if required; use 'ref this'</summary>
+	public static Arr<X, T> Ad<X, T>(ref this Arr<X, T> s, T d) // not 'Add' to deny [..data] to call each Add
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Add(d);
+	/// <summary>drop a data, move data else; use 'ref this'</summary>
+	public static Arr<X, T> Drop<X, T>(ref this Arr<X, T> s, X x)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Drop(x);
+	/// <summary>drop a jot of data, move data else; use 'ref this'</summary>
+	public static Arr<X, T> Drop<X, T>(ref this Arr<X, T> s, Jot<X> j)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Drop(j);
+	/// <summary>resize the actual array, unchange the jot or set it full; use 'ref this'</summary>
+	public static Arr<X, T> Resize<X, T>(ref this Arr<X, T> s, X size, bool keepJ = false)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Resize(size, keepJ);
+	/// <summary>resize the actual array, set jot; use 'ref this'</summary>
+	public static Arr<X, T> Resize<X, T>(ref this Arr<X, T> s, X size, Jot<X> j)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Resize(size, j);
+	/// <summary>drop all data, zero jot; use 'ref this'</summary>
+	public static Arr<X, T> Clear<X, T>(ref this Arr<X, T> s)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Clear();
+	/// <summary>add a data after tail, resize the actual array if required; use 'ref this'</summary>
+	public static Arr1<X, T> Ad<X, T>(ref this Arr1<X, T> s, T d) // not 'Add' to deny [..data] to call each Add
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Add(d);
+	/// <summary>drop a data, move data else; use 'ref this'</summary>
+	public static Arr1<X, T> Drop<X, T>(ref this Arr1<X, T> s, X x)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Drop(x);
+	/// <summary>drop a jot of data, move data else; use 'ref this'</summary>
+	public static Arr1<X, T> Drop<X, T>(ref this Arr1<X, T> s, Jot<X> j)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Drop(j);
+	/// <summary>resize the actual array, unchange the jot or set it full; use 'ref this'</summary>
+	public static Arr1<X, T> Resize<X, T>(ref this Arr1<X, T> s, X size, bool keepJ = false)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Resize(size, keepJ);
+	/// <summary>resize the actual array, set jot; use 'ref this'</summary>
+	public static Arr1<X, T> Resize<X, T>(ref this Arr1<X, T> s, X size, Jot<X> j)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Resize(size, j);
+	/// <summary>drop all data, zero jot; use 'ref this'</summary>
+	public static Arr1<X, T> Clear<X, T>(ref this Arr1<X, T> s)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => s = s._Clear();
+	// BUG: C#14 'extension(ref)': a.Ad() ok, but b.a.Ad() fail; 'static (ref this)' above no bug
+	//extension<X, T>(ref Arr<X, T> s) where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+	//{
+	//	public Arr<X, T> Ad(T d) => s = s._Add(d); // not 'Add' to deny [..data] to call each Add
+	//	public Arr<X, T> Drop(X x) => s = s._Drop(x);
+	//	public Arr<X, T> Drop(Jot<X> j) => s = s._Drop(j);
+	//	public Arr<X, T> Resize(X size, bool keepJ = false) => s = s._Resize(size, keepJ);
+	//	public Arr<X, T> Resize(X size, Jot<X> j) => s = s._Resize(size, j);
+	//	public Arr<X, T> Clear() => s = s._Clear();
+	//}
+	//extension<X, T>(ref Arr1<X, T> s) where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+	//{
+	//	public Arr1<X, T> Ad(T d) => s = s._Add(d); // not 'Add' to deny [..data] to call each Add
+	//	public Arr1<X, T> Drop(X x) => s = s._Drop(x);
+	//	public Arr1<X, T> Drop(Jot<X> j) => s = s._Drop(j);
+	//	public Arr1<X, T> Resize(X size, bool keepJ = false) => s = s._Resize(size, keepJ);
+	//	public Arr1<X, T> Resize(X size, Jot<X> j) => s = s._Resize(size, j);
+	//	public Arr1<X, T> Clear() => s = s._Clear();
+	//}
 }
 
-/// <summary>array jot at typed index (or int). no need 'ref this' vs <see cref="Arr{X, T}"/></summary>
+/// <summary>array jot at typed index (or int); no need 'ref this' vs <see cref="Arr{X, T}"/></summary>
 public partial class List<X, T> : Ijot<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
@@ -406,7 +431,7 @@ public partial class List<X, T> : Ijot<X>, IEnum<T>
 	}
 }
 
-/// <summary>array jot at typed index (or int). no need 'ref this' vs <see cref="Arr1{X, T}"/></summary>
+/// <summary>array jot at typed index (or int); no need 'ref this' vs <see cref="Arr1{X, T}"/></summary>
 public partial class List1<X, T> : Ijot<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
@@ -524,7 +549,7 @@ public static partial class Extension
 /// <summary>tree node with four direction uncyclic links</summary>
 public partial class Tree<T> : IEnum<T> where T : Tree<T>
 {
-	/// <summary>parent node. if null, this is root or one root of forest</summary>
+	/// <summary>parent node; if null, this is root or one root of forest</summary>
 	public T up;
 	/// <summary>previous sibling node.
 	/// if not null: prev.next == this, if null and up not null: up.head == this</summary>
@@ -539,7 +564,7 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 	/// if not null: tail.up == this && tail.next == null && head != null, if null: head == null</summary>
 	public T tail;
 
-	/// <returns>the most prev sibling. if up not null: == up.head</returns>
+	/// <returns>the most prev sibling; if up not null: == up.head</returns>
 	public T First()
 	{
 		if (up != null)
@@ -549,7 +574,7 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 			t = t.prev;
 		return t;
 	}
-	/// <returns>the most next sibling. if up not null: == up.tail</returns>
+	/// <returns>the most next sibling; if up not null: == up.tail</returns>
 	public T Last()
 	{
 		if (up != null)
@@ -575,7 +600,7 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		return (T)this;
 	}
 
-	/// <summary>append t and all siblings after this.Last. this must be root, t must be first root
+	/// <summary>append t and all siblings after this.Last; this must be root, t must be first root
 	/// </summary><returns>this</returns>
 	public T Append(T t)
 	{
@@ -585,7 +610,7 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		(t.prev = Last()).next = t;
 		return (T)this;
 	}
-	/// <summary>cut all t subs from t, append them after this.Last. this must be root
+	/// <summary>cut all t subs from t, append them after this.Last; this must be root
 	/// </summary><returns>this</returns>
 	public T AppendSubOf(T t)
 	{
@@ -600,7 +625,7 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		return (T)this;
 	}
 
-	/// <summary>add t and all siblings after this.tail. t must be first root
+	/// <summary>add t and all siblings after this.tail; t must be first root
 	/// </summary><returns>this</returns>
 	public T Add(T t)
 	{
@@ -617,7 +642,7 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		tail = end;
 		return (T)this;
 	}
-	/// <summary>add t and all siblings before this.head. t must be first root
+	/// <summary>add t and all siblings before this.head; t must be first root
 	/// </summary><returns>this</returns>
 	public T HeadAdd(T t)
 	{

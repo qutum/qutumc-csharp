@@ -57,7 +57,7 @@ public sealed partial class SynForm
 	public OrdFormx<Nord> goNs; // for each name: form index, error: -1
 	public Formx other = Formx.No; // reduce by other key ordinals
 	public string err; // error info
-	public (Altx alt, Conx want)[] recs; // { recovery alt index and want ... }
+	public Arr<int, (Altx alt, Conx want)> recs = []; // { recovery alt index and want ... }
 
 	public static Formx Redu(Altx alt) => (Formx)(-2 - +alt);
 	public static Altx Redu(Formx form) => (Altx)(-2 - +form);
@@ -90,7 +90,7 @@ internal class SynStack<L> : List1<Stax,
 	internal void Push(SynForm form, X<L> loc, object what)
 	{
 		Ad((form, loc, what));
-		if (recSs.s != null && form.recs != null)
+		if (recSs.s != null)
 			foreach (var a in form.recs)
 				recSs[altRec(a.alt)].Add(size);
 	}
@@ -290,7 +290,7 @@ public partial class Synter<K, L, N, T, Ler>
 	{
 		(Stax sx, Altx a, Conx want) rec = (Stax.No, Altx.No, Conx.No);
 		if (go.no && form.other.yes) // reduce by other key ordinals
-			if (!recover || stack.tail.form.recs == null) {
+			if (!recover || stack.tail.form.recs.nil) {
 				go = form.other;
 				return (0, Conx.No, null);
 			}
@@ -341,11 +341,11 @@ public partial class Synter<K, L, N, T, Ler>
 	(Stax tx, Altx a, Conx want) Fake(Kord key, Krecx kx, Stax tx)
 	{
 		if (key != default)
-			foreach (var (a, want) in stack[tx].form.recs ?? [])
+			foreach (var (a, want) in stack[tx].form.recs)
 				if (alts[a].lex.yes && want.pos && want == alts[a].size - 1) // final key
 					return (tx, a, want);
 		if (key == default)
-			foreach (var (a, want) in stack[tx].form.recs ?? [])
+			foreach (var (a, want) in stack[tx].form.recs)
 				if ((kx.no || alts[a].rec == kx) && (want.pos || (stack.size - tx).pos))
 					return (tx, a, want);
 		return (Stax.No, Altx.No, Conx.No);

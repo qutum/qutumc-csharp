@@ -377,13 +377,10 @@ public partial class SerMaker<K, N>
 				F.other = other;
 
 		// recover alts
-		List<(Altx, Conx)> recs = [];
 		foreach (var (a, want, _, _) in f.Is)
 			if (a.rec && want > a.lex && want < a.size) // usually useless before main lex
-				recs.Add((a.index, want));
-		recs.Sort(); recs.Reverse(); // reduce the latest alt of same recovery key
-		if (recs.Count > 0)
-			F.recs = [.. recs];
+				F.recs.Ad((a.index, want));
+		F.recs.Span.Sort(); F.recs.Span.Reverse(); // reduce the latest alt of same recovery key
 
 		// error infos
 		List<(bool label, int clo, Conx half, Altx ax, SynGram<K, N>.Con)> ws = [];

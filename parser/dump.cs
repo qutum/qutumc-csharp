@@ -22,15 +22,15 @@ using Nord = ushort;
 public partial struct X<_>
 {
 }
-[DebuggerDisplay("[ {+on}..{+to}..{+via} ) size {+size} {X}")]
+[DebuggerDisplay("[ {+on}..{+to}..{+via} ) #{+size} {typeof(X).Name,nq}")]
 public partial struct Jot<X>
 {
 }
-[DebuggerDisplay("0{j} [{s.Length}]:{s[0]}...")]
+[DebuggerDisplay("0{j} #{s?.Length}:{s[0]}...")]
 public partial struct Arr<X, T>
 {
 }
-[DebuggerDisplay("1{j} [{s?.Length}]:{s?[0]}...")]
+[DebuggerDisplay("1{j} #{s?.Length}:{s?[0]}...")]
 public partial struct Arr1<X, T>
 {
 }
@@ -238,7 +238,7 @@ public partial class Synter<K, L, N, T, Ler>
 						: s + " redu " + (r = SynForm.Redu(g)) + " " + alts[r]);
 			foreach (var (g, n) in f.goNs.Yes())
 				_ = s - '\n' + Dumper(n) + " go " + g;
-			foreach (var (a, want) in f.recs ?? [])
+			foreach (var (a, want) in f.recs)
 				_ = s - '\n' + "recover " + a + '_' + want + ' ' + alts[a];
 			return s;
 		}
