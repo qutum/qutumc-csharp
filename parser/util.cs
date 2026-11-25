@@ -77,13 +77,13 @@ public partial struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperator
 
 /// <summary>jot of data, [On,To] inclusive end, [On,Via) exclusive end</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
-public interface Ijot<out X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+public interface IJot<out X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>index on head, [on]==head</summary>
 	X on { get; }
-	/// <summary>inclusive index to tail, tail==[to]</summary>
+	/// <summary>inclusive index to tail, tail==[to], to==via-1</summary>
 	X to { get; }
-	/// <summary>exclusive index via tail, tail==[via-1]</summary>
+	/// <summary>exclusive index via tail, tail==[via-1], via==to+1</summary>
 	X via { get; }
 	/// <summary>not empty, on &lt;= to, on &lt; via, also size > 0 if no overflow</summary>
 	bool any { get; }
@@ -91,15 +91,6 @@ public interface Ijot<out X> where X : IUnaryPlusOperators<X, int>, IAdditionOpe
 	bool nil { get; }
 	/// <summary>to - on + 1, via - on, may overflow, size==via if on==0, size==to if on==1</summary>
 	X size { get; }
-}
-public interface IJot<X> : Ijot<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
-{
-	/// <summary>index on head, [on]==head</summary>
-	new X on { set; }
-	/// <summary>inclusive index to tail, tail==[to], to==via-1</summary>
-	new X to { set; }
-	/// <summary>exclusive index via tail, tail==[via-1], via==to+1</summary>
-	new X via { set; }
 }
 /// <summary>jot of data, [On,To] inclusive end, [On,Via) exclusive end, default size should be 0</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
@@ -126,7 +117,7 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	public static explicit operator Jot<int>(Jot<X> j) => (+j._o, +j._v);
 	public static Jot<X> operator +(Jot<X> a, Jot<X> b) => (a.on + +b.on, a.via + +b.via);
 	public static Jot<X> operator -(Jot<X> a, Jot<X> b) => (a.on + -+b.on, a.via + -+b.via);
-	public static Jot<X> operator *(Jot<X> a, Jot<X> b) => (a.on + +b.on, a.on + +b.via);
+	public static Jot<X> operator +(Jot<X> a, X b) => (a.on + +b, a.via + +b);
 
 	/// <summary>enumerate a copy of this jot</summary>
 	public readonly IEnumerator<X> GetEnumerator() { for (X x = on; +x < +via; x += 1) yield return x; }
@@ -134,7 +125,7 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 
 /// <summary>array jot at typed index (or int); use 'ref this' to change the jot</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
-public partial struct Arr<X, T> : Ijot<X>, IEnum<T>
+public partial struct Arr<X, T> : IJot<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>actual array, may large than <see cref="j">jot</see></summary>
@@ -182,7 +173,7 @@ public partial struct Arr<X, T> : Ijot<X>, IEnum<T>
 	internal Arr<X, T> _Drop(X x) => _Drop((x, x + 1));
 	internal Arr<X, T> _Drop(Jot<X> j_)
 	{
-		if (Jot(j_) is { j: var jj } && jj.any) {
+		if (j_.any && Jot(j_) is { j: var jj }) {
 			Array.Copy(s, +jj.via, s, +jj.on, +j.via - +jj.via);
 			j = (j.on, j.via + -+jj.size);
 		}
@@ -204,7 +195,7 @@ public partial struct Arr<X, T> : Ijot<X>, IEnum<T>
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Arr<X, T> Jot(Jot<X> j)
 	{
-		_ = Span[j.range]; return new(s, this.j * j);
+		_ = Span[j.range]; return new(s, j + this.j.on);
 	}
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Arr<X, T> Jot(int on, X via) => Jot((default(X) + on, via));
@@ -214,11 +205,11 @@ public partial struct Arr<X, T> : Ijot<X>, IEnum<T>
 	{
 		for (int x = +j.on; x < +j.via; x++) yield return s[x];
 	}
-	/// <summary>enumerate this array of a jot copy, add each index by an offset</summary>
-	public readonly IEnumerable<(T d, X x)> Each(X offset = default)
+	/// <summary>enumerate this array of a jot copy</summary>
+	public readonly IEnumerable<(T d, X x)> Each()
 	{
-		int o = +j.on; offset += -o;
-		for (int x = o; x < +j.via; x++) yield return (s[x], offset + x);
+		int x = +j.on; X o = default(X) + -x;
+		for (; x < +j.via; x++) yield return (s[x], o + x);
 	}
 
 	/// <summary>use <see cref="Array.BinarySearch{T}(T[], T)"/> to search a data in this array jot.
@@ -230,7 +221,7 @@ public partial struct Arr<X, T> : Ijot<X>, IEnum<T>
 
 /// <summary>array jot at typed index (or int) 1 based; use 'ref this' to change the jot</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
-public partial struct Arr1<X, T> : Ijot<X>, IEnum<T>
+public partial struct Arr1<X, T> : IJot<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>actual array 0 based 1 head, may large than <see cref="j">jot</see></summary>
@@ -278,7 +269,7 @@ public partial struct Arr1<X, T> : Ijot<X>, IEnum<T>
 	internal Arr1<X, T> _Drop(X x) => _Drop((x, x + 1));
 	internal Arr1<X, T> _Drop(Jot<X> j_)
 	{
-		if (Jot(j_) is { j: var jj } && jj.any) {
+		if (j_.any && Jot(j_) is { j: var jj }) {
 			Array.Copy(s, +jj.via, s, +jj.on, +j.via - +jj.via);
 			j = (j.on, j.via + -+jj.size);
 		}
@@ -297,11 +288,11 @@ public partial struct Arr1<X, T> : Ijot<X>, IEnum<T>
 	}
 
 	/// <summary>1 based span of array jot</summary>
-	public readonly Span1<T> Span => new(s, 1, (Jot)j);
+	public readonly Span1<T> Span => new(s, (Jot)j);
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Arr1<X, T> Jot(Jot<X> j)
 	{
-		_ = Span[(Jot)j]; return new(s, this.j * (j - Jot<X>.l));
+		_ = Span[(Jot)j]; return new(s, j - Jot<X>.l + this.j.on);
 	}
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Arr1<X, T> Jot(int on, X via) => Jot((default(X) + on, via));
@@ -311,11 +302,11 @@ public partial struct Arr1<X, T> : Ijot<X>, IEnum<T>
 	{
 		for (int x = +j.on; x < +j.via; x++) yield return s[x];
 	}
-	/// <summary>enumerate this array of a jot copy, add each index by an offset</summary>
-	public readonly IEnumerable<(T d, X x)> Each(X offset = default)
+	/// <summary>enumerate this array of a jot copy</summary>
+	public readonly IEnumerable<(T d, X x)> Each()
 	{
-		int o = +j.on; offset += -o;
-		for (int x = o; x < +j.via; x++) yield return (s[x], offset + x);
+		int x = +j.on; X o = default(X) + (1 - x);
+		for (; x < +j.via; x++) yield return (s[x], o + x);
 	}
 
 	/// <summary>use <see cref="Array.BinarySearch{T}(T[], T)"/> to search a data in this array jot.
@@ -384,7 +375,7 @@ public static class ArrExtension
 }
 
 /// <summary>array jot at typed index (or int); no need 'ref this' vs <see cref="Arr{X, T}"/></summary>
-public partial class List<X, T> : Ijot<X>, IEnum<T>
+public partial class List<X, T> : IJot<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	Arr<X, T> s;
@@ -405,6 +396,8 @@ public partial class List<X, T> : Ijot<X>, IEnum<T>
 	/// <summary>read or write on backward typed index, == [^x]</summary>
 	public ref T Tail(X x) => ref s.Tail(x);
 
+	/// <summary>new array with an array</summary>
+	public List(Arr<X, T> s) => this.s = s;
 	/// <summary>new array with size, jot is full</summary>
 	public List(X size = default) => s = new(size);
 	/// <summary>new array of data, like [..s], jot is full</summary>
@@ -418,12 +411,12 @@ public partial class List<X, T> : Ijot<X>, IEnum<T>
 	/// <summary>drop all data, zero jot</summary>
 	public virtual List<X, T> Clear() { s.Clear(); return this; }
 
-	/// <summary>enumerate this array, jot end may change</summary>
+	/// <summary>enumerate this array, jot to/via may change</summary>
 	public IEnumerator<T> GetEnumerator()
 	{
 		for (int x = +s.j.on; x < +s.j.via; x++) yield return s.s[x]; // s.j.via may change
 	}
-	/// <summary>enumerate this array, add each index by an offset, jot end may change</summary>
+	/// <summary>enumerate this array, jot to/via may change</summary>
 	public IEnumerable<(T d, X x)> Each()
 	{
 		int x = +s.j.on; X o = default(X) + -x;
@@ -432,7 +425,7 @@ public partial class List<X, T> : Ijot<X>, IEnum<T>
 }
 
 /// <summary>array jot at typed index (or int); no need 'ref this' vs <see cref="Arr1{X, T}"/></summary>
-public partial class List1<X, T> : Ijot<X>, IEnum<T>
+public partial class List1<X, T> : IJot<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	Arr1<X, T> s;
@@ -453,6 +446,8 @@ public partial class List1<X, T> : Ijot<X>, IEnum<T>
 	/// <summary>read or write on backward typed index, == [^x]</summary>
 	public ref T Tail(X x) => ref s.Tail(x);
 
+	/// <summary>new array with an array</summary>
+	public List1(Arr1<X, T> s) => this.s = s;
 	/// <summary>new array with size, jot is full</summary>
 	public List1(X size = default) => s = new(size);
 	/// <summary>new array of data, like [..s], jot is full</summary>
@@ -466,12 +461,12 @@ public partial class List1<X, T> : Ijot<X>, IEnum<T>
 	/// <summary>drop all data, zero jot</summary>
 	public virtual List1<X, T> Clear() { s.Clear(); return this; }
 
-	/// <summary>enumerate this array, jot end may change</summary>
+	/// <summary>enumerate this array, jot to/via may change</summary>
 	public IEnumerator<T> GetEnumerator()
 	{
 		for (int x = +s.j.on; x < +s.j.via; x++) yield return s.s[x]; // s.j.via may change
 	}
-	/// <summary>enumerate this array, jot end may change</summary>
+	/// <summary>enumerate this array, jot to/via may change</summary>
 	public IEnumerable<(T d, X x)> Each()
 	{
 		int x = +s.j.on; X o = default(X) + (1 - x);
@@ -499,10 +494,10 @@ public static partial class Extension
 
 	extension<T>(IEnumerable<T> s)
 	{
-		/// <summary>enumerate data, add each index by an offset</summary>
-		public IEnumerable<(T d, int x)> Each(int offset = 0)
+		/// <summary>enumerate data, add each index by a shift</summary>
+		public IEnumerable<(T d, int x)> Each(int shift = 0)
 		{
-			foreach (var d in s) yield return (d, offset++);
+			foreach (var d in s) yield return (d, shift++);
 		}
 
 		/// <summary>same as <see cref="Arr{X, T}.Arr(IEnumerable{T})"/>, _ for type inference only</summary>
@@ -794,12 +789,12 @@ public interface IEnum<out T> : IEnumerable<T> where T : allows ref struct
 }
 
 /// <summary>like Span but 1 based</summary>
-public readonly ref struct Span1<T> : Ijot<int>
+public readonly ref struct Span1<T> : IJot<int>
 {
 	/// <summary>actual span, 0 based 0 head</summary>
 	readonly Span<T> s;
 	public Span1(Span<T> s) => this.s = s;
-	public Span1(T[] s, int head, Jot j) => this.s = s.AsSpan(j.on - 1 + head, j.size);
+	public Span1(T[] s, Jot j) => this.s = s.AsSpan(j.on, j.size);
 
 	/// <summary>1 for 1 based</summary>
 	public readonly int on => 1;

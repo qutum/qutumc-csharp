@@ -297,7 +297,7 @@ public partial class Lexier<K>
 	{
 		internal Unit Do(LexGram<K> grammar, bool dump)
 		{
-			if (grammar.prods.size < 1)
+			if (grammar.prods.nil)
 				throw new("No product");
 			if (dump)
 				grammar.Dump();
@@ -305,7 +305,7 @@ public partial class Lexier<K>
 			// build prod
 			foreach (var prod in grammar.prods) {
 				var k = prod.key;
-				if (prod.size == 0) throw new($"No wad in {k}");
+				if (prod.nil) throw new($"No wad in {k}");
 				// alts last units having next, of each wad
 				var lasts = new List<Unit>[prod.size + 1];
 				// first unit of each wad

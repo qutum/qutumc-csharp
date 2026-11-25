@@ -83,7 +83,7 @@ internal class SynStack<L> : List1<Stax,
 	(SynForm form, X<L> loc, object what)>
 {
 	internal Func<Altx, Krecx> altRec;
-	Arr<Krecx, List<Stax>> recSs; // { 0, recovery stack index... } of each recovery key
+	Arr<Krecx, Arr<int, Stax>> recSs; // { each recovery key: { 0, recovery stack index... } }
 
 	public (SynForm form, X<L> loc, object what) Tail(Conx x) => Tail((Stax)(+x));
 
@@ -92,28 +92,27 @@ internal class SynStack<L> : List1<Stax,
 		Ad((form, loc, what));
 		if (recSs.s != null)
 			foreach (var a in form.recs)
-				recSs[altRec(a.alt)].Add(size);
+				recSs[altRec(a.alt)].Ad(to);
 	}
 	internal void Pops(Stax? on = null, Conx? tail = null)
 	{
 		var o = on ?? (via - (Stax)(+tail ?? 1));
 		Drop((o, via));
 		if (recSs.s != null)
-			foreach (var cs in recSs) {
-				var x = cs.Count;
-				for (; o <= cs[x - 1]; x--) ;
-				cs.RemoveRange(x, cs.Count - x);
+			foreach (var (ss, x) in recSs.Each()) {
+				var y = ss.to; for (; o <= ss[y]; y--) ;
+				recSs[x].Drop((y + 1, ss.via));
 			}
 	}
-	internal Arr<Krecx, List<Stax>> RecStax(Krecx krecSize)
+	internal Arr<Krecx, Arr<int, Stax>> RecStax(Krecx krecSize)
 	{
 		if (recSs.s != null) return recSs;
 		recSs = new(krecSize);
-		foreach (var x in recSs.j)
-			recSs[x] = new(+size) { Stax.No };
+		foreach (var (_, x) in recSs.Each())
+			recSs[x] = new(+size + 1, (0, 1));
 		foreach (var ((f, _, _), x) in Each())
 			foreach (var a in f?.recs ?? [])
-				recSs[altRec(a.alt)].Add(x);
+				recSs[altRec(a.alt)].Ad(x);
 		return recSs;
 	}
 	public override SynStack<L> Clear() { base.Clear(); recSs = default; return this; }
@@ -179,7 +178,7 @@ public partial class Synter<K, L, N, T, Ler>
 		stack.Clear();
 		stack.Push(init, X<L>.No, null);
 	Read:
-		(Stax min, int loop) stuck = (stack.size, 0);
+		(Stax min, int loop) stuck = (stack.to, 0);
 		var key = ler.Next() ? keyOrd(ler) : default;
 	Loop:
 		var form = stack.tail.form;
@@ -195,7 +194,7 @@ public partial class Synter<K, L, N, T, Ler>
 			go = form.goNs[nameOrd(alt.name)];
 			if (go > Formx.No) {
 				stack.Push(forms[go], X<L>.No, null);
-				if (stack.size < stuck.min) (stuck.min, stuck.loop) = (stack.size, 1);
+				if (stack.to < stuck.min) (stuck.min, stuck.loop) = (stack.to, 1);
 				else if (++stuck.loop >= 100) goto Reject; // stack stuck without shift
 				goto Loop;
 			}
@@ -216,7 +215,7 @@ public partial class Synter<K, L, N, T, Ler>
 		stack.Clear();
 		stack.Push(init, ler.Loc(), null);
 	Read:
-		(Stax min, int loop) stuck = (stack.size, 0);
+		(Stax min, int loop) stuck = (stack.to, 0);
 		var key = ler.Next() ? keyOrd(ler) : default;
 	Loop:
 		var form = stack.tail.form;
@@ -234,7 +233,7 @@ public partial class Synter<K, L, N, T, Ler>
 			go = form.goNs[name];
 			if (go > Formx.No) {
 				stack.Push(forms[go], loc, synt);
-				if (stack.size < stuck.min) (stuck.min, stuck.loop) = (stack.size, 1);
+				if (stack.to < stuck.min) (stuck.min, stuck.loop) = (stack.to, 1);
 				else if (++stuck.loop >= 100) goto Cyclic; // stack stuck without shift
 				goto Loop;
 			}
@@ -288,7 +287,7 @@ public partial class Synter<K, L, N, T, Ler>
 
 	(sbyte err, Conx size, T info) Error(SynForm form, ref Kord key, ref Formx go, T errs)
 	{
-		(Stax sx, Altx a, Conx want) rec = (Stax.No, Altx.No, Conx.No);
+		(Stax sx, Altx a, Conx want) rec = (Stax.Z, Altx.No, Conx.No);
 		if (go.no && form.other.yes) // reduce by other key ordinals
 			if (!recover || stack.tail.form.recs.nil) {
 				go = form.other;
@@ -306,8 +305,8 @@ public partial class Synter<K, L, N, T, Ler>
 			return (-1, Conx.No, null);
 		// want a recovery key right now, fake it
 		if (key != default) {
-			rec = Fake(key, Krecx.No, stack.size);
-			if (rec.sx.yes) {
+			rec = Fake(key, Krecx.No, stack.to);
+			if (rec.sx.pos) {
 				go = SynForm.Redu(rec.a);
 				e.j.via = e.j.on;
 				return (1, rec.want, e); // recover
@@ -316,20 +315,20 @@ public partial class Synter<K, L, N, T, Ler>
 		// recovery stack
 		var recSs = stack.RecStax(recKs?.size ?? Krecx.Z);
 		// read until one recovery key and shift it
-		for (; rec.sx.no; key = ler.Next() ? keyOrd(ler) : default)
+		for (; rec.sx.zero; key = ler.Next() ? keyOrd(ler) : default)
 			// not found, fake it
 			if (key == default) {
 				var sx = Stax.l;
-				foreach (var (_, x) in recSs.Each())
-					if (recSs[x][^1] >= sx && Fake(key, x, recSs[x][^1]) is var r && r.tx.yes)
-						if (r.tx > sx || r.want > rec.want)
+				foreach (var (ss, x) in recSs.Each())
+					if (ss.tail >= sx && Fake(key, x, ss.tail) is var r && r.sx.pos)
+						if (r.sx > sx || r.want > rec.want)
 							sx = (rec = r).sx; // latest recovery stack and most want
-				if (rec.sx.no)
+				if (rec.sx.zero)
 					return (-1, Conx.No, null); // can not recover, reject
 			}
-			else if (recKs?.BinFind(key) is Krecx kx && kx.yes && recSs[kx][^1] is var tx && tx.yes)
-				foreach (var (a, want) in stack[tx].form.recs)
-					if (alts[(rec = (tx, a, want)).a].rec == kx) // latest alt due to reversed index
+			else if (recKs?.BinFind(key) is Krecx kx && kx.yes && recSs[kx].tail is var sx && sx.pos)
+				foreach (var (a, want) in stack[sx].form.recs)
+					if (alts[(rec = (sx, a, want)).a].rec == kx) // latest alt due to reversed index
 						break;
 		// recover
 		stack.Pops(rec.sx + 1);
@@ -338,17 +337,17 @@ public partial class Synter<K, L, N, T, Ler>
 		return (1, rec.want, e);
 	}
 
-	(Stax tx, Altx a, Conx want) Fake(Kord key, Krecx kx, Stax tx)
+	(Stax sx, Altx a, Conx want) Fake(Kord key, Krecx kx, Stax sx)
 	{
 		if (key != default)
-			foreach (var (a, want) in stack[tx].form.recs)
+			foreach (var (a, want) in stack[sx].form.recs)
 				if (alts[a].lex.yes && want.pos && want == alts[a].size - 1) // final key
-					return (tx, a, want);
+					return (sx, a, want);
 		if (key == default)
-			foreach (var (a, want) in stack[tx].form.recs)
-				if ((kx.no || alts[a].rec == kx) && (want.pos || (stack.size - tx).pos))
-					return (tx, a, want);
-		return (Stax.No, Altx.No, Conx.No);
+			foreach (var (a, want) in stack[sx].form.recs)
+				if ((kx.no || alts[a].rec == kx) && (want.pos || sx < stack.to))
+					return (sx, a, want);
+		return (Stax.Z, Altx.No, Conx.No);
 	}
 }
 
