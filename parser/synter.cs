@@ -90,7 +90,7 @@ internal class SynStack<L> : List1<Stax,
 	internal void Push(SynForm form, X<L> loc, object what)
 	{
 		Ad((form, loc, what));
-		if (recSs.s != null)
+		if (recSs.any)
 			foreach (var a in form.recs)
 				recSs[altRec(a.alt)].Ad(to);
 	}
@@ -98,7 +98,7 @@ internal class SynStack<L> : List1<Stax,
 	{
 		var o = on ?? (via - (Stax)(+tail ?? 1));
 		Drop((o, via));
-		if (recSs.s != null)
+		if (recSs.any)
 			foreach (var (ss, x) in recSs.Each()) {
 				var y = ss.to; for (; o <= ss[y]; y--) ;
 				recSs[x].Drop((y + 1, ss.via));
@@ -106,7 +106,7 @@ internal class SynStack<L> : List1<Stax,
 	}
 	internal Arr<Krecx, Arr<int, Stax>> RecStax(Krecx krecSize)
 	{
-		if (recSs.s != null) return recSs;
+		if (recSs.any || krecSize.zero) return recSs;
 		recSs = new(krecSize);
 		foreach (var (_, x) in recSs.Each())
 			recSs[x] = new(+size + 1, (0, 1));

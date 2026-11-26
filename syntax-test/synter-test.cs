@@ -69,9 +69,9 @@ public readonly struct Ser(Synt t, Synter s)
 		var ds = new Arr<int, Lexi<K>>(Ds.Length, default);
 		for (int x = 0; x < Ds.Length; x++)
 			if (Ds[x] is K l)
-				ds.s[ds.j.via++] = new() { key = l };
+				ds.Ad(new() { key = l });
 			else
-				ds[ds.j.via - 1].value = Ds[x];
+				ds[ds.to].value = Ds[x];
 		AreEqual(s.dumper(ds), // TODO SerMaker dump lexis
 			s.dumper(t.j.on.zpos ? s.ler.Lexs(t.j) : [.. s.ler.errs.GetRange(+~t.j.on, -+t.j.size)]));
 		return this;

@@ -213,7 +213,7 @@ public partial class SerMaker<K, N>
 			goNs = new(names.size), goKs = new(keys.size),
 		};
 		forms.Ad(F);
-		Array.Fill(F.goKs.s, Formx.No); Array.Fill(F.goNs.s, Formx.No);
+		F.goKs.Span.Fill(Formx.No); F.goNs.Span.Fill(Formx.No);
 		return F.index;
 	}
 

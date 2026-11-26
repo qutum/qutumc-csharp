@@ -373,7 +373,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 		return (lex.key, lex.j, lex.value);
 	}
 
-	protected override void Add(Lexi<K> lexi) { Buf(lexs.size) = lexi; lexs.j.via++; }
+	protected override void Add(Lexi<K> lexi) { Buf(lexs.size) = lexi; lexs.More(1); }
 	public new void Error(K k, JotBx j, object value) => base.Error(k, j, value);
 	public void Blank(K k, JotBx j, object value) => blanks?.Add(
 		new() { key = k, j = j, value = value, err = 1 });
