@@ -31,11 +31,7 @@ public partial struct Arr<X, T, On>
 {
 }
 [DebuggerDisplay("{s}")]
-public partial class List<X, T>
-{
-}
-[DebuggerDisplay("{s}")]
-public partial class List1<X, T>
+public partial class List<X, T, On, L>
 {
 }
 
