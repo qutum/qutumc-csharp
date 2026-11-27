@@ -392,7 +392,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 	}
 
 	Bytex bz; // buffer size
-	Arr<Bytex, byte> bs = new((Bytex)4096); // long read buffer
+	Arr<Bytex, byte, X0> bs = new((Bytex)4096); // long read buffer
 	bool crlf; // \r\n found
 	bool leadSp; // leading space
 	short indb; // indent byte, unknown: -1

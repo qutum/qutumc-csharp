@@ -84,7 +84,7 @@ public class TestSynter : IDisposable
 			synt = a[1] switch { '+' => 1, '-' => -1, _ => 0 },
 			syntName = a[0..1],
 		}).ToArr(Altx.Z);
-		Arr<Formx, SynForm> Fs = new((Formx)forms.Length);
+		Arr<Formx, SynForm, X0> Fs = new((Formx)forms.Length);
 		foreach (var (_, fx) in Fs.Each())
 			if (forms[+fx] is var f && f.goKs != null) {
 				var F = Fs[fx] = new();

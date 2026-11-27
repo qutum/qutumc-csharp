@@ -106,7 +106,7 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 	int uid;
 	protected Lexer<byte, byte> read;
 	Bytex bz; // total bytes got
-	readonly Arr<Bytex, byte> bytes = new((Bytex)AltBytez + 1); // {latest bytes}[read.loc & AltBytez]
+	readonly Arr<Bytex, byte, X0> bytes = new((Bytex)AltBytez + 1); // {latest bytes}[read.loc & AltBytez]
 	JotBx bj; // jot of read for each wad
 	protected Bytex lon; // read.loc for current lexi
 
@@ -227,7 +227,7 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 {
 	protected X<Lexi<K>> loc; // lexs size, current loc
-	protected Arr<X<Lexi<K>>, Lexi<K>> lexs;
+	protected Arr<X<Lexi<K>>, Lexi<K>, X0> lexs;
 	public List<Bytex> lines = []; // [0, read.loc after eol...], assume read.loc is byte index
 	public List<Lexi<K>> errs = []; // [error lexi]: not null, merge to lexs: null
 

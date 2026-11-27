@@ -73,7 +73,7 @@ public class LerByte(byte[] read) : Lexer<byte, byte>
 	public virtual bool Is(byte key, byte aim) => key == aim;
 
 	public Span<byte> Lexs(JotBx j, Span<byte> s) { ((Span<byte>)read)[j.range].CopyTo(s); return s; }
-	public IEnumerable<byte> Lexs(JotBx j) => new Arr<Bytex, byte>(read, j);
+	public IEnumerable<byte> Lexs(JotBx j) => new Arr<Bytex, byte, X0>(read, j);
 
 	public IEnumerable<byte> Keys(string keys) => keys.Select(k => (byte)k);
 }

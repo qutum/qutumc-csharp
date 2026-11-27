@@ -26,12 +26,8 @@ public partial struct X<_>
 public partial struct Jot<X>
 {
 }
-[DebuggerDisplay("0{j} #{s?.Length}:{s[0]}...")]
-public partial struct Arr<X, T>
-{
-}
-[DebuggerDisplay("1{j} #{s?.Length}:{s?[0]}...")]
-public partial struct Arr1<X, T>
+[DebuggerDisplay("{On.X}{j} #{s?.Length}:{s?[0]}...")]
+public partial struct Arr<X, T, On>
 {
 }
 [DebuggerDisplay("{s}")]
@@ -310,7 +306,7 @@ public partial class SerMaker<K, N>
 
 	public void Dump(object d)
 	{
-		if (d is Arr<Formx, Form> forms)
+		if (d is Arr<Formx, Form, X0> forms)
 			using (var env = EnvWriter.Use())
 				env.WriteLine($"forms: {forms.size} (max {(
 					forms.Select(f => f.Is.size).Max())} items)");

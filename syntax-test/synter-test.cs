@@ -66,7 +66,7 @@ public readonly struct Ser(Synt t, Synter s)
 	}
 	public Ser D(params object[] Ds)
 	{
-		var ds = new Arr<int, Lexi<K>>(Ds.Length, default);
+		var ds = new Arr<int, Lexi<K>, X0>(Ds.Length, default);
 		for (int x = 0; x < Ds.Length; x++)
 			if (Ds[x] is K l)
 				ds.Ad(new() { key = l });

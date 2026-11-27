@@ -57,7 +57,7 @@ public sealed partial class SynForm
 	public OrdFormx<Nord> goNs; // for each name: form index, error: -1
 	public Formx other = Formx.No; // reduce by other key ordinals
 	public string err; // error info
-	public Arr<int, (Altx alt, Conx want)> recs = []; // { recovery alt index and want ... }
+	public Arr<int, (Altx alt, Conx want), X0> recs = []; // { recovery alt index and want ... }
 
 	public static Formx Redu(Altx alt) => (Formx)(-2 - +alt);
 	public static Altx Redu(Formx form) => (Altx)(-2 - +form);
@@ -83,7 +83,7 @@ internal class SynStack<L> : List1<Stax,
 	(SynForm form, X<L> loc, object what)>
 {
 	internal Func<Altx, Krecx> altRec;
-	Arr<Krecx, Arr<int, Stax>> recSs; // { each recovery key: { 0, recovery stack index... } }
+	Arr<Krecx, Arr<int, Stax, X0>, X0> recSs; // { each recovery key: { 0, recovery stack index... } }
 
 	public (SynForm form, X<L> loc, object what) Tail(Conx x) => Tail((Stax)(+x));
 
@@ -104,7 +104,7 @@ internal class SynStack<L> : List1<Stax,
 				recSs[x].Drop((y + 1, ss.via));
 			}
 	}
-	internal Arr<Krecx, Arr<int, Stax>> RecStax(Krecx krecSize)
+	internal Arr<Krecx, Arr<int, Stax, X0>, X0> RecStax(Krecx krecSize)
 	{
 		if (recSs.any || krecSize.zero) return recSs;
 		recSs = new(krecSize);
@@ -133,7 +133,7 @@ public class SynterStr : Synter<char, char, string, SyntStr, LerStr>
 }
 
 public record struct SynterNew<N>
-	(Arr<Altx, SynAlt<N>> alts, Arr<Formx, SynForm> forms, Arr<Krecx, Kord>? recKs = null);
+	(Arr<Altx, SynAlt<N>, X0> alts, Arr<Formx, SynForm, X0> forms, Arr<Krecx, Kord, X0>? recKs = null);
 
 // syntax parser using LR algorithm
 // K for lexical key i.e lexeme, L for lexical token
@@ -141,10 +141,10 @@ public record struct SynterNew<N>
 public partial class Synter<K, L, N, T, Ler>
 	where K : struct where T : Synt<N, T, L>, new() where Ler : class, Lexer<K, L>
 {
-	readonly Arr<Altx, SynAlt<N>> alts; // reduce [0] by eor: accept
-	readonly Arr<Formx, SynForm> forms;
+	readonly Arr<Altx, SynAlt<N>, X0> alts; // reduce [0] by eor: accept
+	readonly Arr<Formx, SynForm, X0> forms;
 	readonly SynForm init;
-	readonly Arr<Krecx, Kord>? recKs; // { recovery key ordinal ... }
+	readonly Arr<Krecx, Kord, X0>? recKs; // { recovery key ordinal ... }
 
 	protected Func<Ler, Kord> keyOrd; // ordinal from 1, default for eor: 0
 	protected Func<N, Nord> nameOrd; // ordinal from 1
@@ -363,7 +363,7 @@ public partial struct OrdFormx<Ord>
 		foreach (var o in Full()) if (o.fx.yes) yield return o;
 	}
 
-	public static OrdFormx<Ord> Compact<X>(Arr<X, Formx> fs, Arr<X, Ord> os, int compact = 50)
+	public static OrdFormx<Ord> Compact<X>(Arr<X, Formx, X0> fs, Arr<X, Ord, X0> os, int compact = 50)
 		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 	{ // TODO better compact
 		OrdFormx<Ord> S = new();

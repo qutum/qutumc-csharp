@@ -98,18 +98,18 @@ public partial class SerMaker<K, N>
 {
 	readonly Func<K, Kord> keyOrd; // ordinal from 1, default for eor: 0
 	readonly Func<N, Nord> nameOrd; // ordinal from 1
-	readonly Arr<Kordx, Kord> keyOs; // { key ordinal... }
-	readonly Arr<Nordx, Nord> nameOs; // { name ordinal... }
-	readonly Arr<Kordx, K> keys; // at key ordinal index
-	readonly Arr<Nordx, N> names; // at name ordinal index
+	readonly Arr<Kordx, Kord, X0> keyOs; // { key ordinal... }
+	readonly Arr<Nordx, Nord, X0> nameOs; // { name ordinal... }
+	readonly Arr<Kordx, K, X0> keys; // at key ordinal index
+	readonly Arr<Nordx, N, X0> names; // at name ordinal index
 	private Kordx Key(K k) => keyOs.BinFind(keyOrd(k));
 	private Nordx Name(N n) => nameOs.BinFind(nameOrd(n));
 
-	readonly Arr<Nordx, SynGram<K, N>.Prod> prods;
-	readonly Arr<Altx, SynGram<K, N>.Alt> alts;
-	readonly Arr<Nordx, (bool empty, KordXs first)> firsts;
-	readonly Arr<Altx, Arr<Conx, (bool empty, KordXs first)>> firstAs; // at alt index and want
-	readonly Arr<Krecx, Kord> recKs; // { recovery key ordinal ... }
+	readonly Arr<Nordx, SynGram<K, N>.Prod, X0> prods;
+	readonly Arr<Altx, SynGram<K, N>.Alt, X0> alts;
+	readonly Arr<Nordx, (bool empty, KordXs first), X0> firsts;
+	readonly Arr<Altx, Arr<Conx, (bool empty, KordXs first), X0>, X0> firstAs; // at alt index and want
+	readonly Arr<Krecx, Kord, X0> recKs; // { recovery key ordinal ... }
 	private Krecx KeyRec(K k) => recKs.BinFind(keyOrd(k));
 
 	// phase 1: find first keys of each name and each alt want
@@ -177,9 +177,9 @@ public partial class SerMaker<K, N>
 	{
 		internal Formx index;
 		internal Items Is;
-		internal Arr<Kordx, Clash> clashs; // at key ordinal index
-		internal Arr<Kordx, Formx> goKs; // solved, at key ordinal index, error: -1
-		internal Arr<Nordx, Formx> goNs; // form index, at name ordinal index, error: -1
+		internal Arr<Kordx, Clash, X0> clashs; // at key ordinal index
+		internal Arr<Kordx, Formx, X0> goKs; // solved, at key ordinal index, error: -1
+		internal Arr<Nordx, Formx, X0> goNs; // form index, at name ordinal index, error: -1
 	}
 
 	readonly List<Formx, Form> forms = [];
@@ -341,7 +341,7 @@ public partial class SerMaker<K, N>
 		if (clashs != null)
 			throw new("can not make synter due to clashes");
 		// synter alts
-		Arr<Altx, SynAlt<N>> As = new(alts.size);
+		Arr<Altx, SynAlt<N>, X0> As = new(alts.size);
 		foreach (var (a, ax) in alts.Each())
 			As[ax] = new() {
 				name = a.name, size = a.size, lex = a.lex,
@@ -352,7 +352,7 @@ public partial class SerMaker<K, N>
 				rec = a.rec ? KeyRec(a.tail.k) : Krecx.No,
 			};
 		// synter forms
-		Arr<Formx, SynForm> Fs = new(forms.size);
+		Arr<Formx, SynForm, X0> Fs = new(forms.size);
 		foreach (var f in forms) {
 			var F = Fs[f.index] = new();
 			F.goKs = OrdFormx<Kord>.Compact(f.goKs, keyOs);
