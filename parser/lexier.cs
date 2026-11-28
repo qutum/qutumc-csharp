@@ -130,7 +130,7 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 
 	public override bool Next()
 	{
-		if (loc.IncLess(+lexs.size)) return true;
+		if (loc.IncLess(+lexs.via)) return true;
 		var u = begin; byte b;
 	Wad: bj.on = bj.via;
 	Next: if (bj.via >= bz)
@@ -144,7 +144,7 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 					Eor(bz); // call only once
 					bz = Bytex.No;
 				}
-				return loc < lexs.size;
+				return loc < lexs.via;
 			}
 			else // eor but lexi not end
 				goto Go;
@@ -170,7 +170,7 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 				bj.via < bz ? Byte(bj.via) : -1, bj);
 			bj.via++; // shift a byte
 		}
-		if (go == begin && loc < lexs.size)
+		if (go == begin && loc < lexs.via)
 			return true;
 		u = go;
 		goto Wad;
@@ -273,7 +273,7 @@ public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 			return default;
 		var (on, _, via) = jot; Bytex bo, bv;
 		if (on.zpos) {
-			bo = on < lexs.size ? Lex(on).j.on : Lex(on - 1).j.via;
+			bo = on < lexs.via ? Lex(on).j.on : Lex(on - 1).j.via;
 			bv = on < via ? Lex(via - 1).j.via.Max(bo) : bo;
 		}
 		else {

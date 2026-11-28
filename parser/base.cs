@@ -133,30 +133,28 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 }
 
 /// <summary>array jot at typed index (or int); X: typed index; On: which based</summary>
-public interface IArr<X, T, On> : IJot<X>
+public interface IArr<X, T, On> : IJot<X>, IEnum<T>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
 	/// <summary>read or write at typed index inside jot</summary>
 	ref T this[X x] { get; }
-	/// <summary>read or write at tail, == Tail(0)</summary>
+	/// <summary>read or write at tail, ==[to]</summary>
 	ref T tail { get; }
-	/// <summary>read or write on backward typed index, == [^x]</summary>
+	/// <summary>read or write on backward typed index, ==[to-(x-On.X)]</summary>
 	ref T Tail(X x);
 
-	/// <summary>array with jot inside this array jot</summary>
-	IArr<X, T, On> Jot(Jot<X> j);
-	/// <summary>array with jot inside this array jot</summary>
-	IArr<X, T, On> Jot(int on, X via);
+	/// <summary>0 based span of array jot</summary>
+	Span<T> Span { get; }
 }
 
 /// <summary>array jot at typed index (or int); use 'ref this' to change the jot;
 /// X: typed index; On: which based</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
-public partial struct Arr<X, T, On> : IArr<X, T, On>, IEnum<T>
+public partial struct Arr<X, T, On> : IArr<X, T, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
 	/// <summary>actual array <see cref="On.X"/> head but 0 based for debug, may large than jot</summary>
-	public T[] s;
+	public T[] s; // TODO private
 	/// <summary>jot <see cref="On.X"/> based</summary>
 	Jot<X> j = Jot<X>.Z + On.X.X<X>();
 
@@ -174,7 +172,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>, IEnum<T>
 	public readonly ref T head => ref s[+j.on];
 	/// <summary>read or write at tail, ==[to]</summary>
 	public readonly ref T tail => ref s[+j.to];
-	/// <summary>read or write on backward typed index, ==[to-(x-on)]</summary>
+	/// <summary>read or write on backward typed index, ==[to-(x-On.X)]</summary>
 	public readonly ref T Tail(X x) => ref s[j.AtBack(+x - On.X)];
 
 	/// <summary>empty array</summary>
@@ -232,9 +230,6 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>, IEnum<T>
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Arr<X, T, On> Jot(int on, X via) => Jot((on.X<X>(), via));
 
-	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
-	readonly IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
-
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<T> GetEnumerator()
 	{
@@ -248,7 +243,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>, IEnum<T>
 	}
 	public abstract class Enum : IEnum<T>
 	{
-		protected Arr<X, T, On> s;
+		public Arr<X, T, On> s; // TODO protected
 		/// <summary>enumerate this array, jot to/via may change</summary>
 		public IEnumerator<T> GetEnumerator()
 		{
@@ -262,9 +257,9 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>, IEnum<T>
 		}
 	}
 
-	/// <summary>use <see cref="Array.BinarySearch{T}(T[], T)"/> to search a data in this array jot.
+	/// <summary>use <see cref="Span.BinarySearch{T}()"/> to search data in this array jot.
 	/// </summary>
-	/// <returns>typed index of BinarySearch returned, if not found and xNo is true: -1</returns>
+	/// <returns>typed index of BinarySearch returned, if not found and neg1 is true: -1</returns>
 	public readonly X BinFind(T v, bool neg1 = true) =>
 		Span.BinarySearch(v, Comparer<T>.Default) is var x && x < 0 && neg1 ? (-1).X<X>() : on + x;
 }
@@ -355,9 +350,6 @@ public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T,
 	public abstract L Jot(Jot<X> j);
 	/// <summary>array with jot inside this array jot</summary>
 	public abstract L Jot(int on, X via);
-
-	IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
-	IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
 }
 
 /// <inheritdoc/>

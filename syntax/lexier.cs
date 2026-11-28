@@ -230,7 +230,7 @@ public sealed partial class Lexier : LexierArr<K>
 		Dispose();
 		G.Begin(read); G.Next(); gloc = G.Loc();
 		Add(K.IND, default, inds[indz = 0] = 0); // whole read is indent 0
-		indl = lexs.size; loc = default;
+		indl = lexs.via; loc = default;
 		return this;
 	}
 
@@ -242,11 +242,11 @@ public sealed partial class Lexier : LexierArr<K>
 
 	public override bool Next()
 	{
-		if (loc.IncLess(+lexs.size)) return true;
-		var siz = lexs.size;
+		if (loc.IncLess(+lexs.via)) return true;
+		var via = lexs.via;
 	Next:
-		if (siz < lexs.size || G.Get(ref gloc, out var ok) is var (k, j, v) && !ok)
-			return loc < lexs.size;
+		if (via < lexs.via || G.Get(ref gloc, out var ok) is var (k, j, v) && !ok)
+			return loc < lexs.via;
 
 		switch (k) {
 
@@ -305,7 +305,7 @@ public sealed partial class Lexier : LexierArr<K>
 				&& ((k, j, v) = G.Get(ref gloc, out var _)) is var _);
 			if (!k.InGroup(K.Proem))
 				Add(K.EOL, (j.via, j.via), null);
-			indl = lexs.size; // junct indent start lexi
+			indl = lexs.via; // junct indent start lexi
 		}
 		else
 			Add(k, j, v);
@@ -330,13 +330,13 @@ public sealed partial class Lexier : LexierArr<K>
 			}
 		// add indent
 		if (c >= IndMin) {
-			if (indl == lexs.size) // indent at start lexi, insert eol
+			if (indl == lexs.via) // indent at start lexi, insert eol
 				Add(K.EOL, (j.on, j.on), null);
 			Add(c < IndrMin ? junct ? K.INDJ : K.IND : K.INDR, j, ind);
 			indz = i;
 			if (indz >= inds.Length) Array.Resize(ref inds, inds.Length << 1);
 			inds[i] = ind;
-			indl = lexs.size;
+			indl = lexs.via;
 		}
 	}
 
@@ -359,7 +359,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 	{
 		base.Dispose();
 		lexs = new(bufz + 1, default);
-		Buf(lexs.size - 1).key = K.EOL; // eol at start of read
+		Buf(lexs.to).key = K.EOL; // eol at start of read
 		crlf = false; indb = -1; path.Clear();
 	}
 
@@ -373,7 +373,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 		return (lex.key, lex.j, lex.value);
 	}
 
-	protected override void Add(Lexi<K> lexi) { Buf(lexs.size) = lexi; lexs.More(1); }
+	protected override void Add(Lexi<K> lexi) { Buf(lexs.via) = lexi; lexs.More(1); }
 	public new void Error(K k, JotBx j, object value) => base.Error(k, j, value);
 	public void Blank(K k, JotBx j, object value) => blanks?.Add(
 		new() { key = k, j = j, value = value, err = 1 });
@@ -386,7 +386,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 	}
 	protected override void Eor(Bytex via)
 	{
-		if (lexs.nil || Buf(lexs.size - 1).key != K.EOL)
+		if (lexs.nil || Buf(lexs.to).key != K.EOL)
 			Lexi(K.EOL, (via, via), null); // eol at end of read
 		Lexi(default, (via, via), null);
 	}
