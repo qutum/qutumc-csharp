@@ -148,7 +148,7 @@ public enum Lek : int
 }
 
 // lexic parser
-public sealed partial class Lexier : LexierArr<K>
+public sealed partial class Lexier : LexierArr<K, Arr<Lexix, Lexi<K>, X0>>
 {
 	static readonly LexGram<K> Grammar = new LexGram<K>()
 		.k(K.INP).w[","].k(K.QUO).w["="]
@@ -220,7 +220,7 @@ public sealed partial class Lexier : LexierArr<K>
 	// results keep available
 	public override void Dispose()
 	{
-		G.bufz = (Lexix)(dump ? 65535 : 7);
+		G.bufz = (Lexix)(dump ? 65536 : 8);
 		G.lines = lines; G.errs = errs; G.blanks = blanks;
 		base.Dispose(); G.Dispose();
 		errs.Clear();
@@ -347,19 +347,18 @@ public sealed partial class Lexier : LexierArr<K>
 }
 
 // lexic parser base
-internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
+internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>, Lexer<K, Lexi<K>>
 {
-	public Lexix bufz;
-	ref Lexi<K> Buf(Lexix x) => ref lexs.s[+x & +bufz];
-	public List<Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
+	internal Lexix bufz;
+	internal List<Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
 
 	public LexierGet(LexGram<K> gram) : base(gram) { errs = null; }
 
 	public override void Dispose()
 	{
 		base.Dispose();
-		lexs = new(bufz + 1, default);
-		Buf(lexs.to).key = K.EOL; // eol at start of read
+		lexs = new(bufz); Add(new() { key = K.EOL }); // eol at start of read
+		loc = Lexix.Z;
 		crlf = false; indb = -1; path.Clear();
 	}
 
@@ -369,11 +368,10 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 		ok = Next() || l < loc;
 		if (!ok)
 			return default;
-		left = Buf(l - 1); lex = Buf(l); right = Buf(++l);
+		left = lexs[l - 1]; lex = lexs[l]; right = ++l < lexs.via ? lexs[l] : default;
 		return (lex.key, lex.j, lex.value);
 	}
 
-	protected override void Add(Lexi<K> lexi) { Buf(lexs.via) = lexi; lexs.More(1); }
 	public new void Error(K k, JotBx j, object value) => base.Error(k, j, value);
 	public void Blank(K k, JotBx j, object value) => blanks?.Add(
 		new() { key = k, j = j, value = value, err = 1 });
@@ -386,7 +384,7 @@ internal sealed class LexierGet : Lexier<K>, Lexer<K, Lexi<K>>
 	}
 	protected override void Eor(Bytex via)
 	{
-		if (lexs.nil || Buf(lexs.to).key != K.EOL)
+		if (lexs.to.zero || lexs[lexs.to].key != K.EOL)
 			Lexi(K.EOL, (via, via), null); // eol at end of read
 		Lexi(default, (via, via), null);
 	}

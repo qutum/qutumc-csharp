@@ -70,7 +70,7 @@ public partial class LexGram<K>
 	}
 }
 
-public partial class Lexier<K>
+public partial class Lexier<K, Ls>
 {
 	internal static partial string Kw(K key, int wad) => $"{key}.{wad}";
 
@@ -81,7 +81,7 @@ public partial class Lexier<K>
 		us ??= [];
 		us[u] = false; // dumped
 		if (u.id == 0)
-			env.WriteLine($"{nameof(Lexier<>)}.{nameof(Unit)}:");
+			env.WriteLine($"{nameof(Lexier<,>)}.{nameof(Unit)}:");
 		env.WriteLine($"{u.id}: {u.Kw} " +
 			$"{(u.mode >= 0 ? "back" : u.mode == -1 ? "ok" : "err")}:{u.go.id} < {pre}");
 		if (!us.ContainsKey(u.go))
@@ -106,7 +106,7 @@ public partial class Lexier<K>
 	}
 
 	public string Dumper(Func<object, object> dumper = null)
-		=> string.Join(" ", lexs.Jot(0, loc).Select(t => t.Dumper(dumper)));
+		=> string.Join(" ", lexs.Jot((lexs.on, loc)).Select(t => t.Dumper(dumper)));
 }
 
 public partial class Tree<T>
@@ -243,7 +243,7 @@ public partial class Synter<K, L, N, T, Ler>
 				t.dump = (Dumps.Str)(string)s;
 				s.s.Clear();
 			}
-			return t.Dumper((ler as LexierArr<K>)?.LineCol((Jot<X<Lexi<K>>>)(object)t.j) is var (l, c)
+			return t.Dumper((ler as Lexier<K>)?.LineCol((Jot<X<Lexi<K>>>)(object)t.j) is var (l, c)
 				? (s.s != null ? s : new()) + l.on + '.' + c.on + ':' + l.to + '.' + c.via
 				: s, Dumper);
 		}

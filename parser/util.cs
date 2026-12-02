@@ -21,10 +21,10 @@ public static partial class Extension
 
 	public static X<_> Min<_>(this X<_> a, X<_> b) => a < b ? a : b;
 	public static X<_> Max<_>(this X<_> a, X<_> b) => a < b ? b : a;
-	/// <summary>increase by 1 if &lt; z, so max is z</summary><returns>increased &lt; z</returns>
-	public static bool IncLess(this ref int d, int z) => d < z && ++d < z;
-	/// <summary>increase by 1 if &lt; z, so max is z</summary><returns>increased &lt; z</returns>
-	public static bool IncLess<_>(this ref X<_> d, int z) => +d < z && +(++d) < z;
+	/// <summary>if &lt; z then ++i, may == z</summary><returns>out i &lt; z</returns>
+	public static bool IncLess(this ref int i, int z) => i < z && ++i < z;
+	/// <summary>if &lt; z then ++i, may == z</summary><returns>out i &lt; z</returns>
+	public static bool IncLess<_>(this ref X<_> i, int z) => +i < z && +(++i) < z;
 
 	public static bool Adds<T>(this ISet<T> s, IEnumerable<T> add)
 	{

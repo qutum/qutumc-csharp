@@ -81,9 +81,15 @@ public partial class LexGram<K> where K : struct
 	public LexGram<K> loop { get { prods.tail.tail.tail.loop = true; return this; } }
 }
 
+public class Lexier<K> : Lexier<K, Arr<X<Lexi<K>>, Lexi<K>, X0>> where K : struct
+{
+	public Lexier(LexGram<K> grammar, bool dumpGram = false) : base(grammar, dumpGram) { }
+}
+
 // lexic parser
 // K for lexic key i.e lexeme
-public partial class Lexier<K> : LexierArr<K> where K : struct
+public partial class Lexier<K, Ls> : LexierArr<K, Ls>
+	where K : struct where Ls : IArr<X<Lexi<K>>, Lexi<K>, X0>, new()
 {
 	// each unit is just before next byte or after latest byte of wad
 	sealed class Unit
@@ -98,7 +104,7 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 		internal int mode; // match: -1, mismatch to error: -3, mismatch to backward bytes: >=0
 						   // no backward cross wads nor duplicate bytes
 
-		internal Unit(Lexier<K> l) => id = l.uid++;
+		internal Unit(Lexier<K, Ls> l) => id = l.uid++;
 		internal string Kw => field ??= Kw(key, wad);
 	}
 
@@ -224,12 +230,13 @@ public partial class Lexier<K> : LexierArr<K> where K : struct
 	protected virtual void Eor(Bytex via) { }
 }
 
-public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
+public abstract class LexierArr<K, Ls> : Lexer<K, Lexi<K>>
+	where K : struct where Ls : IArr<X<Lexi<K>>, Lexi<K>, X0>, new()
 {
 	protected X<Lexi<K>> loc; // lexs size, current loc
-	protected Arr<X<Lexi<K>>, Lexi<K>, X0> lexs;
+	protected Ls lexs;
 	public List<Bytex> lines = []; // [0, read.loc after eol...], assume read.loc is byte index
-	public List<Lexi<K>> errs = []; // [error lexi]: not null, merge to lexs: null
+	public List<Lexi<K>> errs = []; // [error lexi]: not null, error in lexs: null
 
 	public virtual void Dispose()
 	{
@@ -237,7 +244,7 @@ public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 		lines.Clear(); lines.Add(Bytex.Z); errs?.Clear();
 	}
 
-	protected virtual void Add(Lexi<K> lex) => lexs.Ad(lex);
+	protected void Add(Lexi<K> lex) => lexs = (Ls)lexs._Add(lex);
 
 	public abstract bool Next();
 	public X<Lexi<K>> Loc() => loc;
@@ -250,7 +257,7 @@ public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 
 	public Span<Lexi<K>> Lexs(Jot<X<Lexi<K>>> j, Span<Lexi<K>> s)
 	{
-		lexs.Jot(j).Span.CopyTo(s); return s;
+		lexs.Jot(j).CopyTo(s); return s;
 	}
 	public IEnumerable<Lexi<K>> Lexs(Jot<X<Lexi<K>>> j) => lexs.Jot(j);
 
@@ -286,14 +293,14 @@ public abstract class LexierArr<K> : Lexer<K, Lexi<K>> where K : struct
 	}
 }
 
-public partial class Lexier<K>
+public partial class Lexier<K, Ls>
 {
 	internal static partial string Kw(K key, int wad);
 
 	public Lexier(LexGram<K> grammar, bool dumpGram = false)
 		=> begin = new Build(this).Do(grammar, dumpGram);
 
-	class Build(Lexier<K> ler)
+	class Build(Lexier<K, Ls> ler)
 	{
 		internal Unit Do(LexGram<K> grammar, bool dump)
 		{
