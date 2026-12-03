@@ -142,7 +142,7 @@ public partial class Synt<N, T, L>
 	public object dump;
 
 	public string Dumper(StrMake s, Func<Synt<N, T, L>, object> dumper = null) =>
-		(s.s != null ? s : (s = new()) + j.on + ':' + j.via)
+		(s.s != null ? s : s = new()) + j.on + ':' + j.via
 		+ (err > 0 ? "!!" : err < 0 ? "!" : "")
 		+ (info is Synt<N, T, L> or null ? s : s + ' ' + info) + " : " + (dump ?? name)
 		+ (info is Synt<N, T, L> t ? s + '\n' + (dumper?.Invoke(t) ?? t) : s);
@@ -243,7 +243,8 @@ public partial class Synter<K, L, N, T, Ler>
 				t.dump = (Dumps.Str)(string)s;
 				s.s.Clear();
 			}
-			return t.Dumper((ler as Lexier<K>)?.LineCol((Jot<X<Lexi<K>>>)(object)t.j) is var (l, c)
+			return t.Dumper((ler as LerLine<byte, Lexi<K>>)?
+				.LineCol((Jot<X<Lexi<K>>>)(object)t.j) is var (l, c)
 				? (s.s != null ? s : new()) + l.on + '.' + c.on + ':' + l.to + '.' + c.via
 				: s, Dumper);
 		}

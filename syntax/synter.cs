@@ -110,7 +110,7 @@ public partial class Synter : Synter<K, N, Synt, Lexier>
 		ler.blanks = null;
 		var t = base.Parse();
 		// add error lexis
-		var errs = new Synt { err = -3, info = ler.errs.Count };
+		var errs = new Synt { err = -3, info = ler.errs.size };
 		foreach (var (err, x) in ler.errs.Each())
 			errs.Add(new() {
 				j = ((X<Lexi<K>>)~x, (X<Lexi<K>>)~(x + 1)), err = -3, info = err.key, dump = err.ToString()

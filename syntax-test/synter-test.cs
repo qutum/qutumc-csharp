@@ -21,17 +21,14 @@ using N = Syn;
 public readonly struct Ser(Synt t, Synter s)
 
 {
-	public struct Dec() : IAdditionOperators<Dec, int, Dec>, ISubtractionOperators<Dec, Dec, Dec>,
-		IComparable<Dec>, IUnaryPlusOperators<Dec, int>
+	public struct Dec() : IUnaryPlusOperators<Dec, int>, IAdditionOperators<Dec, int, Dec>
 	{
 		internal decimal d;
 		public static implicit operator Dec(decimal d) => new() { d = d };
 		public static implicit operator Dec(double d) => new() { d = (decimal)d };
 
-		public static Dec operator +(Dec a, int b) => a.d + b;
-		public static Dec operator -(Dec a, Dec b) => a.d - b.d;
-		public readonly int CompareTo(Dec that) => int.CreateSaturating(d - that.d);
 		public static int operator +(Dec a) => (int)a.d;
+		public static Dec operator +(Dec a, int b) => a.d + b;
 	}
 
 	public readonly Ser Eq(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
@@ -39,7 +36,7 @@ public readonly struct Ser(Synt t, Synter s)
 		IsNotNull(t);
 		AreEqual(err, t.err);
 		if (name != null) AreEqual(name, t.name);
-		var (line, col) = s.ler.LineCol(t.j);
+		var (line, col) = s.ler.read.LineCol(t.j);
 		if (j?.on.d >= 0) AreEqual($"{j?.on.d}", $"{line.on}.{col.on}");
 		if (j?.via.d >= 0) AreEqual($"{j?.via.d}", $"{line.to}.{col.via}");
 		if (err != 0 && d is string aim && t.info?.ToString() is string test) {
@@ -73,7 +70,7 @@ public readonly struct Ser(Synt t, Synter s)
 			else
 				ds[ds.to].value = Ds[x];
 		AreEqual(s.dumper(ds), // TODO SerMaker dump lexis
-			s.dumper(t.j.on.zpos ? s.ler.Lexs(t.j) : [.. s.ler.errs.GetRange(+~t.j.on, -+t.j.size)]));
+			s.dumper(t.j.on.zpos ? s.ler.Lexs(t.j) : s.ler.errs.Jot(+~t.j.on, ~+t.j.via)));
 		return this;
 	}
 
@@ -113,7 +110,7 @@ public class TestSynter : IDisposable
 
 	public void Dispose() => env.Dispose();
 
-	readonly Synter ser = new Synter().Begin(new());
+	readonly Synter ser = new Synter { dump = 1 }.Begin(new());
 
 	Ser Parse(string read)
 	{
@@ -121,7 +118,7 @@ public class TestSynter : IDisposable
 		ser.ler.Dispose();
 		ser.ler.Begin(new LerByte(Encoding.UTF8.GetBytes(read)));
 		var t = ser.Parse();
-		if (ser.dump >= 4)
+		if (ser.dump >= 1)
 			env.WriteLine(ser.ler.Dumper(false));
 		return new(t.Dump(ser.Dumper), ser);
 	}

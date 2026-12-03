@@ -21,12 +21,20 @@ using System.Text;
 namespace qutum.parser;
 
 // lexic token
-public partial struct Lexi<K> where K : struct
+public partial struct Lexi<K> : IJot<Bytex> where K : struct
 {
 	public K key;
 	public JotBx j; // jot of read: on >=0, jot of error read: on <0
 	public int err; // error: <0, no error: >=0
 	public object value;
+
+	public readonly Bytex on => j.on;
+	public readonly Bytex to => j.to;
+	public readonly Bytex via => j.via;
+	public readonly bool any => j.any;
+	public readonly bool nil => j.nil;
+	public readonly Bytex size => j.size;
+	public readonly JotBx jot => j;
 }
 
 // lexic grammar
@@ -88,7 +96,7 @@ public class Lexier<K> : Lexier<K, Arr<X<Lexi<K>>, Lexi<K>, X0>> where K : struc
 
 // lexic parser
 // K for lexic key i.e lexeme
-public partial class Lexier<K, Ls> : LexierArr<K, Ls>
+public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	where K : struct where Ls : IArr<X<Lexi<K>>, Lexi<K>, X0>, new()
 {
 	// each unit is just before next byte or after latest byte of wad
@@ -110,16 +118,17 @@ public partial class Lexier<K, Ls> : LexierArr<K, Ls>
 
 	readonly Unit begin;
 	int uid;
-	protected Lexer<byte, byte> read;
+	protected Lexer<byte> read;
 	Bytex bz; // total bytes got
 	readonly Arr<Bytex, byte, X0> bytes = new((Bytex)AltBytez + 1); // {latest bytes}[read.loc & AltBytez]
 	JotBx bj; // jot of read for each wad
 	protected Bytex lon; // read.loc for current lexi
+	public List<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
 	public const int AltBytez = 15;
 	ref byte Byte(Bytex x) => ref bytes.s[+x & AltBytez];
 
-	public virtual IDisposable Begin(Lexer<byte, byte> read)
+	public virtual IDisposable Begin(Lexer<byte> read)
 	{
 		Dispose();
 		this.read = read;
@@ -131,20 +140,17 @@ public partial class Lexier<K, Ls> : LexierArr<K, Ls>
 	{
 		base.Dispose();
 		read?.Dispose(); read = null;
-		bz = Bytex.Z; bj = default; lon = Bytex.No;
+		bz = Bytex.Z; bj = default; lon = Bytex.No; errs?.Clear();
 	}
 
 	public override bool Next()
 	{
 		if (loc.IncLess(+lexs.via)) return true;
-		var u = begin; byte b;
+		var u = begin;
 	Wad: bj.on = bj.via;
 	Next: if (bj.via >= bz)
-			if (read.Next()) {
-				b = Byte(bz++) = read.Lex();
-				if (b == '\n')
-					lines.Add(bz);
-			}
+			if (read.Next())
+				Byte(bz++) = read.Lex();
 			else if (u == begin || bj.via > bz) {
 				if (bz.yes) {
 					Eor(bz); // call only once
@@ -154,7 +160,7 @@ public partial class Lexier<K, Ls> : LexierArr<K, Ls>
 			}
 			else // eor but lexi not end
 				goto Go;
-		b = Byte(bj.via);
+		byte b = Byte(bj.via);
 		if (u.next[b < 128 ? b : 128] is Unit v) { // one byte by one, even for utf
 			u = v; bj.via++;
 			if (u.next != null)
@@ -223,74 +229,11 @@ public partial class Lexier<K, Ls> : LexierArr<K, Ls>
 	protected void Error(K key, JotBx j, object value)
 	{
 		var l = new Lexi<K> { key = key, j = j, value = value, err = -1 };
-		if (errs != null) errs.Add(l); else Add(l);
+		if (errs != null) errs.Ad(l); else Add(l);
 	}
 
 	// exclusive loc via end of read
 	protected virtual void Eor(Bytex via) { }
-}
-
-public abstract class LexierArr<K, Ls> : Lexer<K, Lexi<K>>
-	where K : struct where Ls : IArr<X<Lexi<K>>, Lexi<K>, X0>, new()
-{
-	protected X<Lexi<K>> loc; // lexs size, current loc
-	protected Ls lexs;
-	public List<Bytex> lines = []; // [0, read.loc after eol...], assume read.loc is byte index
-	public List<Lexi<K>> errs = []; // [error lexi]: not null, error in lexs: null
-
-	public virtual void Dispose()
-	{
-		loc = X<Lexi<K>>.No; lexs = [];
-		lines.Clear(); lines.Add(Bytex.Z); errs?.Clear();
-	}
-
-	protected void Add(Lexi<K> lex) => lexs = (Ls)lexs._Add(lex);
-
-	public abstract bool Next();
-	public X<Lexi<K>> Loc() => loc;
-	public Lexi<K> Lex() => lexs[loc];
-	public Lexi<K> Lex(X<Lexi<K>> loc) => lexs[loc];
-
-	public bool Is(K aim) => Is(lexs[loc].key, aim);
-	public bool Is(X<Lexi<K>> loc, K aim) => Is(Lex(loc).key, aim);
-	public virtual bool Is(K key, K aim) => aim.Equals(key);
-
-	public Span<Lexi<K>> Lexs(Jot<X<Lexi<K>>> j, Span<Lexi<K>> s)
-	{
-		lexs.Jot(j).CopyTo(s); return s;
-	}
-	public IEnumerable<Lexi<K>> Lexs(Jot<X<Lexi<K>>> j) => lexs.Jot(j);
-
-	public static IEnumerable<K> Keys_(string keys) => [Enum.Parse<K>(keys)];
-	public IEnumerable<K> Keys(string keys) => Keys_(keys);
-
-	// first line and column are 1, column is byte index inside line
-	public (int line, int col) LineCol(Bytex readLoc)
-	{
-		var line = lines.BinarySearch(readLoc);
-		line = (line ^ line >> 31) + (~line >>> 31);
-		return (line, +readLoc - +lines[line - 1] + 1);
-	}
-	public (int line, int col) LineCol(X<Lexi<K>> loc) => LineCol(Lex(loc).j.on);
-
-	// first line and column are 1, column is byte index inside line, error: ~err index
-	public (Jot line, Jot col) LineCol(Jot<X<Lexi<K>>> jot)
-	{
-		if (lexs.nil)
-			return default;
-		var (on, _, via) = jot; Bytex bo, bv;
-		if (on.zpos) {
-			bo = on < lexs.via ? Lex(on).j.on : Lex(on - 1).j.via;
-			bv = on < via ? Lex(via - 1).j.via.Max(bo) : bo;
-		}
-		else {
-			on = ~on; via = ~via;
-			bo = +on < errs.Count ? errs[+on].j.on : errs[+on - 1].j.via;
-			bv = on < via ? errs[+via - 1].j.via.Max(bo) : bo;
-		}
-		var (lo, co) = LineCol(bo); var (lt, cv) = LineCol(bv);
-		return ((lo, lt, ..), (co, cv));
-	}
 }
 
 public partial class Lexier<K, Ls>

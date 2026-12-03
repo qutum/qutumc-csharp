@@ -73,7 +73,7 @@ public partial struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperator
 
 /// <summary>jot of data, [on,to] inclusive end, [on,via) exclusive end</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
-public interface IJot<out X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+public interface IJot<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>index on head, [on]==head</summary>
 	X on { get; }
@@ -87,6 +87,9 @@ public interface IJot<out X> where X : IUnaryPlusOperators<X, int>, IAdditionOpe
 	bool nil { get; }
 	/// <summary>to - on + 1, via - on, may overflow, size==via if on==0, size==to if on==1</summary>
 	X size { get; }
+
+	/// <summary>(<see cref="on"/>, <see cref="via"/>)</summary>
+	Jot<X> jot { get; }
 }
 /// <summary>jot of data, [on,to] inclusive end, [on,via) exclusive end, default size should be 0</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
@@ -104,6 +107,7 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	public readonly bool any => +_o < +_v;
 	public readonly bool nil => +_o >= +_v;
 	public readonly X size => _v + -+_o;
+	public readonly Jot<X> jot => this;
 	public readonly Range range => +_o..+_v;
 	public readonly void Deconstruct(out X on, out X to, out X via) => (on, to, via) = (_o, this.to, _v);
 
@@ -116,17 +120,17 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	public static Jot<X> operator -(Jot<X> a, Jot<X> b) => (a.on + -+b.on, a.via + -+b.via);
 	public static Jot<X> operator +(Jot<X> a, X b) => (a.on + +b, a.via + +b);
 
-	public readonly long At(int x, long to = -1)
+	public readonly int At(int x, long to = -1)
 	{
 		long at = +on + (long)(uint)x, v = +via + to - at;
-		_ = checked((ulong)v); return at;
+		_ = checked((ulong)v); return (int)at;
 	}
-	public readonly long AtBack(int x, long to = -1)
+	public readonly int AtBack(int x, long to = -1)
 	{
 		long at = +via + to - (long)(uint)+x, o = at - +on;
-		_ = checked((ulong)o); return at;
+		_ = checked((ulong)o); return (int)at;
 	}
-	public readonly Jot<X> In(Jot<X> Out) => (((int)Out.At(+on, 0)).X<X>(), ((int)Out.At(+via, 0)).X<X>());
+	public readonly Jot<X> At(Jot<X> In) => (At(+In.on, 0).X<X>(), At(+In.via, 0).X<X>());
 
 	/// <summary>enumerate a copy of this jot</summary>
 	public readonly IEnumerator<X> GetEnumerator() { for (X x = on; +x < +via; x += 1) yield return x; }
@@ -171,6 +175,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	public readonly bool any => j.any;
 	public readonly bool nil => j.nil;
 	public readonly X size => j.size;
+	public readonly Jot<X> jot => (on, via);
 
 	/// <summary>read or write at typed index inside <see cref="j">jot</see></summary>
 	public readonly ref T this[X x] => ref s[j.At(+x - On.X)];
@@ -213,7 +218,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	internal Arr<X, T, On> _Drop(Jot<X> j)
 	{
 		if (j.nil) return this;
-		j = (j - (on, on)).In(this.j);
+		j = this.j.At(j - (on, on));
 		Array.Copy(s, +j.via, s, +j.on, +this.j.via - +j.via);
 		this.j.via += -+j.size;
 		return this;
@@ -234,7 +239,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	public readonly Span<T> Span => new(s, +j.on, +j.size);
 	public readonly IArr<X, T, On> CopyTo(Span<T> s) { Span.CopyTo(s); return this; }
 	/// <summary>array with jot inside this array jot</summary>
-	public readonly Arr<X, T, On> Jot(Jot<X> j) => new(s, (j - (on, on)).In(this.j));
+	public readonly Arr<X, T, On> Jot(Jot<X> j) => new(s, this.j.At(j - (on, on)));
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Arr<X, T, On> Jot(int on, X via) => Jot((on.X<X>(), via));
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
@@ -274,13 +279,13 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 		Span.BinarySearch(v, Comparer<T>.Default) is var x && x < 0 && neg1 ? (-1).X<X>() : on + x;
 }
 
-/// <summary>array jot for rolling tails at typed index (or int); use 'ref this' to change the jot;
+/// <summary>array jot for fixed length tails at typed index (or int); use 'ref this' to change the jot;
 /// X: typed index; On: which based</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
 public partial struct Buf<X, T, On> : IArr<X, T, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
-	/// <summary>actual array in fixed length, [index & Length-1]</summary>
+	/// <summary>actual rolling array in fixed length, [index & Length-1]</summary>
 	readonly T[] s;
 	/// <summary>jot <see cref="On.X"/> based</summary>
 	Jot<X> j = Jot<X>.Z + On.X.X<X>();
@@ -292,6 +297,7 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 	public readonly bool any => j.any;
 	public readonly bool nil => j.nil;
 	public readonly X size => j.size;
+	public readonly Jot<X> jot => j;
 
 	/// <summary>read or write at typed index inside <see cref="j">jot</see></summary>
 	public readonly ref T this[X x] => ref s[j.At(+x - +j.on) & s.Length - 1];
@@ -339,7 +345,7 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 		return this;
 	}
 	/// <summary>array with jot inside this array jot</summary>
-	public readonly Buf<X, T, On> Jot(Jot<X> j) => new(s, (j - (on, on)).In(this.j));
+	public readonly Buf<X, T, On> Jot(Jot<X> j) => new(s, this.j.At(j - (on, on)));
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Buf<X, T, On> Jot(int on, X via) => Jot((on.X<X>(), via));
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
@@ -425,6 +431,7 @@ public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T,
 	public bool any => s.any;
 	public bool nil => s.nil;
 	public X size => s.size;
+	public Jot<X> jot => s.jot;
 
 	/// <summary>read or write at typed index inside jot</summary>
 	public ref T this[X x] { get => ref s[x]; }

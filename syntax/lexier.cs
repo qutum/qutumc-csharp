@@ -148,7 +148,7 @@ public enum Lek : int
 }
 
 // lexic parser
-public sealed partial class Lexier : LexierArr<K, Arr<Lexix, Lexi<K>, X0>>
+public sealed partial class Lexier : LerArr<Lexi<K>, List<Lexix, Lexi<K>>>
 {
 	static readonly LexGram<K> Grammar = new LexGram<K>()
 		.k(K.INP).w[","].k(K.QUO).w["="]
@@ -213,27 +213,29 @@ public sealed partial class Lexier : LexierArr<K, Arr<Lexix, Lexi<K>, X0>>
 
 	public const int IndMin = 2, IndrMin = 6;
 	public List<Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
+	public readonly List<int, Lexi<K>> errs; // { error lexi }: not null, error in lexs: null
 	public bool dump = false;
 
-	public Lexier() { G = new(Grammar); }
+	public Lexier() { G = new(Grammar); errs = G.errs; }
 
 	// results keep available
 	public override void Dispose()
 	{
 		G.bufz = (Lexix)(dump ? 65536 : 8);
-		G.lines = lines; G.errs = errs; G.blanks = blanks;
+		G.blanks = blanks;
 		base.Dispose(); G.Dispose();
-		errs.Clear();
 	}
-	public IDisposable Begin(Lexer<byte, byte> read)
+	public IDisposable Begin(Lexer<byte> read)
 	{
 		Dispose();
-		G.Begin(read); G.Next(); gloc = G.Loc();
+		this.read.Begin(read, lexs, errs);
+		G.Begin(this.read); G.Next(); gloc = G.Loc();
 		Add(K.IND, default, inds[indz = 0] = 0); // whole read is indent 0
 		indl = lexs.via; loc = default;
 		return this;
 	}
 
+	public readonly LerLine<byte, Lexi<K>> read = new();
 	readonly LexierGet G;
 	Lexix gloc;
 	int indz; // inds size from 1
@@ -343,16 +345,15 @@ public sealed partial class Lexier : LexierArr<K, Arr<Lexix, Lexi<K>, X0>>
 	Lexi<K> Left => lexs.tail;
 
 	public static Kord Ordin(Lexier ler) => ler.lexs[ler.loc].key.Ordin();
-	public override bool Is(K key, K aim) => key.Is(aim);
 }
 
 // lexic parser base
-internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>, Lexer<K, Lexi<K>>
+internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 {
 	internal Lexix bufz;
 	internal List<Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
 
-	public LexierGet(LexGram<K> gram) : base(gram) { errs = null; }
+	public LexierGet(LexGram<K> gram) : base(gram) { }
 
 	public override void Dispose()
 	{

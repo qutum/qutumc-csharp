@@ -120,7 +120,7 @@ internal class SynStack<L> : List1<Stax,
 
 // syntax parser
 public class Synter<K, N, T, Ler> : Synter<K, Lexi<K>, N, T, Ler>
-	where K : struct where T : Synt<N, T, Lexi<K>>, new() where Ler : class, Lexer<K, Lexi<K>>
+	where K : struct where T : Synt<N, T, Lexi<K>>, new() where Ler : class, Lexer<Lexi<K>>
 {
 	public Synter(Func<Ler, Kord> keyOrd, Func<N, Nord> nameOrd, SynterNew<N> New)
 		: base(keyOrd, nameOrd, New) { }
@@ -139,7 +139,7 @@ public record struct SynterNew<N>
 // K for lexical key i.e lexeme, L for lexical token
 // N for syntax name i.e synteme, T for syntax tree
 public partial class Synter<K, L, N, T, Ler>
-	where K : struct where T : Synt<N, T, L>, new() where Ler : class, Lexer<K, L>
+	where K : struct where T : Synt<N, T, L>, new() where Ler : class, Lexer<L>
 {
 	readonly Arr<Altx, SynAlt<N>, X0> alts; // reduce [0] by eor: accept
 	readonly Arr<Formx, SynForm, X0> forms;
