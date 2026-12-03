@@ -164,7 +164,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
 	/// <summary>actual array <see cref="On.X"/> head but 0 based for debug, may large than jot</summary>
-	public T[] s; // TODO private
+	T[] s;
 	/// <summary>jot <see cref="On.X"/> based</summary>
 	Jot<X> j = Jot<X>.Z + On.X.X<X>();
 
@@ -211,20 +211,21 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	IArr<X, T, On> IArr<X, T, On>._Add(T d) => _Add(d);
 	internal Arr<X, T, On> _More(int z)
 	{
-		X v = j.via + z; // TODO _ = checked((uint)(s.Length - +v));
-		j.via = v; return this;
+		_ = checked((uint)z); X v = j.via + z;
+		_ = checked((uint)(s.Length - +v)); j.via = v;
+		return this;
 	}
 	internal Arr<X, T, On> _Drop(X x) => _Drop((x, x, ..));
 	internal Arr<X, T, On> _Drop(Jot<X> j)
 	{
 		if (j.nil) return this;
-		j = this.j.At(j - (on, on));
+		j = this.j.At(j - (On.X.X<X>(), On.X.X<X>()));
 		Array.Copy(s, +j.via, s, +j.on, +this.j.via - +j.via);
 		this.j.via += -+j.size;
 		return this;
 	}
 	internal Arr<X, T, On> _Resize(X size, bool keepJ = false)
-		=> _Resize(size, keepJ ? j : (on, checked(size + On.X)));
+		=> _Resize(size, keepJ ? j : (On.X.X<X>(), size + On.X));
 	internal Arr<X, T, On> _Resize(X size, Jot<X> j)
 	{
 		Array.Resize(ref s, +size + On.X); this.j = j; _ = Span; return this;
@@ -239,7 +240,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	public readonly Span<T> Span => new(s, +j.on, +j.size);
 	public readonly IArr<X, T, On> CopyTo(Span<T> s) { Span.CopyTo(s); return this; }
 	/// <summary>array with jot inside this array jot</summary>
-	public readonly Arr<X, T, On> Jot(Jot<X> j) => new(s, this.j.At(j - (on, on)));
+	public readonly Arr<X, T, On> Jot(Jot<X> j) => new(s, this.j.At(j - (On.X.X<X>(), On.X.X<X>())));
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Arr<X, T, On> Jot(int on, X via) => Jot((on.X<X>(), via));
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
@@ -258,7 +259,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	}
 	public abstract class Enum : IEnum<T>
 	{
-		public Arr<X, T, On> s; // TODO protected
+		protected Arr<X, T, On> s;
 		/// <summary>enumerate this array, jot to/via may change</summary>
 		public IEnumerator<T> GetEnumerator()
 		{
@@ -323,13 +324,15 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 
 	internal Buf<X, T, On> _Add(T d)
 	{
-		s[+j.via & s.Length - 1] = d; j.via += 1; if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
+		s[+j.via & s.Length - 1] = d; j.via += 1;
+		if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
 		return this;
 	}
 	IArr<X, T, On> IArr<X, T, On>._Add(T d) => _Add(d);
 	internal Buf<X, T, On> _More(int z)
 	{
-		j.via += z; if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
+		_ = checked((uint)z); j.via += z;
+		if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
 		return this;
 	}
 	internal Buf<X, T, On> _Clear()
@@ -345,7 +348,7 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 		return this;
 	}
 	/// <summary>array with jot inside this array jot</summary>
-	public readonly Buf<X, T, On> Jot(Jot<X> j) => new(s, this.j.At(j - (on, on)));
+	public readonly Buf<X, T, On> Jot(Jot<X> j) => new(s, this.j.At(j - (On.X.X<X>(), On.X.X<X>())));
 	/// <summary>array with jot inside this array jot</summary>
 	public readonly Buf<X, T, On> Jot(int on, X via) => Jot((on.X<X>(), via));
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);

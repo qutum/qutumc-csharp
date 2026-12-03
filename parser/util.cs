@@ -25,6 +25,10 @@ public static partial class Extension
 	public static bool IncLess(this ref int i, int z) => i < z && ++i < z;
 	/// <summary>if &lt; z then ++i, may == z</summary><returns>out i &lt; z</returns>
 	public static bool IncLess<_>(this ref X<_> i, int z) => +i < z && +(++i) < z;
+	///// <summary>if &lt; z then i += 1, may == z</summary><returns>in i &lt; z</returns>
+	//public static bool LessInc(this ref int i, int z) => i < z && i < ++i;
+	///// <summary>if &lt; z then i += 1, may == z</summary><returns>in i &lt; z</returns>
+	//public static bool LessInc<_>(this ref X<_> i, int z) => +i < z && +i < +(++i);
 
 	public static bool Adds<T>(this ISet<T> s, IEnumerable<T> add)
 	{

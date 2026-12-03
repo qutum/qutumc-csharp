@@ -119,14 +119,12 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	readonly Unit begin;
 	int uid;
 	protected Lexer<byte> read;
-	Bytex bz; // total bytes got
-	readonly Arr<Bytex, byte, X0> bytes = new((Bytex)AltBytez + 1); // {latest bytes}[read.loc & AltBytez]
+	Buf<Bytex, byte, X0> bs = new((Bytex)AltBytez); // { latest bytes }
 	JotBx bj; // jot of read for each wad
 	protected Bytex lon; // read.loc for current lexi
 	public List<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
-	public const int AltBytez = 15;
-	ref byte Byte(Bytex x) => ref bytes.s[+x & AltBytez];
+	public const int AltBytez = 16;
 
 	public virtual IDisposable Begin(Lexer<byte> read)
 	{
@@ -140,7 +138,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	{
 		base.Dispose();
 		read?.Dispose(); read = null;
-		bz = Bytex.Z; bj = default; lon = Bytex.No; errs?.Clear();
+		bs.Clear(); bj = default; lon = Bytex.No; errs?.Clear();
 	}
 
 	public override bool Next()
@@ -148,19 +146,19 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 		if (loc.IncLess(+lexs.via)) return true;
 		var u = begin;
 	Wad: bj.on = bj.via;
-	Next: if (bj.via >= bz)
+	Next: if (bj.via >= bs.via)
 			if (read.Next())
-				Byte(bz++) = read.Lex();
-			else if (u == begin || bj.via > bz) {
-				if (bz.yes) {
-					Eor(bz); // call only once
-					bz = Bytex.No;
+				bs.Ad(read.Lex());
+			else if (u == begin || bj.via > bs.via) {
+				if (bj.via != bs.via + 2) { // eor only once
+					Eor(bs.via);
+					bj.via = bs.via + 2;
 				}
 				return loc < lexs.via;
 			}
 			else // eor but lexi not end
 				goto Go;
-		byte b = Byte(bj.via);
+		byte b = bs[bj.via];
 		if (u.next[b < 128 ? b : 128] is Unit v) { // one byte by one, even for utf
 			u = v; bj.via++;
 			if (u.next != null)
@@ -178,8 +176,8 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 			if (e) go = begin;
 		}
 		else { // error wad
-			WadErr(u.key, u.wad, go == begin || bj.via >= bz,
-				bj.via < bz ? Byte(bj.via) : -1, bj);
+			WadErr(u.key, u.wad, go == begin || bj.via >= bs.via,
+				bj.via < bs.via ? bs[bj.via] : -1, bj);
 			bj.via++; // shift a byte
 		}
 		if (go == begin && loc < lexs.via)
@@ -199,7 +197,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 
 	protected void BackByte(Bytex via)
 	{
-		if (via < bz - AltBytez)
+		if (via <= bs.on)
 			throw new("back too much bytes");
 		bj.via = via;
 	}

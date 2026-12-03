@@ -52,6 +52,8 @@ public class TestLexier : IDisposable
 			a();
 		}
 		catch (Exception e) {
+			using (var env = EnvWriter.Use())
+				env.WriteLine($"throw: {e.Message}");
 			if (new Regex(reg).IsMatch(e.Message))
 				return;
 			Fail($"Expected Regex <{reg}> Actual <{e.Message}>");
@@ -121,7 +123,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Lex16()
 	{
-		Throw(() => Ler(Gram.k(A).w["0123456789abcdefg"]), "15");
+		Throw(() => Ler(Gram.k(A).w["0123456789abcdefg"]), "16 bytes");
 		Throw(() => Ler(Gram.k(A).w[""]), "No byte in A.1.1");
 		Throw(() => Ler(Gram.k(A).w[(One)""]), "No byte in A.1.1");
 	}
