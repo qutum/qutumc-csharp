@@ -44,10 +44,6 @@ public static partial class Extension
 			foreach (var d in s) yield return (d, shift++);
 		}
 
-		/// <summary>same as <see cref="Arr{X, T}.Arr(IEnumerable{T})"/>, _ for type inference only</summary>
-		public Arr<X, T, X0> ToArr<X>(X _ = default)
-			where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> => new(s);
-
 		public Dictionary<T, V> ToDict<V>(Func<T, V, V> value)
 		{
 			var kv = new Dictionary<T, V>();

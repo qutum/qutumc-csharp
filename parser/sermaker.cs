@@ -64,9 +64,9 @@ public partial class SynGram<K, N>
 					a.lex = a.lex.yes ? throw new($"{p.name}.{p.size} lex {a.lex}")
 						: a.size - 1;
 				else if (c is K k)
-					a.Ad(new(Kordx.Z, k));
+					a.Ad(new(Kordx.l, k));
 				else if (c is N n)
-					a.Ad(new(Nordx.Z, n));
+					a.Ad(new(Nordx.l, n));
 				else
 					throw new($"wrong altern content {c?.GetType()}");
 			return this;
@@ -98,18 +98,18 @@ public partial class SerMaker<K, N>
 {
 	readonly Func<K, Kord> keyOrd; // ordinal from 1, default for eor: 0
 	readonly Func<N, Nord> nameOrd; // ordinal from 1
-	readonly Arr<Kordx, Kord, X0> keyOs; // { key ordinal... }
-	readonly Arr<Nordx, Nord, X0> nameOs; // { name ordinal... }
-	readonly Arr<Kordx, K, X0> keys; // at key ordinal index
-	readonly Arr<Nordx, N, X0> names; // at name ordinal index
+	readonly Arr<Kordx, Kord, X1> keyOs; // { key ordinal... }
+	readonly Arr<Nordx, Nord, X1> nameOs; // { name ordinal... }
+	readonly Arr<Kordx, K, X1> keys; // at key ordinal index
+	readonly Arr<Nordx, N, X1> names; // at name ordinal index
 	private Kordx Key(K k) => keyOs.BinFind(keyOrd(k));
 	private Nordx Name(N n) => nameOs.BinFind(nameOrd(n));
 
-	readonly Arr<Nordx, SynGram<K, N>.Prod, X0> prods;
+	readonly Arr<Nordx, SynGram<K, N>.Prod, X1> prods;
 	readonly Arr<Altx, SynGram<K, N>.Alt, X0> alts;
-	readonly Arr<Nordx, (bool empty, KordXs first), X0> firsts;
+	readonly Arr<Nordx, (bool empty, KordXs first), X1> firsts;
 	readonly Arr<Altx, Arr<Conx, (bool empty, KordXs first), X0>, X0> firstAs; // at alt index and want
-	readonly Arr<Krecx, Kord, X0> recKs; // { recovery key ordinal ... }
+	readonly Arr<Krecx, Kord, X1> recKs; // { recovery key ordinal ... }
 	private Krecx KeyRec(K k) => recKs.BinFind(keyOrd(k));
 
 	// phase 1: find first keys of each name and each alt want
@@ -177,12 +177,12 @@ public partial class SerMaker<K, N>
 	{
 		internal Formx index;
 		internal Items Is;
-		internal Arr<Kordx, Clash, X0> clashs; // at key ordinal index
-		internal Arr<Kordx, Formx, X0> goKs; // solved, at key ordinal index, error: -1
-		internal Arr<Nordx, Formx, X0> goNs; // form index, at name ordinal index, error: -1
+		internal Arr<Kordx, Clash, X1> clashs; // at key ordinal index
+		internal Arr<Kordx, Formx, X1> goKs; // solved, at key ordinal index, error: -1
+		internal Arr<Nordx, Formx, X1> goNs; // form index, at name ordinal index, error: -1
 	}
 
-	readonly List<Formx, Form> forms = [];
+	readonly List1<Formx, Form> forms = []; // may add inside foreach
 	readonly Dictionary<(SynGram<K, N>.Alt a, Conx want), Itemx> addItems = [];
 	readonly List<Itemx> addHeads = [];
 	readonly Dictionary<SynGram<K, N>.Con, Formx> addGos = [];
@@ -209,7 +209,7 @@ public partial class SerMaker<K, N>
 			Diff:;
 			}
 		var F = new Form {
-			index = forms.size, Is = Is, clashs = new(keys.size),
+			index = forms.via, Is = Is, clashs = new(keys.size),
 			goNs = new(names.size), goKs = new(keys.size),
 		};
 		forms.Ad(F);
@@ -266,7 +266,7 @@ public partial class SerMaker<K, N>
 		if (forms.any)
 			return;
 		Items init = [];
-		AddItem(init, alts.head, Conx.Z, KordXs.One(keys.size, Kordx.Z), default, 1);
+		AddItem(init, alts.head, Conx.Z, KordXs.One(keys.size, Kordx.l), default, 1);
 		AddForm(Closure(init));
 		foreach (var (f, x) in forms.Each()) {
 			if (+x >= 32767) throw new("too many forms");
@@ -352,7 +352,7 @@ public partial class SerMaker<K, N>
 				rec = a.rec ? KeyRec(a.tail.k) : Krecx.No,
 			};
 		// synter forms
-		Arr<Formx, SynForm, X0> Fs = new(forms.size);
+		Arr<Formx, SynForm, X1> Fs = new(forms.size);
 		foreach (var f in forms) {
 			var F = Fs[f.index] = new();
 			F.goKs = OrdFormx<Kord>.Compact(f.goKs, keyOs);
@@ -425,7 +425,7 @@ public partial class SerMaker<K, N>
 		names = new(ns.Values);
 		if (nameOs.head == default)
 			throw new($"default name ordinal");
-		var accept = gram.prods[1].name;
+		var accept = gram.prods.head.name;
 
 		SortedDictionary<Kord, K> ks = new() { [keyOrd(default)] = default };
 		SortedSet<Kord> recs = [];

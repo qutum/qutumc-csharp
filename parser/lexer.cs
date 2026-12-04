@@ -82,7 +82,7 @@ public class LerLine<L, J> : Lexer<L> where L : struct, INumberBase<L> where J :
 	Lexer<L> read;
 	List<X<J>, J> jots;
 	List<int, J> errs;
-	public Arr<int, X<L>, X0> lines = []; // { 0, read.loc after eol... }
+	Arr<int, X<L>, X0> lines = []; // { 0, read.loc after first eol ... }
 
 	public IDisposable Begin(Lexer<L> read, List<X<J>, J> jots, List<int, J> errs)
 	{

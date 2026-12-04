@@ -14,8 +14,9 @@ using System.Numerics;
 namespace qutum.parser;
 
 /// <summary>typed index, _ for name only, actual value is int</summary>
-public partial struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperators<X<_>, X<_>, bool>,
-	IAdditionOperators<X<_>, int, X<_>>, IBitwiseOperators<X<_>, X<_>, X<_>>, IComparable<X<_>>
+public partial struct X<_> : IUnaryPlusOperators<X<_>, int>, IAdditionOperators<X<_>, int, X<_>>,
+	IBitwiseOperators<X<_>, X<_>, X<_>>,
+	IComparisonOperators<X<_>, X<_>, bool>, IComparable<X<_>>
 {
 	int x;
 	/// <summary>== 0</summary>
@@ -50,12 +51,6 @@ public partial struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperator
 
 	/// <summary>this index to int value</summary>
 	public static int operator +(X<_> a) => a.x;
-	public static bool operator ==(X<_> a, X<_> b) => a.x == b.x;
-	public static bool operator !=(X<_> a, X<_> b) => a.x != b.x;
-	public static bool operator <(X<_> a, X<_> b) => a.x < b.x;
-	public static bool operator <=(X<_> a, X<_> b) => a.x <= b.x;
-	public static bool operator >(X<_> a, X<_> b) => a.x > b.x;
-	public static bool operator >=(X<_> a, X<_> b) => a.x >= b.x;
 	public static X<_> operator +(X<_> a, X<_> b) => (X<_>)(a.x + b.x);
 	public static X<_> operator -(X<_> a, X<_> b) => (X<_>)(a.x - b.x);
 	public static X<_> operator +(X<_> a, int b) => (X<_>)(a.x + b);
@@ -66,6 +61,12 @@ public partial struct X<_> : IUnaryPlusOperators<X<_>, int>, IComparisonOperator
 	public static X<_> operator &(X<_> a, X<_> b) => (X<_>)(a.x & b.x);
 	public static X<_> operator ^(X<_> a, X<_> b) => (X<_>)(a.x ^ b.x);
 	public static X<_> operator ~(X<_> a) => (X<_>)~a.x;
+	public static bool operator ==(X<_> a, X<_> b) => a.x == b.x;
+	public static bool operator !=(X<_> a, X<_> b) => a.x != b.x;
+	public static bool operator <(X<_> a, X<_> b) => a.x < b.x;
+	public static bool operator <=(X<_> a, X<_> b) => a.x <= b.x;
+	public static bool operator >(X<_> a, X<_> b) => a.x > b.x;
+	public static bool operator >=(X<_> a, X<_> b) => a.x >= b.x;
 	public readonly int CompareTo(X<_> that) => x - that.x;
 	public override readonly bool Equals(object obj) => obj is X<_> x && this.x == x.x;
 	public override readonly int GetHashCode() => x;
@@ -180,9 +181,9 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	/// <summary>read or write at typed index inside <see cref="j">jot</see></summary>
 	public readonly ref T this[X x] => ref s[j.At(+x - On.X)];
 	/// <summary>read or write at head, ==[on]</summary>
-	public readonly ref T head => ref s[+j.on];
+	public readonly ref T head => ref s[j.any ? +j.on : throw new ArithmeticException()];
 	/// <summary>read or write at tail, ==[to]</summary>
-	public readonly ref T tail => ref s[+j.to];
+	public readonly ref T tail => ref s[j.any ? +j.to : throw new ArithmeticException()];
 	/// <summary>read or write on backward typed index, ==[to-(x-On.X)]</summary>
 	public readonly ref T Tail(X x) => ref s[j.AtBack(+x - On.X)];
 
@@ -303,9 +304,9 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 	/// <summary>read or write at typed index inside <see cref="j">jot</see></summary>
 	public readonly ref T this[X x] => ref s[j.At(+x - +j.on) & s.Length - 1];
 	/// <summary>read or write at head, ==[on]</summary>
-	public readonly ref T head => ref s[+j.on & s.Length - 1];
+	public readonly ref T head => ref s[j.any ? +j.on & s.Length - 1 : throw new ArithmeticException()];
 	/// <summary>read or write at tail, ==[to]</summary>
-	public readonly ref T tail => ref s[+j.to & s.Length - 1];
+	public readonly ref T tail => ref s[j.any ? +j.to & s.Length - 1 : throw new ArithmeticException()];
 	/// <summary>read or write on backward typed index, ==[to-(x-On.X)]</summary>
 	public readonly ref T Tail(X x) => ref s[j.AtBack(+x - On.X) & s.Length - 1];
 

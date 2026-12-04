@@ -75,25 +75,26 @@ public class TestSynter : IDisposable
 
 	internal SynterStr ser;
 
-	void NewSer(string alts, Kord[] keys, Nord[] names, (int[] goKs, int[] goNs)[] forms)
+	void NewSer(string alts, Kord[] keys, Nord[] names, Arr<Formx, (int[] goKs, int[] goNs), X1> forms)
 	{
-		var As = alts.Split('\n', ' ').Select(a => new SynAlt<string> {
-			name = a[0..1],
-			size = (Conx)a.Length - 2,
-			lex = (Conx)a.IndexOfAny(keys, 2) - 2,
-			synt = a[1] switch { '+' => 1, '-' => -1, _ => 0 },
-			syntName = a[0..1],
-		}).ToArr(Altx.Z);
-		Arr<Formx, SynForm, X0> Fs = new((Formx)forms.Length);
-		foreach (var (_, fx) in Fs.Each())
-			if (forms[+fx] is var f && f.goKs != null) {
-				var F = Fs[fx] = new();
-				F.goNs.F = [];
-				Array.Sort(F.goKs.O = keys[..], F.goKs.F = [.. f.goKs.Select(x => (Formx)x)]);
-				if (f.goNs != null)
-					Array.Sort(F.goNs.O = names[..], F.goNs.F = [.. f.goNs.Select(x => (Formx)x)]);
-			}
-		ser = new(name => name[0], new(As, Fs)) { dump = 3 };
+		Arr<Altx, SynAlt<string>, X0> As = [];
+		foreach (var a in alts.Split('\n', ' '))
+			As.Ad(new() {
+				name = a[0..1],
+				size = (Conx)a.Length - 2,
+				lex = (Conx)a.IndexOfAny(keys, 2) - 2,
+				synt = a[1] switch { '+' => 1, '-' => -1, _ => 0 },
+				syntName = a[0..1],
+			});
+		Arr<Formx, SynForm, X1> Fs = new(forms.size);
+		foreach (var (f, fx) in forms.Each()) {
+			var F = Fs[fx] = new();
+			(F.goKs.O = keys[..]).Sort(F.goKs.F = [.. f.goKs.Select(x => (Formx)x)]);
+			F.goNs.F = [];
+			if (f.goNs != null)
+				(F.goNs.O = names[..]).Sort(F.goNs.F = [.. f.goNs.Select(x => (Formx)x)]);
+		}
+		ser = new(name => name[0], new(As, Fs, [])) { dump = 3 };
 	}
 	const int _ = -1;
 	static readonly int r0 = R(0), r1 = R(1), r2 = R(2), r3 = R(3), r4 = R(4), r5 = R(5);
@@ -113,14 +114,14 @@ public class TestSynter : IDisposable
 	public void TigerF325()
 	{
 		NewSer("S=E E=T+E E=T T=a",
-			['a', 'b', '+', '\0'], ['E', 'T'], [ (null, null),
+			['a', 'b', '+', '\0'], ['E', 'T'], new([ default,
 			( [ 5, 5,  _,  _ ], [ 2, 3 ] ),
 			( [ _, _,  _, r0 ],     null ),
 			( [ _, _,  4, r2 ],     null ),
 			( [ 5, 5,  _,  _ ], [ 6, 3 ] ),
 			( [ _, _, r3, r3 ],     null ),
 			( [ _, _,  _, r1 ],     null ),
-		]);
+		]));
 		DoTigerF325();
 	}
 	internal void DoTigerF325()
@@ -141,7 +142,7 @@ public class TestSynter : IDisposable
 	public void TigerT328()
 	{
 		NewSer("Z=S S=V=E S-E E-V V=a V=*E",
-			['a', 'b', '*', '=', '\0'], ['S', 'E', 'V'], [ (null, null),
+			['a', 'b', '*', '=', '\0'], ['S', 'E', 'V'], new([ default,
 			( [ 8, 8, 6,  _,  _ ], [ 2, 5, 3 ] ),
 			( [ _, _, _,  _, r0 ],        null ),
 			( [ _, _, _,  4, r3 ],        null ),
@@ -152,7 +153,7 @@ public class TestSynter : IDisposable
 			( [ _, _, _, r4, r4 ],        null ),
 			( [ _, _, _,  _, r1 ],        null ),
 			( [ _, _, _, r5, r5 ],        null ),
-		]);
+		]));
 		DoTigerT328();
 	}
 	internal void DoTigerT328()
@@ -177,7 +178,7 @@ public class TestSynter : IDisposable
 	public void TigerT322()
 	{
 		NewSer("Z=S S=(L) S=a L-S L=L,S",
-			['(', ')', 'a', 'b', ',', '\0'], ['S', 'L'], [ (null, null),
+			['(', ')', 'a', 'b', ',', '\0'], ['S', 'L'], new([ default,
 			( [  3,  _,  2,  2,  _,  _ ], [ 4, _ ] ),
 			( [ r2, r2, r2, r2, r2, r2 ],     null ),
 			( [  3,  _,  2,  2,  _,  _ ], [ 7, 5 ] ),
@@ -187,7 +188,7 @@ public class TestSynter : IDisposable
 			( [ r3, r3, r3, r3, r3, r3 ],     null ),
 			( [  3,  _,  2,  2,  _,  _ ], [ 9, _ ] ),
 			( [ r4, r4, r4, r4, r4, r4 ],     null ),
-		]);
+		]));
 		DoTigerT322();
 	}
 	internal void DoTigerT322()
@@ -218,18 +219,54 @@ public class TestSynter : IDisposable
 	}
 
 	[TestMethod]
+	public void Dragon2F449()
+	{
+		NewSer("Z-E E=E+E E=E*E E-(E) E=a",
+			['a', 'b', '+', '*', '(', ')', '\0'], ['E'], new([ default,
+			( [ 4, 4,  _,  _, 3,  _,  _ ], [ 2 ] ),
+			( [ _, _,  5,  6, _,  _, r0 ],  null ),
+			( [ 4, 4,  _,  _, 3,  _,  _ ], [ 7 ] ),
+			( [ _, _, r4, r4, _, r4, r4 ],  null ),
+			( [ 4, 4,  _,  _, 3,  _,  _ ], [ 8 ] ),
+			( [ 4, 4,  _,  _, 3,  _,  _ ], [ 9 ] ),
+			( [ _, _,  5,  6, _, 10,  _ ],  null ),
+			( [ _, _, r1,  6, _, r1, r1 ],  null ),
+			( [ _, _, r2, r2, _, r2, r2 ],  null ),
+			( [ _, _, r3, r3, _, r3, r3 ],  null ),
+		])); // no E'->E
+		DoDragon2F449();
+	}
+	internal void DoDragon2F449()
+	{
+		True("a"); True("a+b"); True("a*b");
+		True("(b)"); True("(b*a)"); True("(b+a)"); True("(a)*b"); True("a+(b)");
+		True("a+b+a"); True("a*b*a"); True("a+b*a"); True("b*a+b");
+		True("(a)+a+a"); True("b*(b)*b"); True("a+(b*a+b)*b");
+		True("(a)+(a*a)"); True("(b*(b))*b"); True("a+((b*a+b)*b)");
+		False("+"); False("a+"); False("*b"); False("a++b");
+		False("(b)a"); False("a*((b"); False("b+a)"); False("(a*)+b");
+		var _ = Parse("a+b*((b*a+b)*b)");
+		_ = _/**/.Eq(d: '+').H(d: 'a');
+		_ = _/**/		.n("E", '*', (2, 15)).H(d: 'b');
+		_ = _/**/						.n("E", '*', (5, 14)).h("E", '+', (6, 11));
+		_ = _/**/												.h(d: '*').H(d: 'b').N(d: 'a').u;
+		_ = _/**/												.N(d: 'b').u;
+		_ = _/**/											.N(d: 'b').uuuU;
+	}
+
+	[TestMethod]
 	public void Dragon2F451()
 	{
 		NewSer("Z=S S=iSeS S=iS S=a",
-			['i', 'e', 'a', 'b', 'c', '\0'], ['S'], [
-			( [ 2,  _, 3, 3, 3,  _ ], [ 1 ] ),
+			['i', 'e', 'a', 'b', 'c', '\0'], ['S'], new([ default,
+			( [ 3,  _, 4, 4, 4,  _ ], [ 2 ] ),
 			( [ _,  _, _, _, _, r0 ],  null ),
-			( [ 2,  _, 3, 3, 3,  _ ], [ 4 ] ),
+			( [ 3,  _, 4, 4, 4,  _ ], [ 5 ] ),
 			( [ _, r3, _, _, _, r3 ],  null ),
-			( [ _,  5, _, _, _, r2 ],  null ),
-			( [ 2,  _, 3, 3, 3,  _ ], [ 6 ] ),
+			( [ _,  6, _, _, _, r2 ],  null ),
+			( [ 3,  _, 4, 4, 4,  _ ], [ 7 ] ),
 			( [ _, r1, _, _, _, r1 ],  null ),
-		]);
+		]));
 		DoDragon2F451();
 	}
 	internal void DoDragon2F451()
@@ -259,41 +296,5 @@ public class TestSynter : IDisposable
 		_ = _/**/			.n(d: 'i').h(d: 'i');
 		_ = _/**/						.H(d: 'b').N(d: 'c').u;
 		_ = _/**/					.N(d: 'a').uuuU;
-	}
-
-	[TestMethod]
-	public void Dragon2F449()
-	{
-		NewSer("Z-E E=E+E E=E*E E-(E) E=a",
-			['a', 'b', '+', '*', '(', ')', '\0'], ['E'], [
-			( [ 3, 3,  _,  _, 2,  _,  _ ], [ 1 ] ),
-			( [ _, _,  4,  5, _,  _, r0 ],  null ),
-			( [ 3, 3,  _,  _, 2,  _,  _ ], [ 6 ] ),
-			( [ _, _, r4, r4, _, r4, r4 ],  null ),
-			( [ 3, 3,  _,  _, 2,  _,  _ ], [ 7 ] ),
-			( [ 3, 3,  _,  _, 2,  _,  _ ], [ 8 ] ),
-			( [ _, _,  4,  5, _,  9,  _ ],  null ),
-			( [ _, _, r1,  5, _, r1, r1 ],  null ),
-			( [ _, _, r2, r2, _, r2, r2 ],  null ),
-			( [ _, _, r3, r3, _, r3, r3 ],  null ),
-		]); // no E'->E
-		DoDragon2F449();
-	}
-	internal void DoDragon2F449()
-	{
-		True("a"); True("a+b"); True("a*b");
-		True("(b)"); True("(b*a)"); True("(b+a)"); True("(a)*b"); True("a+(b)");
-		True("a+b+a"); True("a*b*a"); True("a+b*a"); True("b*a+b");
-		True("(a)+a+a"); True("b*(b)*b"); True("a+(b*a+b)*b");
-		True("(a)+(a*a)"); True("(b*(b))*b"); True("a+((b*a+b)*b)");
-		False("+"); False("a+"); False("*b"); False("a++b");
-		False("(b)a"); False("a*((b"); False("b+a)"); False("(a*)+b");
-		var _ = Parse("a+b*((b*a+b)*b)");
-		_ = _/**/.Eq(d: '+').H(d: 'a');
-		_ = _/**/		.n("E", '*', (2, 15)).H(d: 'b');
-		_ = _/**/						.n("E", '*', (5, 14)).h("E", '+', (6, 11));
-		_ = _/**/												.h(d: '*').H(d: 'b').N(d: 'a').u;
-		_ = _/**/												.N(d: 'b').u;
-		_ = _/**/											.N(d: 'b').uuuU;
 	}
 }

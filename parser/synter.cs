@@ -25,7 +25,7 @@ using Kord = char;
 // name ordinal type
 using Nord = ushort;
 // stack index
-using Stax = X<SynStack<char>>;
+using Stax = X<SynStack<char, SyntStr>>;
 
 // syntax tree
 public partial class Synt<N, T, L> : Tree<T> where T : Synt<N, T, L>
@@ -78,16 +78,16 @@ public partial struct OrdFormx<Ord> where Ord : struct, IBinaryInteger<Ord>
 			};
 	}
 }
-internal class SynStack<L> : List1<Stax,
+internal class SynStack<L, T> : List1<Stax,
 	// (form, lex loc i.e synt start, synt or null for lex)
-	(SynForm form, X<L> loc, object what)>
+	(SynForm form, X<L> loc, T what)>
 {
 	internal Func<Altx, Krecx> altRec;
-	Arr<Krecx, Arr<int, Stax, X0>, X0> recSs; // { each recovery key: { 0, recovery stack index... } }
+	Arr<Krecx, Arr<int, Stax, X0>, X1> recSs; // { each recovery key: { 0, recovery stack index... } }
 
-	public (SynForm form, X<L> loc, object what) Tail(Conx x) => Tail((Stax)(+x));
+	public (SynForm form, X<L> loc, T what) Tail(Conx x) => Tail((Stax)(+x));
 
-	internal void Push(SynForm form, X<L> loc, object what)
+	internal void Push(SynForm form, X<L> loc, T what)
 	{
 		Ad((form, loc, what));
 		if (recSs.any)
@@ -98,13 +98,12 @@ internal class SynStack<L> : List1<Stax,
 	{
 		var o = on ?? (via - (Stax)(+tail ?? 1));
 		Drop((o, via));
-		if (recSs.any)
-			foreach (var (ss, x) in recSs.Each()) {
-				var y = ss.to; for (; o <= ss[y]; y--) ;
-				recSs[x].Drop((y + 1, ss.via));
-			}
+		foreach (var (ss, x) in recSs.Each()) {
+			var y = ss.to; for (; o <= ss[y]; y--) ;
+			recSs[x].Drop((y + 1, ss.via));
+		}
 	}
-	internal Arr<Krecx, Arr<int, Stax, X0>, X0> RecStax(Krecx krecSize)
+	internal Arr<Krecx, Arr<int, Stax, X0>, X1> RecStax(Krecx krecSize)
 	{
 		if (recSs.any || krecSize.zero) return recSs;
 		recSs = new(krecSize);
@@ -115,7 +114,7 @@ internal class SynStack<L> : List1<Stax,
 				recSs[altRec(a.alt)].Ad(x);
 		return recSs;
 	}
-	public override SynStack<L> Clear() { base.Clear(); recSs = default; return this; }
+	public override SynStack<L, T> Clear() { base.Clear(); recSs = default; return this; }
 }
 
 // syntax parser
@@ -133,7 +132,7 @@ public class SynterStr : Synter<char, char, string, SyntStr, LerStr>
 }
 
 public record struct SynterNew<N>
-	(Arr<Altx, SynAlt<N>, X0> alts, Arr<Formx, SynForm, X0> forms, Arr<Krecx, Kord, X0>? recKs = null);
+	(Arr<Altx, SynAlt<N>, X0> alts, Arr<Formx, SynForm, X1> forms, Arr<Krecx, Kord, X1> recKs);
 
 // syntax parser using LR algorithm
 // K for lexical key i.e lexeme, L for lexical token
@@ -142,9 +141,9 @@ public partial class Synter<K, L, N, T, Ler>
 	where K : struct where T : Synt<N, T, L>, new() where Ler : class, Lexer<L>
 {
 	readonly Arr<Altx, SynAlt<N>, X0> alts; // reduce [0] by eor: accept
-	readonly Arr<Formx, SynForm, X0> forms;
+	readonly Arr<Formx, SynForm, X1> forms;
 	readonly SynForm init;
-	readonly Arr<Krecx, Kord, X0>? recKs; // { recovery key ordinal ... }
+	readonly Arr<Krecx, Kord, X1> recKs; // { recovery key ordinal ... }
 
 	protected Func<Ler, Kord> keyOrd; // ordinal from 1, default for eor: 0
 	protected Func<N, Nord> nameOrd; // ordinal from 1
@@ -162,15 +161,15 @@ public partial class Synter<K, L, N, T, Ler>
 		if (+forms.size is 0 or > 32767)
 			throw new($"{nameof(forms)} size {forms.size}");
 		stack = new() { altRec = a => alts[a].rec };
-		init = forms[Formx.Z] ?? forms[Formx.l];
+		init = forms[Formx.l];
 		foreach (var (f, fx) in forms.Each())
-			f?.index = fx;
+			f.index = fx;
 		InitDump();
 	}
 
 	public virtual Synter<K, L, N, T, Ler> Begin(Ler ler) { this.ler = ler; return this; }
 
-	SynStack<L> stack;
+	SynStack<L, T> stack;
 
 	// accept or reject, no synt no error info no recovery
 	public virtual bool Check()
@@ -313,7 +312,7 @@ public partial class Synter<K, L, N, T, Ler>
 			}
 		}
 		// recovery stack
-		var recSs = stack.RecStax(recKs?.size ?? Krecx.Z);
+		var recSs = stack.RecStax(recKs.size);
 		// read until one recovery key and shift it
 		for (; rec.sx.zero; key = ler.Next() ? keyOrd(ler) : default)
 			// not found, fake it
@@ -326,7 +325,7 @@ public partial class Synter<K, L, N, T, Ler>
 				if (rec.sx.zero)
 					return (-1, Conx.No, null); // can not recover, reject
 			}
-			else if (recKs?.BinFind(key) is Krecx kx && kx.yes && recSs[kx].tail is var sx && sx.pos)
+			else if (recKs.BinFind(key) is Krecx kx && kx.yes && recSs[kx].tail is var sx && sx.pos)
 				foreach (var (a, want) in stack[sx].form.recs)
 					if (alts[(rec = (sx, a, want)).a].rec == kx) // latest alt due to reversed index
 						break;
@@ -363,23 +362,23 @@ public partial struct OrdFormx<Ord>
 		foreach (var o in Full()) if (o.fx.yes) yield return o;
 	}
 
-	public static OrdFormx<Ord> Compact<X>(Arr<X, Formx, X0> fs, Arr<X, Ord, X0> os, int compact = 50)
-		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+	public static OrdFormx<Ord> Compact<X, On>(Arr<X, Formx, On> fs, Arr<X, Ord, On> os, int compact = 50)
+		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 	{ // TODO better compact
 		OrdFormx<Ord> S = new();
-		int z = int.CreateTruncating(os.tail), zz;
-		if (z < compact || (zz = fs.Count(x => x.yes)) >= z >>> 3) {
-			S.F = new Formx[z + 1];
+		int max = int.CreateTruncating(os.tail), z;
+		if (max < compact || (z = fs.Count(f => f.yes)) >= max >>> 3) {
+			S.F = new Formx[max + 1];
 			Array.Fill(S.F, Formx.No);
-			foreach (var (f, i) in fs.Each())
-				S.F[int.CreateTruncating(os[i])] = f;
+			foreach (var (f, x) in fs.Each())
+				S.F[int.CreateTruncating(os[x])] = f;
 		}
 		else {
-			(S.F, S.O) = (new Formx[zz], new Ord[zz]);
+			(S.F, S.O) = (new Formx[z], new Ord[z]);
 			int I = 0;
-			foreach (var (o, i) in os.Each())
-				if (fs[i].yes)
-					(S.F[I], S.O[I++]) = (fs[i], o);
+			foreach (var (f, x) in fs.Each())
+				if (f.yes)
+					(S.F[I], S.O[I++]) = (f, os[x]);
 		}
 		return S;
 	}

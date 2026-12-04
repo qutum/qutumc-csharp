@@ -212,7 +212,7 @@ public partial class Synter<K, L, N, T, Ler>
 	{
 		dumper = Dumper;
 		foreach (var (f, fx) in forms.Each())
-			f?.dump ??= (Func<object, string>)Dumper;
+			f.dump ??= (Func<object, string>)Dumper;
 	}
 
 	public virtual string Dumper(object d)
@@ -303,7 +303,7 @@ public partial class SerMaker<K, N>
 
 	public void Dump(object d)
 	{
-		if (d is Arr<Formx, Form, X0> forms)
+		if (d is Arr<Formx, Form, X1> forms)
 			using (var env = EnvWriter.Use())
 				env.WriteLine($"forms: {forms.size} (max {(
 					forms.Select(f => f.Is.size).Max())} items)");
