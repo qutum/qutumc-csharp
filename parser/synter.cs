@@ -57,7 +57,7 @@ public sealed partial class SynForm
 	public OrdFormx<Nord> goNs; // for each name: form index, error: -1
 	public Formx other = Formx.No; // reduce by other key ordinals
 	public string err; // error info
-	public Arr<int, (Altx alt, Conx want), X0> recs = []; // { recovery alt index and want ... }
+	public Arr<int, (Altx alt, Conx want), X1> recs = []; // { recovery alt index and want ... }
 
 	public static Formx Redu(Altx alt) => (Formx)(-2 - +alt);
 	public static Altx Redu(Formx form) => (Altx)(-2 - +form);
@@ -110,7 +110,7 @@ internal class SynStack<L, T> : List1<Stax,
 		foreach (var (_, x) in recSs.Each())
 			recSs[x] = new(+size + 1, (0, 1));
 		foreach (var ((f, _, _), x) in Each())
-			foreach (var a in f?.recs ?? [])
+			foreach (var a in f.recs)
 				recSs[altRec(a.alt)].Ad(x);
 		return recSs;
 	}

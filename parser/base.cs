@@ -187,10 +187,11 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	/// <summary>read or write on backward typed index, ==[to-(x-On.X)]</summary>
 	public readonly ref T Tail(X x) => ref s[j.AtBack(+x - On.X)];
 
+	static readonly T[] empty = On.X == 0 ? [] : new T[On.X]; // for Span
 	/// <summary>empty array</summary>
-	public Arr() => s = []; // used by Arr a = []
+	public Arr() => s = empty; // used by Arr a = []
 	/// <summary>new array with size, jot is full</summary>
-	public Arr(X size) : this(+size > 0 ? new T[+size + On.X] : []) { }
+	public Arr(X size) : this(+size > 0 ? new T[+size + On.X] : empty) { }
 	/// <summary>new array of data, like [..s], jot is full</summary>
 	public Arr(IEnumerable<T> s) : this(On.X == 0 ? [.. s] : On.X == 1 ? [default, .. s]
 		: throw new NotSupportedException(typeof(On).Name))
@@ -198,7 +199,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	/// <summary>new array with an actual one, jot is full</summary>
 	public Arr(T[] s) { this.s = s; if (s.Length > On.X) j.via += s.Length - On.X; }
 	/// <summary>new array with size and jot</summary>
-	public Arr(X size, Jot<X> j) : this(+size > 0 ? new T[+size + On.X] : [], j) { }
+	public Arr(X size, Jot<X> j) : this(+size > 0 ? new T[+size + On.X] : empty, j) { }
 	/// <summary>array with an actual one and jot</summary>
 	public Arr(T[] s, Jot<X> j) { this.s = s; this.j = j; _ = Span; }
 
@@ -233,7 +234,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	}
 	internal Arr<X, T, On> _Clear()
 	{
-		if (s.Length <= 1024) Array.Clear(s); else s = [];
+		if (s.Length <= 1024) Array.Clear(s); else s = empty;
 		j = Jot<X>.Z + On.X.X<X>(); return this;
 	}
 
