@@ -236,7 +236,7 @@ public partial class Synter<K, L, N, T, Ler>
 		}
 		if (dump > 0 && d is T t) {
 			StrMake s = default;
-			if (t.j.on.zpos && t.dump is not Dumps.Str && dump >= 2) {
+			if (t.j.on >= 0 && t.dump is not Dumps.Str && dump >= 2) {
 				_ = (s = new()) + (t.dump ?? t.name.ToString()) + " :";
 				foreach (var lex in ler.Lexs(t.j))
 					_ = s + ' ' + lex;

@@ -105,7 +105,7 @@ internal class SynStack<L, T> : List1<Stax,
 	}
 	internal Arr<Krecx, Arr<int, Stax, X0>, X1> RecStax(Krecx krecSize)
 	{
-		if (recSs.any || krecSize.zero) return recSs;
+		if (recSs.any || krecSize == 0) return recSs;
 		recSs = new(krecSize);
 		foreach (var (_, x) in recSs.Each())
 			recSs[x] = new(+size + 1, (0, 1));
@@ -259,7 +259,7 @@ public partial class Synter<K, L, N, T, Ler>
 		var alt = alts[SynForm.Redu(go)];
 		if (redu.err == 0)
 			redu.size = alt.size;
-		var loc = redu.size.pos ? stack.Tail(redu.size).loc : stack.tail.loc + 1;
+		var loc = redu.size > 0 ? stack.Tail(redu.size).loc : stack.tail.loc + 1;
 		if (redu.err > 0 && redu.info is T e && loc > e.j.on)
 			loc = e.j.on; // recovery synt start
 		bool make = alt.synt > 0 || alt.synt == 0 && this.synt;
@@ -267,11 +267,11 @@ public partial class Synter<K, L, N, T, Ler>
 			name = alt.syntName, j = (loc, ler.Loc()), dump = dump >= 3 ? alt : alt.label,
 			err = redu.err, info = redu.info,
 		} : null;
-		for (var x = redu.size - 1; x.zpos; x--) { // backward
+		for (var x = redu.size - 1; x >= 0; x--) { // backward
 			var (_, l, what) = stack.Tail(redu.size - x);
 			if (what is T t)
 				if (!make // flatten synts
-					|| alt.synt == 2 && x.zero) // lift first synt as prev
+					|| alt.synt == 2 && x == 0) // lift first synt as prev
 					synt = t.Append(synt); // maybe slow if deep left recursive
 				else if (alt.synt == 3 && x == redu.size - 1) // lift last synt as next
 					synt.Append(t);
@@ -305,7 +305,7 @@ public partial class Synter<K, L, N, T, Ler>
 		// want a recovery key right now, fake it
 		if (key != default) {
 			rec = Fake(key, Krecx.No, stack.to);
-			if (rec.sx.pos) {
+			if (rec.sx > 0) {
 				go = SynForm.Redu(rec.a);
 				e.j.via = e.j.on;
 				return (1, rec.want, e); // recover
@@ -314,18 +314,18 @@ public partial class Synter<K, L, N, T, Ler>
 		// recovery stack
 		var recSs = stack.RecStax(recKs.size);
 		// read until one recovery key and shift it
-		for (; rec.sx.zero; key = ler.Next() ? keyOrd(ler) : default)
+		for (; rec.sx == 0; key = ler.Next() ? keyOrd(ler) : default)
 			// not found, fake it
 			if (key == default) {
 				var sx = Stax.l;
 				foreach (var (ss, x) in recSs.Each())
-					if (ss.tail >= sx && Fake(key, x, ss.tail) is var r && r.sx.pos)
+					if (ss.tail >= sx && Fake(key, x, ss.tail) is var r && r.sx > 0)
 						if (r.sx > sx || r.want > rec.want)
 							sx = (rec = r).sx; // latest recovery stack and most want
-				if (rec.sx.zero)
+				if (rec.sx == 0)
 					return (-1, Conx.No, null); // can not recover, reject
 			}
-			else if (recKs.BinFind(key) is Krecx kx && kx.yes && recSs[kx].tail is var sx && sx.pos)
+			else if (recKs.BinFind(key) is Krecx kx && kx.yes && recSs[kx].tail is var sx && sx > 0)
 				foreach (var (a, want) in stack[sx].form.recs)
 					if (alts[(rec = (sx, a, want)).a].rec == kx) // latest alt due to reversed index
 						break;
@@ -340,11 +340,11 @@ public partial class Synter<K, L, N, T, Ler>
 	{
 		if (key != default)
 			foreach (var (a, want) in stack[sx].form.recs)
-				if (alts[a].lex.yes && want.pos && want == alts[a].size - 1) // final key
+				if (alts[a].lex.yes && want > 0 && want == alts[a].size - 1) // final key
 					return (sx, a, want);
 		if (key == default)
 			foreach (var (a, want) in stack[sx].form.recs)
-				if ((kx.no || alts[a].rec == kx) && (want.pos || sx < stack.to))
+				if ((kx.no || alts[a].rec == kx) && (want > 0 || sx < stack.to))
 					return (sx, a, want);
 		return (Stax.Z, Altx.No, Conx.No);
 	}

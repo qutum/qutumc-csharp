@@ -210,7 +210,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	{
 		if (end) {
 			lj.via = j.via;
-			Span<byte> s = +lj.size <= 1024 ? stackalloc byte[+lj.size] : new byte[+lj.size];
+			Span<byte> s = lj.size <= 1024 ? stackalloc byte[+lj.size] : new byte[+lj.size];
 			read.Lexs(lj, s);
 			Lexi(key, lj, Encoding.UTF8.GetString(s));
 		}
@@ -265,7 +265,7 @@ public partial class Lexier<K, Ls>
 						throw new($"No altern in {Kw(k, wx)}");
 					if (wad.head.nil) // empty alt for option wad
 						if (wx == 1) throw new($"Empty altern in first wad {Kw(k, 1)}");
-						else if (+wad.size == 1) throw new($"No byte in {Kw(k, wx)}");
+						else if (wad.size == 1) throw new($"No byte in {Kw(k, wx)}");
 						else if (wad.redo) throw new($"Redo empty {Kw(k, wx)}.1");
 						else { first.go = firsts[wx + 1]; first.mode = -1; }
 					else if (wad.redo) // shift read then redo wad like the begin
@@ -280,7 +280,7 @@ public partial class Lexier<K, Ls>
 					lasts[wx] = [];
 					foreach (var (alt, ax) in wad.Each()) {
 						var bz = (Bytex)alt.Sum(b => b.str.Length + (b.one.size > 0 ? 1 : 0));
-						if (alt.nil ? ax > Altx.l : bz.zero)
+						if (alt.nil ? ax > Altx.l : bz == 0)
 							throw new($"No byte in {Kw(k, wx)}.{ax}");
 						if (+bz > AltBytez)
 							throw new($"{Kw(k, wx)}.{ax} exceeds {AltBytez} bytes");

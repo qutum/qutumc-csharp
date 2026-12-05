@@ -136,7 +136,7 @@ public partial class SerMaker<K, N>
 			var a = alts[x];
 			var fs = firstAs[x] = new(a.size + 1);
 			fs.tail.empty = true;
-			for (var w = a.size - 1; w.pos; w--)
+			for (var w = a.size - 1; w > 0; w--)
 				if (a[w].K)
 					fs[w] = (false, KordXs.One(keys.size, a[w].kx));
 				else {
@@ -269,7 +269,7 @@ public partial class SerMaker<K, N>
 		AddItem(init, alts.head, Conx.Z, KordXs.One(keys.size, Kordx.l), default, 1);
 		AddForm(Closure(init));
 		foreach (var (f, x) in forms.Each()) {
-			if (+x >= 32767) throw new("too many forms");
+			if (x >= 32767) throw new("too many forms");
 			ShiftPush(f);
 		}
 		foreach (var f in forms)
@@ -305,14 +305,14 @@ public partial class SerMaker<K, N>
 				else {
 					var go = Formx.No;
 					if (c.redus.All(a => alts[a].clash.yes)) {
-						Altx A(Altx a) => alts[a].clash.zpos ? alts[a].clash : a;
+						Altx A(Altx a) => alts[a].clash >= 0 ? alts[a].clash : a;
 						r = c.redus.Max(); var ra = A(r);
 						if (c.shifts.Empty)
 							go = SynForm.Redu(r); // reduce
 						else {
 							Altx ia = A(c.shifts.Max()), ic = alts[ia].clash;
 							if (ic.yes)
-								if (ia > ra || ia == ra && +ic <= -3)
+								if (ia > ra || ia == ra && ic <= -3)
 									go = c.shift; // shift
 								else
 									go = SynForm.Redu(r); // reduce
@@ -442,9 +442,9 @@ public partial class SerMaker<K, N>
 			var np = prods[Name(p.name)];
 			foreach (var (a, pax) in p.Each()) {
 				// content
-				if (+a.size > 30)
+				if (a.size > 30)
 					throw new($"{p.name}.{pax} size {a.size}");
-				if (a.nil && ax.zero)
+				if (a.nil && ax == 0)
 					throw new($"initial {p.name}.{pax} emppty");
 				foreach (var c in a)
 					if (c.K) {
@@ -460,12 +460,12 @@ public partial class SerMaker<K, N>
 					else if (Name(c.n) == Nordx.No)
 						throw new($"name {c} in {p.name}.{pax} not found");
 				// clash
-				if (a.clash.zpos && (ax.zero || alts[ax - 1].clash.no))
+				if (a.clash >= 0 && (ax == 0 || alts[ax - 1].clash.no))
 					throw new($"{p.name}.{pax} no latest clash");
-				if (a.clash.zpos)
-					a.clash = alts[ax - 1].clash.zpos ? alts[ax - 1].clash : ax - 1;
+				if (a.clash >= 0)
+					a.clash = alts[ax - 1].clash >= 0 ? alts[ax - 1].clash : ax - 1;
 				// recover
-				if (a.rec && ax.zero)
+				if (a.rec && ax == 0)
 					throw new($"initial {p.name}.{pax} recovery");
 				if (a.rec)
 					if (a.any && a.tail.K)

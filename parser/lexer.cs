@@ -119,7 +119,7 @@ public class LerLine<L, J> : Lexer<L> where L : struct, INumberBase<L> where J :
 	public (Jot line, Jot<X<L>> col) LineCol(Jot<X<J>> j)
 	{
 		var (on, _, via) = j; X<L> xo, xv;
-		if (on.zpos) {
+		if (on >= 0) {
 			if (jots.nil) return default;
 			xo = on < jots.via ? jots[on].on : jots[on - 1].via;
 			xv = on < via ? jots[via - 1].via.Max(xo) : xo;

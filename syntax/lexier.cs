@@ -385,7 +385,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	}
 	protected override void Eor(Bytex via)
 	{
-		if (lexs.to.zero || lexs[lexs.to].key != K.EOL)
+		if (lexs.to == 0 || lexs[lexs.to].key != K.EOL)
 			Lexi(K.EOL, (via, via), null); // eol at end of read
 		Lexi(default, (via, via), null);
 	}
@@ -408,7 +408,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 		switch (k) {
 
 		case K.EOL:
-			if (!crlf && +j.size == 2) { // \r\n found
+			if (!crlf && j.size == 2) { // \r\n found
 				Error(k, j, @"use LF \n eol instead of CRLF \r\n");
 				crlf = true;
 			}
@@ -417,7 +417,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 
 		case K.SP:
 			if (wad == 1)
-				leadSp = +j.on < 1 || read.Lex(j.on - 1) == '\n'; // maybe leading space
+				leadSp = j.on < 1 || read.Lex(j.on - 1) == '\n'; // maybe leading space
 			if (leadSp)
 				if (indb < 0)
 					indb = read.Lex(j.on); // first leading space, save the indent byte
@@ -494,10 +494,12 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 		case K.NAME:
 		case K.RUN:
 			j.on = k == K.NAME ? lj.on : lj.on + 1;
-			if (+j.size > 40) {
+			if (j.size > 40) {
 				Error(k, j, "too long");
 				lj.via = j.via = j.on + 40;
 			}
+			if (!end)
+				return;
 			bz = Read(j);
 			break;
 
@@ -526,15 +528,18 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			k = read.Lex(lj.on) != '.' ? K.NAME : K.RUN;
 			d = path.ToArray();
 			break;
+
+		default:
+			if (!end) return;
+			break;
 		}
-		Lexi(k, lj, d ?? (bz.pos ? Encoding.UTF8.GetString(bs.Span[..+bz]) : null));
+		Lexi(k, lj, d ?? (bz > 0 ? Encoding.UTF8.GetString(bs.Span[..+bz]) : null));
 	}
 
 	Bytex Read(JotBx j, Bytex bon = default)
 	{
 		var n = bon + j.size;
-		if (bs.size < n) bs.Resize(n);
-		read.Lexs(j, bs.Span[+bon..]);
+		bs.More(+n - +bs.via); read.Lexs(j, bs.Span[+bon..]);
 		return n;
 	}
 
