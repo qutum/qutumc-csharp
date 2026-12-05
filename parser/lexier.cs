@@ -120,8 +120,8 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	int uid;
 	protected Lexer<byte> read;
 	Buf<Bytex, byte, X0> bs = new((Bytex)AltBytez); // { latest bytes }
-	JotBx bj; // jot of read for each wad
-	protected Bytex lon; // read.loc for current lexi
+	JotBx wj; // jot of read for current wad
+	protected JotBx lj; // jot of read for current lexi
 	public List<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
 	public const int AltBytez = 16;
@@ -138,29 +138,30 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	{
 		base.Dispose();
 		read?.Dispose(); read = null;
-		bs.Clear(); bj = default; lon = Bytex.No; errs?.Clear();
+		bs.Clear(); wj = default; lj = (Bytex.No, Bytex.No); errs?.Clear();
 	}
 
 	public override bool Next()
 	{
 		if (loc.IncLess(+lexs.via)) return true;
 		var u = begin;
-	Wad: bj.on = bj.via;
-	Next: if (bj.via >= bs.via)
+	Wad: wj.on = wj.via;
+		if (lj.on.no) lj.on = wj.on;
+	Next: if (wj.via >= bs.via)
 			if (read.Next())
 				bs.Ad(read.Lex());
-			else if (u == begin || bj.via > bs.via) {
-				if (bj.via != bs.via + 2) { // eor only once
+			else if (u == begin || wj.via > bs.via) {
+				if (wj.via != bs.via + 2) { // eor only once
 					Eor(bs.via);
-					bj.via = bs.via + 2;
+					wj.via = bs.via + 2;
 				}
 				return loc < lexs.via;
 			}
 			else // eor but lexi not end
 				goto Go;
-		byte b = bs[bj.via];
+		byte b = bs[wj.via];
 		if (u.next[b < 128 ? b : 128] is Unit v) { // one byte by one, even for utf
-			u = v; bj.via++;
+			u = v; wj.via++;
 			if (u.next != null)
 				goto Next;
 		}
@@ -168,18 +169,20 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 		if (u.mode >= 0) { // failed to greedy
 			if (u.mode == 0)
 				BuildBack(u);
-			bj.via -= u.mode; u = u.go; go = u.go; // backward bytes directly
+			wj.via -= u.mode; u = u.go; go = u.go; // backward bytes directly
 		}
+		bool end;
 		if (u.mode == -1) { // match a wad 
-			var e = go == begin;
-			Wad(u.key, u.wad, ref e, bj);
-			if (e) go = begin;
+			end = go == begin;
+			Wad(u.key, u.wad, ref end, wj);
+			if (end) go = begin;
 		}
 		else { // error wad
-			WadErr(u.key, u.wad, go == begin || bj.via >= bs.via,
-				bj.via < bs.via ? bs[bj.via] : -1, bj);
-			bj.via++; // shift a byte
+			end = go == begin || wj.via >= bs.via;
+			WadErr(u.key, u.wad, end, wj.via < bs.via ? bs[wj.via] : -1, wj);
+			wj.via++; // shift a byte
 		}
+		if (end) lj = (Bytex.No, Bytex.No);
 		if (go == begin && loc < lexs.via)
 			return true;
 		u = go;
@@ -199,28 +202,24 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	{
 		if (via <= bs.on)
 			throw new("back too much bytes");
-		bj.via = via;
+		wj.via = via;
 	}
 
 	// make each wad of a lexi
 	protected virtual void Wad(K key, int wad, ref bool end, JotBx j)
 	{
-		if (lon.no) lon = j.on;
 		if (end) {
-			JotBx lj = (lon, j.via);
+			lj.via = j.via;
 			Span<byte> s = +lj.size <= 1024 ? stackalloc byte[+lj.size] : new byte[+lj.size];
 			read.Lexs(lj, s);
 			Lexi(key, lj, Encoding.UTF8.GetString(s));
-			lon = Bytex.No;
 		}
 	}
 
-	// error wad. eor: Byte < 0
+	// error wad; eor: Byte < 0
 	protected virtual void WadErr(K key, int wad, bool end, int Byte, JotBx j)
 	{
-		if (lon.no) lon = j.on;
 		Error(key, j, Byte >= 0 ? (char)Byte : null);
-		if (end) lon = Bytex.No;
 	}
 
 	protected void Lexi(K key, JotBx j, object value) => Add(new() { key = key, j = j, value = value });
