@@ -26,7 +26,7 @@ public partial class SynGram<K, N>
 	}
 	public partial class Alt : List<Conx, Con>
 	{
-		internal Altx index; // index in whole grammar
+		internal Altx index; // index from 1 in whole grammar
 		public N name;
 		public Conx lex = Conx.No; // save main lex at this index to synt.info, no save: -1
 		public Altx clash = Altx.No; // reject: -1, left: -2, right: -3
@@ -106,9 +106,9 @@ public partial class SerMaker<K, N>
 	private Nordx Name(N n) => nameOs.BinFind(nameOrd(n));
 
 	readonly Arr<Nordx, SynGram<K, N>.Prod, X1> prods;
-	readonly Arr<Altx, SynGram<K, N>.Alt, X0> alts;
+	readonly Arr<Altx, SynGram<K, N>.Alt, X1> alts;
 	readonly Arr<Nordx, (bool empty, KordXs first), X1> firsts;
-	readonly Arr<Altx, Arr<Conx, (bool empty, KordXs first), X0>, X0> firstAs; // at alt index and want
+	readonly Arr<Altx, Arr<Conx, (bool empty, KordXs first), X0>, X1> firstAs; // at alt index and want
 	readonly Arr<Krecx, Kord, X1> recKs; // { recovery key ordinal ... }
 	private Krecx KeyRec(K k) => recKs.BinFind(keyOrd(k));
 
@@ -119,10 +119,10 @@ public partial class SerMaker<K, N>
 			return;
 		for (bool loop = true; !(loop = !loop);)
 			foreach (var (p, nx) in prods.Each()) {
-				var nf = firsts[nx].first.Use(keys.size);
+				var nf = firsts[nx].first.Use(keys.to);
 				foreach (var a in p) {
 					foreach (var c in a) {
-						var (ce, cf) = c.K ? (false, KordXs.One(keys.size, c.kx))
+						var (ce, cf) = c.K ? (false, KordXs.One(keys.to, c.kx))
 							: firsts[c.nx];
 						loop |= nf.Or(cf);
 						if (!ce)
@@ -138,7 +138,7 @@ public partial class SerMaker<K, N>
 			fs.tail.empty = true;
 			for (var w = a.size - 1; w > 0; w--)
 				if (a[w].K)
-					fs[w] = (false, KordXs.One(keys.size, a[w].kx));
+					fs[w] = (false, KordXs.One(keys.to, a[w].kx));
 				else {
 					var (e, f) = firsts[a[w].nx];
 					fs[w] = !e ? (e, f) : (fs[w + 1].empty, f.NewOr(fs[w + 1].first, true));
@@ -252,7 +252,7 @@ public partial class SerMaker<K, N>
 			}
 			if (a[want].K) {
 				f.clashs[a[want].kx].shift = go;
-				f.clashs[a[want].kx].shifts.Use(alts.size).Or(a.index);
+				f.clashs[a[want].kx].shifts.Use(alts.to).Or(a.index);
 			}
 			else
 				f.goNs[a[want].nx] = go;
@@ -266,7 +266,7 @@ public partial class SerMaker<K, N>
 		if (forms.any)
 			return;
 		Items init = [];
-		AddItem(init, alts.head, Conx.Z, KordXs.One(keys.size, Kordx.l), default, 1);
+		AddItem(init, alts.head, Conx.Z, KordXs.One(keys.to, Kordx.l), default, 1);
 		AddForm(Closure(init));
 		foreach (var (f, x) in forms.Each()) {
 			if (x >= 32767) throw new("too many forms");
@@ -276,7 +276,7 @@ public partial class SerMaker<K, N>
 			foreach (var (a, want, heads, _) in f.Is)
 				if (want >= a.size) // alt could be reduced
 					foreach (var head in heads)
-						f.clashs[head].redus.Use(alts.size).Or(a.index);
+						f.clashs[head].redus.Use(alts.to).Or(a.index);
 		if (dump)
 			Dump(forms);
 	}
@@ -319,7 +319,7 @@ public partial class SerMaker<K, N>
 						}
 					}
 					f.goKs[kx] = go;
-					clashs[c] = (KordXs.One(keys.size, kx), go);
+					clashs[c] = (KordXs.One(keys.to, kx), go);
 				}
 		// solved
 		var solvez = 0;
@@ -341,7 +341,7 @@ public partial class SerMaker<K, N>
 		if (clashs != null)
 			throw new("can not make synter due to clashes");
 		// synter alts
-		Arr<Altx, SynAlt<N>, X0> As = new(alts.size);
+		Arr<Altx, SynAlt<N>, X1> As = new(alts.size);
 		foreach (var (a, ax) in alts.Each())
 			As[ax] = new() {
 				name = a.name, size = a.size, lex = a.lex,
@@ -371,7 +371,7 @@ public partial class SerMaker<K, N>
 	{
 		bool accept = false;
 		if (F.goKs.Full().Select(go => go.fx).Where(x => x < Formx.No).May().Max() is Formx other)
-			if (other == SynForm.Redu(Altx.Z))
+			if (other == SynForm.Redu(Altx.l))
 				accept = true;
 			else // for error and recovery, form with any reduce will always reduce on error keys
 				F.other = other;
@@ -435,16 +435,16 @@ public partial class SerMaker<K, N>
 			prods[Name(p.name)] ??= p;
 		// alts
 		alts = new((Altx)gram.prods.Sum(p => p.size));
-		if (+alts.size is 0 or > 32767)
+		if (alts.nil || alts.via > 32767)
 			throw new($"total {alts.size} alterns");
-		var ax = Altx.Z; Kord ko;
+		var ax = Altx.l; Kord ko;
 		foreach (var p in gram.prods) {
 			var np = prods[Name(p.name)];
 			foreach (var (a, pax) in p.Each()) {
 				// content
 				if (a.size > 30)
 					throw new($"{p.name}.{pax} size {a.size}");
-				if (a.nil && ax == 0)
+				if (a.nil && ax == 1)
 					throw new($"initial {p.name}.{pax} emppty");
 				foreach (var c in a)
 					if (c.K) {
@@ -460,12 +460,12 @@ public partial class SerMaker<K, N>
 					else if (Name(c.n) == Nordx.No)
 						throw new($"name {c} in {p.name}.{pax} not found");
 				// clash
-				if (a.clash >= 0 && (ax == 0 || alts[ax - 1].clash.no))
+				if (a.clash >= 0 && (ax == 1 || alts[ax - 1].clash.no))
 					throw new($"{p.name}.{pax} no latest clash");
 				if (a.clash >= 0)
 					a.clash = alts[ax - 1].clash >= 0 ? alts[ax - 1].clash : ax - 1;
 				// recover
-				if (a.rec && ax == 0)
+				if (a.rec && ax == 1)
 					throw new($"initial {p.name}.{pax} recovery");
 				if (a.rec)
 					if (a.any && a.tail.K)

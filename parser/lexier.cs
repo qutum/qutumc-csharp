@@ -280,7 +280,7 @@ public partial class Lexier<K, Ls>
 					lasts[wx] = [];
 					foreach (var (alt, ax) in wad.Each()) {
 						var bz = (Bytex)alt.Sum(b => b.str.Length + (b.one.size > 0 ? 1 : 0));
-						if (alt.nil ? ax > Altx.l : bz == 0)
+						if (alt.nil ? ax > 1 : bz == 0)
 							throw new($"No byte in {Kw(k, wx)}.{ax}");
 						if (+bz > AltBytez)
 							throw new($"{Kw(k, wx)}.{ax} exceeds {AltBytez} bytes");

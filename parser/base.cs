@@ -404,7 +404,8 @@ public static partial class Extension
 	//	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : ConstOn
 	//{
 	//	public Arr<X, T, On> Ad(T d) => s = s._Add(d); // not 'Add' to deny [..data] to call each Add
-	//	public Arr<X, T, On> More(int z) => s = s._More(z);
+	//	public Arr<X, T, On> More(X z) => s = s._More(+z);
+	//	public Arr<X, T, On> Less(X z) => s = s._Less(+z);
 	//	public Arr<X, T, On> Drop(X x) => s = s._Drop(x);
 	//	public Arr<X, T, On> Drop(Jot<X> j) => s = s._Drop(j);
 	//	public Arr<X, T, On> Clear() => s = s._Clear();

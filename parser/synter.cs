@@ -53,14 +53,14 @@ public sealed partial class SynAlt<N>
 public sealed partial class SynForm
 {
 	public Formx index;
-	public OrdFormx<Kord> goKs; // for each key: shift to: form index, reduce: -2-alt index, error: -1
+	public OrdFormx<Kord> goKs; // for each key: shift to: form index, reduce: -1-alt index, error: -1
 	public OrdFormx<Nord> goNs; // for each name: form index, error: -1
 	public Formx other = Formx.No; // reduce by other key ordinals
 	public string err; // error info
 	public Arr<int, (Altx alt, Conx want), X1> recs = []; // { recovery alt index and want ... }
 
-	public static Formx Redu(Altx alt) => (Formx)(-2 - +alt);
-	public static Altx Redu(Formx form) => (Altx)(-2 - +form);
+	public static Formx Redu(Altx alt) => (Formx)(-1 - +alt);
+	public static Altx Redu(Formx form) => (Altx)(-1 - +form);
 }
 public partial struct OrdFormx<Ord> where Ord : struct, IBinaryInteger<Ord>
 {
@@ -132,7 +132,7 @@ public class SynterStr : Synter<char, char, string, SyntStr, LerStr>
 }
 
 public record struct SynterNew<N>
-	(Arr<Altx, SynAlt<N>, X0> alts, Arr<Formx, SynForm, X1> forms, Arr<Krecx, Kord, X1> recKs);
+	(Arr<Altx, SynAlt<N>, X1> alts, Arr<Formx, SynForm, X1> forms, Arr<Krecx, Kord, X1> recKs);
 
 // syntax parser using LR algorithm
 // K for lexical key i.e lexeme, L for lexical token
@@ -140,7 +140,7 @@ public record struct SynterNew<N>
 public partial class Synter<K, L, N, T, Ler>
 	where K : struct where T : Synt<N, T, L>, new() where Ler : class, Lexer<L>
 {
-	readonly Arr<Altx, SynAlt<N>, X0> alts; // reduce [0] by eor: accept
+	readonly Arr<Altx, SynAlt<N>, X1> alts; // reduce [1] by eor: accept
 	readonly Arr<Formx, SynForm, X1> forms;
 	readonly SynForm init;
 	readonly Arr<Krecx, Kord, X1> recKs; // { recovery key ordinal ... }
@@ -156,9 +156,9 @@ public partial class Synter<K, L, N, T, Ler>
 	{
 		this.keyOrd = keyOrd; this.nameOrd = nameOrd;
 		alts = New.alts; forms = New.forms; recKs = New.recKs;
-		if (+alts.size is 0 or > 32767)
+		if (alts.nil || alts.via > 32767)
 			throw new($"{nameof(alts)} size {alts.size}");
-		if (+forms.size is 0 or > 32767)
+		if (forms.nil || forms.via > 32767)
 			throw new($"{nameof(forms)} size {forms.size}");
 		stack = new() { altRec = a => alts[a].rec };
 		init = forms[Formx.l];
@@ -199,7 +199,7 @@ public partial class Synter<K, L, N, T, Ler>
 			}
 			else if (key == default) {
 				stack.Clear();
-				return true; // reduce alts[0] by eor, accept
+				return true; // reduce alts[1] by eor, accept
 			} // reduce alts[0] by others, reject
 		} // error
 	Reject:
@@ -238,8 +238,8 @@ public partial class Synter<K, L, N, T, Ler>
 			}
 			else if (key == default) {
 				stack.Clear();
-				return (synt ?? new()).Append(errs.head?.up); // reduce alts[0] by eor, accept
-			} // reduce alts[0] by others, error
+				return (synt ?? new()).Append(errs.head?.up); // reduce alts[1] by eor, accept
+			} // reduce alts[1] by others, error
 		}
 		// error: other, recover, accept, reject
 		redu = Error(form, ref key, ref go, errs);
@@ -286,7 +286,7 @@ public partial class Synter<K, L, N, T, Ler>
 
 	(sbyte err, Conx size, T info) Error(SynForm form, ref Kord key, ref Formx go, T errs)
 	{
-		(Stax sx, Altx a, Conx want) rec = (Stax.Z, Altx.No, Conx.No);
+		(Stax sx, Altx a, Conx want) rec = (Stax.Z, Altx.Z, Conx.No);
 		if (go.no && form.other.yes) // reduce by other key ordinals
 			if (!recover || stack.tail.form.recs.nil) {
 				go = form.other;
@@ -346,7 +346,7 @@ public partial class Synter<K, L, N, T, Ler>
 			foreach (var (a, want) in stack[sx].form.recs)
 				if ((kx.no || alts[a].rec == kx) && (want > 0 || sx < stack.to))
 					return (sx, a, want);
-		return (Stax.Z, Altx.No, Conx.No);
+		return (Stax.Z, Altx.Z, Conx.No);
 	}
 }
 

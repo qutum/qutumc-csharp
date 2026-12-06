@@ -68,7 +68,7 @@ public readonly struct Ser(Synt t, Synter s)
 			if (d is K l)
 				ds.Ad(new() { key = l });
 			else
-				ds[ds.to].value = d;
+				ds.tail.value = d;
 		AreEqual(s.dumper(ds), // TODO SerMaker dump lexis
 			s.dumper(t.j.on >= 0 ? s.ler.Lexs(t.j) : s.ler.errs.Jot(+~t.j.on, ~+t.j.via)));
 		return this;
