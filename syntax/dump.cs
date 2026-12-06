@@ -46,7 +46,7 @@ public partial class Lexier
 	}
 
 	public static string Dumper(object d)
-		=> d is object[] s ? string.Join(',', s) + "," : d?.ToString() ?? "";
+		=> d is IEnumerable<object> s ? string.Join(',', s) + "," : d?.ToString() ?? "";
 
 	public static string DumperHex(object d)
 	{

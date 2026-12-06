@@ -360,7 +360,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 		base.Dispose();
 		lexs = new(bufz); Add(new() { key = K.EOL }); // eol at start of read
 		loc = Lexix.Z;
-		crlf = false; indb = -1; path.Clear();
+		bs.Clear(); crlf = false; indent = 0; path.Clear();
 	}
 
 	public Lexi<K> left, lex, right;
@@ -390,19 +390,19 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 		Lexi(default, (via, via), null);
 	}
 
-	Bytex bz; // buffer size
-	Arr<Bytex, byte, X0> bs = new((Bytex)4096); // long read buffer
+	Arr<Bytex, byte, X0> bs = new((Bytex)4096); // buffer (0 based) inside read for lexi
 	bool crlf; // \r\n found
 	bool leadSp; // leading space
-	short indb; // indent byte, unknown: -1
-	Bytex ni, nf, ne; // end of each number wad
-	readonly List<string> path = [];
+	byte indent; // indent byte, unknown: 0
+	Bytex block; // each block wad via
+	Bytex ni, nf, ne; // each number wad via
+	Arr<int, string, X1> path = [];
 
 	protected override void Wad(K k, int wad, ref bool end, JotBx j)
 	{
 		object d = null;
 		if (lj.via.no) {
-			bz = default; path.Clear();
+			bs.Less(bs.via); path.Clear();
 		}
 		lj.via = j.via;
 		switch (k) {
@@ -419,15 +419,15 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			if (wad == 1)
 				leadSp = j.on < 1 || read.Lex(j.on - 1) == '\n'; // maybe leading space
 			if (leadSp)
-				if (indb < 0)
-					indb = read.Lex(j.on); // first leading space, save the indent byte
-				else if (j.any && read.Lex(j.on) != indb) { // mix \s and \t
+				if (indent == 0)
+					indent = read.Lex(j.on); // first leading space, save the indent byte
+				else if (j.any && read.Lex(j.on) != indent) { // mix \s and \t
 					leadSp = false; // not leading and indent unchanged
 					Error(k, j, "do not mix tabs and spaces for indent"); // TODO omit this before comment ?
 				}
 			if (end)
 				if (leadSp)
-					Lexi(K.IND, lj, +lj.size << (indb == '\t' ? 2 : 0)); // 4 column each \t
+					Lexi(K.IND, lj, +lj.size << (indent == '\t' ? 2 : 0)); // 4 column each \t
 				else
 					Blank(k, lj, null);
 			return;
@@ -439,30 +439,30 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 
 		case K.COMB:
 			if (wad == 1) {
-				bz = j.via; // begin wad loc
+				block = j.via; // begin wad loc
 				return;
 			}
-			if (j.size != bz - lj.on || read.Lex(j.on) != '#') // check end wad size
+			if (j.size != block - lj.on || read.Lex(j.on) != '#') // check end wad size
 				return;
-			end = true; bz = default;
+			end = true;
 			Blank(k, lj, null);
 			return;
 
 		case K.STRB:
 			if (wad == 1) {
-				bz = j.via; // begin wad loc
+				block = j.via; // begin wad loc
 				return;
 			}
-			if (j.size != bz - lj.on || read.Lex(j.on) != '"') // check end wad size
+			if (j.size != block - lj.on || read.Lex(j.on) != '"') // check end wad size
 				return;
-			end = true; bz = Read((bz, j.on));
+			end = true; Read((block, j.on));
 			break;
 
 		case K.STR:
 			if (wad == 1)
 				return;
 			if (!end) {
-				Read(j, bz); Unesc(j);
+				Unesc(Read(j));
 				return; // inside string
 			}
 			if (read.Lex(j.via - 1) == '\n') {
@@ -477,7 +477,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			else if (wad == 5) ne = lj.size; // end of exponent wad
 			if (!end)
 				return;
-			bz = Read(lj);
+			Read(lj);
 			d = Dec(ref k);
 			break;
 
@@ -487,7 +487,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			else if (wad == 6) ne = lj.size; // end of exponent wad
 			if (!end)
 				return;
-			bz = Read(lj);
+			Read(lj);
 			d = Hex(ref k);
 			break;
 
@@ -500,7 +500,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			}
 			if (!end)
 				return;
-			bz = Read(j);
+			Read(j);
 			break;
 
 		case K.PATH:
@@ -508,16 +508,16 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 				return;
 			var split = end || read.Lex(j.on) == '.';
 			if (split) {
-				if (+bz > 40) {
+				if (bs.size > 40) {
 					Error(K.NAME, (j.via - 1, j.via - 1), "too long");
-					bz = (Bytex)40;
+					bs.Less(bs.size - 40);
 				}
-				path.Add(Encoding.UTF8.GetString(bs.Span[..+bz]));
-				bz = default;
+				path.Ad(Encoding.UTF8.GetString(bs.Span));
+				bs.Less(bs.via);
 			}
 			if (!end) {
 				if (!split) {
-					Read(j, bz); Unesc(j);
+					Unesc(Read(j));
 				}
 				return; // inside path
 			}
@@ -526,47 +526,47 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 				BackByte(lj.via = j.via = j.on); // next lexi will be eol
 			}
 			k = read.Lex(lj.on) != '.' ? K.NAME : K.RUN;
-			d = path.ToArray();
+			d = new Arr<int, string, X1>(path);
 			break;
 
 		default:
 			if (!end) return;
 			break;
 		}
-		Lexi(k, lj, d ?? (bz > 0 ? Encoding.UTF8.GetString(bs.Span[..+bz]) : null));
+		Lexi(k, lj, d ?? (bs.any ? Encoding.UTF8.GetString(bs.Span) : null));
 	}
 
-	Bytex Read(JotBx j, Bytex bon = default)
+	Bytex Read(JotBx j)
 	{
-		var n = bon + j.size;
-		bs.More(+n - +bs.via); read.Lexs(j, bs.Span[+bon..]);
-		return n;
+		var bo = bs.via; bs.More(j.size);
+		read.Lexs(j, bs.Span[+bo..]);
+		return bo;
 	}
 
-	void Unesc(JotBx j)
+	void Unesc(Bytex x)
 	{
-		if (bs[bz] != '\\')
-			bz += j.size;
-		else // unescape
-			switch (bs[bz + 1]) {
-			case (byte)'0': bs[bz++] = (byte)'\0'; break;
-			case (byte)'t': bs[bz++] = (byte)'\t'; break;
-			case (byte)'n': bs[bz++] = (byte)'\n'; break;
-			case (byte)'r': bs[bz++] = (byte)'\r'; break;
-			case (byte)'x': bs[bz++] = (byte)(Hex(bz + 1) << 4 | Hex(bz + 2)); break;
-			case (byte)'u':
-				Span<char> u = [
-					(char)(Hex(bz + 2) << 12 | Hex(bz + 3) << 8 | Hex(bz + 4) << 4 | Hex(bz + 5)) ];
-				bz += Encoding.UTF8.GetBytes(u, bs.Span[+bz..]); break;
-			default: bs[bz++] = bs[bz]; break;
-			}
+		if (bs[x] != '\\')
+			return;
+		// unescape
+		switch (bs[x + 1]) {
+		case (byte)'0': bs[x++] = (byte)'\0'; break;
+		case (byte)'t': bs[x++] = (byte)'\t'; break;
+		case (byte)'n': bs[x++] = (byte)'\n'; break;
+		case (byte)'r': bs[x++] = (byte)'\r'; break;
+		case (byte)'x': bs[x++] = (byte)(Hex(x + 1) << 4 | Hex(x + 2)); break;
+		case (byte)'u':
+			Span<char> u = [(char)(Hex(x + 2) << 12 | Hex(x + 3) << 8 | Hex(x + 4) << 4 | Hex(x + 5))];
+			x += Encoding.UTF8.GetBytes(u, bs.Span[+x..]); break;
+		default: bs[x++] = bs[x]; break;
+		}
+		bs.Less(bs.via - x);
 	}
 
 	object Dec(ref K key)
 	{
 		uint v = 0; var x = Bytex.Z;
 		int dot = 0, e = 0;
-		if (ni == bz) {
+		if (ni == bs.via) {
 			key = K.INT; // as INT
 			for (; x < ni; x++)
 				if (bs[x] != '_')
@@ -578,8 +578,8 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			return v;
 		}
 		key = K.FLOAT; // as FLOAT
-		if (+bz > 65535) {
-			Error(key, (lj.on, lj.on + bz), "float out of length");
+		if (bs.via > 256) {
+			Error(key, (lj.on, lj.on + bs.via), "float out of length");
 			return 0f;
 		}
 		for (; x < ni; x++)
@@ -608,7 +608,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			return e < -54 ? 0f : e < -38 ? v / Exps[-e - 38] / Exps[38] : v / Exps[-e];
 		float d = v * Exps[e < 39 ? e : 39];
 		if (float.IsInfinity(d)) {
-			Error(key, (lj.on, lj.on + bz), "float out of range");
+			Error(key, (lj.on, lj.on + bs.via), "float out of range");
 			return 0f;
 		}
 		return d;
@@ -627,7 +627,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	{
 		uint v = 0; var x = (Bytex)2;
 		int dot = 0, e = 0;
-		if (ni == bz) {
+		if (ni == bs.via) {
 			key = K.INT; // as INT
 			for (; x < ni; x++)
 				if (bs[x] != '_')
@@ -639,8 +639,8 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			return v;
 		}
 		key = K.FLOAT; // as FLOAT
-		if (+bz > 65535) {
-			Error(key, (lj.on, lj.on + bz), "float out of length");
+		if (bs.via > 256) {
+			Error(key, (lj.on, lj.on + bs.via), "float out of length");
 			return 0f;
 		}
 		for (; x < ni; x++)
@@ -671,7 +671,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			return e < -181 ? 0f : e < -126 ? v / Pows[-e - 126] / Pows[126] : v / Pows[-e];
 		float d = v * Pows[e < 128 ? e : 128];
 		if (float.IsInfinity(d)) {
-			Error(key, (lj.on, lj.on + bz), "float out of range");
+			Error(key, (lj.on, lj.on + bs.via), "float out of range");
 			return 0f;
 		}
 		return d;
