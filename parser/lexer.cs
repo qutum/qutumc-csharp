@@ -34,7 +34,7 @@ public class LerStr(string read) : Lexer<char>
 
 	void IDisposable.Dispose() { read = null; loc = X<char>.No; }
 
-	public bool Next() => loc.IncLess(read.Length);
+	public bool Next() => loc.IncLess(new(read.Length));
 	public X<char> Loc() => loc;
 	public char Lex() => read[+loc];
 	public char Lex(X<char> loc) => read[+loc];
@@ -51,7 +51,7 @@ public class LerByte(byte[] read) : Lexer<byte>
 
 	void IDisposable.Dispose() { read = null; loc = Bytex.No; }
 
-	public bool Next() => loc.IncLess(read.Length);
+	public bool Next() => loc.IncLess(new(read.Length));
 	public Bytex Loc() => loc;
 	public byte Lex() => read[+loc];
 	public byte Lex(Bytex loc) => read[+loc];
@@ -118,16 +118,18 @@ public class LerLine<L, J> : Lexer<L> where L : struct, INumberBase<L> where J :
 	// first line and column are 1, column is X<L> inside line, error: ~err index
 	public (Jot line, Jot<X<L>> col) LineCol(Jot<X<J>> j)
 	{
-		var (on, _, via) = j; X<L> xo, xv;
-		if (on >= 0) {
+		X<L> xo, xv;
+		if (j.on >= 0) {
+			var (on, _, via) = j;
 			if (jots.nil) return default;
 			xo = on < jots.via ? jots[on].on : jots[on - 1].via;
 			xv = on < via ? jots[via - 1].via.Max(xo) : xo;
 		}
 		else {
+			var (on, _, via) = (Jot)j;
 			on = ~on; via = ~via;
-			xo = +on < errs.via ? errs[+on].on : errs[+on - 1].via;
-			xv = on < via ? errs[+via - 1].via.Max(xo) : xo;
+			xo = on < errs.via ? errs[on].on : errs[on - 1].via;
+			xv = on < via ? errs[via - 1].via.Max(xo) : xo;
 		}
 		var (lo, co) = LineCol(xo); var (lt, cv) = LineCol(xv);
 		return ((lo, lt, ..), (co, cv));

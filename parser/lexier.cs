@@ -119,12 +119,12 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	readonly Unit begin;
 	int uid;
 	protected Lexer<byte> read;
-	Buf<Bytex, byte, X0> bs = new((Bytex)AltBytez); // { latest bytes }
+	Buf<Bytex, byte, X0> bs = new(AltBytez); // { latest bytes }
 	JotBx wj; // jot of read for current wad
 	protected JotBx lj; // jot of read for current lexi
 	public List<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
-	public const int AltBytez = 16;
+	public static readonly Bytex AltBytez = new(16);
 
 	public virtual IDisposable Begin(Lexer<byte> read)
 	{
@@ -143,7 +143,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 
 	public override bool Next()
 	{
-		if (loc.IncLess(+lexs.via)) return true;
+		if (loc.IncLess(lexs.via)) return true;
 		var u = begin;
 	Wad: wj.on = wj.via;
 		if (lj.on.no) lj.on = wj.on;
@@ -282,7 +282,7 @@ public partial class Lexier<K, Ls>
 						var bz = (Bytex)alt.Sum(b => b.str.Length + (b.one.size > 0 ? 1 : 0));
 						if (alt.nil ? ax > 1 : bz == 0)
 							throw new($"No byte in {Kw(k, wx)}.{ax}");
-						if (+bz > AltBytez)
+						if (bz > AltBytez)
 							throw new($"{Kw(k, wx)}.{ax} exceeds {AltBytez} bytes");
 						var u = firsts[wx];
 						var ok = !alt.loop ? firsts[wx + 1] // go for match

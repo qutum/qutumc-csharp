@@ -72,8 +72,8 @@ public partial class SynGram<K, N>
 			return this;
 		}
 	}
-	public SynGram<K, N> clash { get { prods.tail.tail.clash = (Altx)(-2); return this; } }
-	public SynGram<K, N> clashRight { get { prods.tail.tail.clash = (Altx)(-3); return this; } }
+	public SynGram<K, N> clash { get { prods.tail.tail.clash = new(-2); return this; } }
+	public SynGram<K, N> clashRight { get { prods.tail.tail.clash = new(-3); return this; } }
 	public SynGram<K, N> clashPrev { get { prods.tail.tail.clash = Altx.Z; return this; } }
 	public SynGram<K, N> synt { get { prods.tail.tail.synt = 1; return this; } }
 	public SynGram<K, N> syntLeft { get { prods.tail.tail.synt = 2; return this; } }
@@ -230,8 +230,8 @@ public partial class SerMaker<K, N>
 				if (AddItem(Is, A, Conx.Z, f, e ? heads : default, clo + 1) is var y && y.yes)
 					addHeads.Add(y);
 		}
-		for (var x = 0; x < +Is.size + addHeads.Count; x++)
-			Item(x < +Is.size ? (Itemx)x : addHeads[x - +Is.size]);
+		for (var x = Itemx.Z; x < Is.size + addHeads.Count; x++)
+			Item(x < Is.size ? x : addHeads[+x - +Is.size]);
 		addItems.Clear(); addHeads.Clear();
 		return Is;
 	}

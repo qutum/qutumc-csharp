@@ -14,11 +14,11 @@ using System.Numerics;
 namespace qutum.parser;
 
 /// <summary>typed index, _ for name only, actual value is int</summary>
-public partial struct X<_> : IUnaryPlusOperators<X<_>, int>, IAdditionOperators<X<_>, int, X<_>>,
-	IBitwiseOperators<X<_>, X<_>, X<_>>,
-	IComparisonOperators<X<_>, X<_>, bool>, IComparisonOperators<X<_>, int, bool>, IComparable<X<_>>
+public partial struct X<_> : IUnaryPlusOperators<X<_>, int>,
+	IAdditionOperators<X<_>, int, X<_>>, ISubtractionOperators<X<_>, int, X<_>>,
+	IComparisonOperators<X<_>, X<_>, bool>, IComparable<X<_>>
 {
-	int x;
+	readonly int x;
 	/// <summary>!= -1</summary>
 	public readonly bool yes => x != -1;
 	/// <summary>== -1</summary>
@@ -30,23 +30,21 @@ public partial struct X<_> : IUnaryPlusOperators<X<_>, int>, IAdditionOperators<
 	/// <summary>-1</summary>
 	public static readonly X<_> No = Z - 1;
 
-	/// <summary>int value to this index</summary>
-	public static explicit operator X<_>(int x) => new() { x = x };
+	/// <summary>int index to this index</summary>
+	public X(int x) => this.x = x;
+	/// <summary>int index to this index</summary>
+	public static explicit operator X<_>(int x) => new(x);
 	/// <summary>int string</summary>
 	public override readonly string ToString() => x.ToString();
 
-	/// <summary>this index to int value</summary>
+	/// <summary>this index to int index</summary>
 	public static int operator +(X<_> a) => a.x;
-	public static X<_> operator +(X<_> a, X<_> b) => (X<_>)(a.x + b.x);
-	public static X<_> operator -(X<_> a, X<_> b) => (X<_>)(a.x - b.x);
-	public static X<_> operator +(X<_> a, int b) => (X<_>)(a.x + b);
-	public static X<_> operator -(X<_> a, int b) => (X<_>)(a.x - b);
+	public static X<_> operator +(X<_> a, X<_> b) => new(a.x + b.x);
+	public static X<_> operator -(X<_> a, X<_> b) => new(a.x - b.x);
+	public static X<_> operator +(X<_> a, int b) => new(a.x + b);
+	public static X<_> operator -(X<_> a, int b) => new(a.x - b);
 	public static X<_> operator ++(X<_> a) => a += 1;
 	public static X<_> operator --(X<_> a) => a -= 1;
-	public static X<_> operator |(X<_> a, X<_> b) => (X<_>)(a.x | b.x);
-	public static X<_> operator &(X<_> a, X<_> b) => (X<_>)(a.x & b.x);
-	public static X<_> operator ^(X<_> a, X<_> b) => (X<_>)(a.x ^ b.x);
-	public static X<_> operator ~(X<_> a) => (X<_>)~a.x;
 	public static bool operator ==(X<_> a, X<_> b) => a.x == b.x;
 	public static bool operator !=(X<_> a, X<_> b) => a.x != b.x;
 	public static bool operator <(X<_> a, X<_> b) => a.x < b.x;
@@ -105,13 +103,15 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	public readonly void Deconstruct(out X on, out X to, out X via) => (on, to, via) = (_o, this.to, _v);
 
 	public static readonly Jot<X> Z = default;
-	public static readonly Jot<X> l = Z + 1.X<X>();
+	public static readonly Jot<X> l = X1.J<X>();
 	public static implicit operator Jot<X>((X on, X to, Range) j) => (j.on, checked(j.to + 1));
 	public static implicit operator Jot<X>((X on, X via) j) => new() { _o = j.on, _v = j.via };
 	public static explicit operator Jot<int>(Jot<X> j) => (+j._o, +j._v);
+	public static explicit operator Jot<X>(Jot<int> j) => (Z._o + j._o, Z._v + j._v);
 	public static Jot<X> operator +(Jot<X> a, Jot<X> b) => (a.on + +b.on, a.via + +b.via);
 	public static Jot<X> operator -(Jot<X> a, Jot<X> b) => (a.on + -+b.on, a.via + -+b.via);
 	public static Jot<X> operator +(Jot<X> a, X b) => (a.on + +b, a.via + +b);
+	public static Jot<X> operator -(Jot<X> a, X b) => (a.on + -+b, a.via + -+b);
 
 	/// <summary>0 based</summary>
 	public readonly int At(int x, long to = -1)
@@ -127,7 +127,7 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 		return (int)at;
 	}
 	/// <summary>0 based</summary>
-	public readonly Jot<X> At(Jot<X> In) => (At(+In.on, 0).X<X>(), At(+In.via, 0).X<X>());
+	public readonly Jot At(Jot<X> In) => (At(+In.on, 0), At(+In.via, 0));
 
 	/// <summary>enumerate a copy of this jot</summary>
 	public readonly IEnumerator<X> GetEnumerator() { for (X x = on; +x < +via; x += 1) yield return x; }
@@ -163,39 +163,39 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	/// <summary>actual array <see cref="On.X"/> head but 0 based for debug, may large than jot</summary>
 	T[] s;
 	/// <summary>jot of <see cref="s"/>, <see cref="On.X"/> head</summary>
-	Jot<X> j = Jot<X>.Z + On.X.X<X>();
+	Jot<X> j = On.J<X>();
 
 	/// <summary><see cref="On.X"/> based</summary>
-	public readonly X on => On.X.X<X>();
-	public readonly X to => j.size + (On.X - 1); // j.via - j.on - 1 + On.X
-	public readonly X via => j.size + On.X; // j.via - j.on + On.X
+	public readonly X on => On.X<X>();
+	public readonly X to => j.size + (On.I - 1); // j.via - j.on - 1 + On.X
+	public readonly X via => j.size + On.I; // j.via - j.on + On.X
 	public readonly bool any => j.any;
 	public readonly bool nil => j.nil;
 	public readonly X size => j.size;
 	public readonly Jot<X> jot => (on, via);
 
 	/// <summary>read or write at typed index of <see cref="On.X"/> based <see cref="jot"/></summary>
-	public readonly ref T this[X x] => ref s[j.At(+x - On.X)];
+	public readonly ref T this[X x] => ref s[j.At(+x - On.I)];
 	/// <summary>read or write at head, ==[on]</summary>
 	public readonly ref T head => ref s[j.any ? +j.on : throw new ArithmeticException()];
 	/// <summary>read or write at tail, ==[to]</summary>
 	public readonly ref T tail => ref s[j.any ? +j.to : throw new ArithmeticException()];
 	/// <summary>read or write on <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
-	public readonly ref T Tail(X x) => ref s[j.AtBack(+x - On.X)];
+	public readonly ref T Tail(X x) => ref s[j.AtBack(+x - On.I)];
 
-	static readonly T[] empty = On.X == 0 ? [] : new T[On.X]; // for Span
+	static readonly T[] empty = On.I == 0 ? [] : new T[On.I]; // for Span
 	/// <summary>empty array</summary>
 	public Arr() => s = empty; // used by Arr a = []
 	/// <summary>new array with size, jot is full</summary>
-	public Arr(X size) : this(+size > 0 ? new T[+size + On.X] : empty) { }
+	public Arr(X size) : this(+size > 0 ? new T[+size + On.I] : empty) { }
 	/// <summary>new array of data, like [..s], jot is full</summary>
-	public Arr(IEnumerable<T> s) : this(On.X == 0 ? [.. s] : On.X == 1 ? [default, .. s]
+	public Arr(IEnumerable<T> s) : this(On.I == 0 ? [.. s] : On.I == 1 ? [default, .. s]
 		: throw new NotSupportedException(typeof(On).Name))
 	{ }
 	/// <summary>new array with an actual one, jot is full</summary>
-	public Arr(T[] s) { this.s = s; if (s.Length > On.X) j.via += s.Length - On.X; }
+	public Arr(T[] s) { this.s = s; if (s.Length > On.I) j.via += s.Length - On.I; }
 	/// <summary>new array with size and jot</summary>
-	public Arr(X size, Jot<X> j) : this(+size > 0 ? new T[+size + On.X] : empty, j) { }
+	public Arr(X size, Jot<X> j) : this(+size > 0 ? new T[+size + On.I] : empty, j) { }
 	/// <summary>array with an actual one and jot</summary>
 	public Arr(T[] s, Jot<X> j) { this.s = s; this.j = j; _ = Span; }
 
@@ -222,7 +222,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	internal Arr<X, T, On> _Drop(Jot<X> j)
 	{
 		if (j.nil) return this;
-		j = this.j.At(j - (On.X.X<X>(), On.X.X<X>()));
+		j = (Jot<X>)this.j.At(j - On.J<X>());
 		Array.Copy(s, +j.via, s, +j.on, +this.j.via - +j.via);
 		this.j.via += -+j.size;
 		return this;
@@ -230,16 +230,16 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	internal Arr<X, T, On> _Clear()
 	{
 		if (s.Length <= 1024) Array.Clear(s); else s = empty;
-		j = Jot<X>.Z + On.X.X<X>(); return this;
+		j = On.J<X>(); return this;
 	}
 
 	/// <summary>0 based span of array jot, and check jot</summary>
 	public readonly Span<T> Span => new(s, +j.on, +j.size);
 	public readonly IArr<X, T, On> CopyTo(Span<T> s) { Span.CopyTo(s); return this; }
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
-	public readonly Arr<X, T, On> Jot(Jot<X> j) => new(s, this.j.At(j - (On.X.X<X>(), On.X.X<X>())));
+	public readonly Arr<X, T, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.J<X>()));
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
-	public readonly Arr<X, T, On> Jot(int on, X via) => Jot((on.X<X>(), via));
+	public readonly Arr<X, T, On> Jot(int on, X via) => Jot((X0.X<X>(on), via));
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
 
@@ -251,7 +251,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerable<(T d, X x)> Each()
 	{
-		int x = +j.on; X o = (On.X - x).X<X>();
+		int x = +j.on; X o = On.X<X>() + -x;
 		for (; x < +j.via; x++) yield return (s[x], o + x);
 	}
 	public abstract class Enum : IEnum<T>
@@ -274,7 +274,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	/// </summary>
 	/// <returns>typed index of BinarySearch returned, if not found and neg1 is true: -1</returns>
 	public readonly X BinFind(T v, bool neg1 = true) =>
-		Span.BinarySearch(v, Comparer<T>.Default) is var x && x < 0 && neg1 ? (-1).X<X>() : on + x;
+		Span.BinarySearch(v, Comparer<T>.Default) is var x && x < 0 && neg1 ? X0.X<X>(-1) : on + x;
 }
 
 /// <summary>array jot for fixed length tails at typed index (or int); use 'ref this' to change the jot;
@@ -286,7 +286,7 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 	/// <summary>actual rolling array in fixed length, [index & Length-1]</summary>
 	readonly T[] s;
 	/// <summary>jot of self, <see cref="On.X"/> based, vs <see cref="Arr{X, T, On}.j"/></summary>
-	Jot<X> j = Jot<X>.Z + On.X.X<X>();
+	Jot<X> j = On.J<X>();
 
 	/// <summary><see cref="On.X"/> based</summary>
 	public readonly X on => j.on;
@@ -304,18 +304,18 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 	/// <summary>read or write at tail, ==[to]</summary>
 	public readonly ref T tail => ref s[j.any ? +j.to & s.Length - 1 : throw new ArithmeticException()];
 	/// <summary>read or write on <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
-	public readonly ref T Tail(X x) => ref s[j.AtBack(+x - On.X) & s.Length - 1];
+	public readonly ref T Tail(X x) => ref s[j.AtBack(+x - On.I) & s.Length - 1];
 
 	/// <summary>new array with tail size, jot is empty</summary>
 	public Buf(X size) : this(+size > 0 ? new T[+size] : []) { }
 	/// <summary>new array with an actual one, jot is empty</summary>
-	public Buf(T[] s) { _ = s[On.X]; this.s = s; }
+	public Buf(T[] s) { _ = s[On.I]; this.s = s; }
 	/// <summary>new array with tail size and jot</summary>
 	public Buf(X size, Jot<X> j) : this(+size > 0 ? new T[+size] : [], j) { }
 	/// <summary>array with an actual one and jot</summary>
 	public Buf(T[] s, Jot<X> j)
 	{
-		_ = s[On.X]; this.s = s; this.j = j;
+		_ = s[On.I]; this.s = s; this.j = j;
 		if (+j.size > s.Length) throw new ArgumentException("jot size");
 	}
 
@@ -335,12 +335,12 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 	internal Buf<X, T, On> _Less(int z)
 	{
 		if (z <= 0) return this;
-		X v = j.via + -z; if (+v < On.X) throw new ArithmeticException();
+		X v = j.via + -z; if (+v < On.I) throw new ArithmeticException();
 		j.via = v; if (+v < +j.on) j.on = v; return this;
 	}
 	internal Buf<X, T, On> _Clear()
 	{
-		Array.Clear(s); j = Jot<X>.Z + On.X.X<X>(); return this;
+		Array.Clear(s); j = On.J<X>(); return this;
 	}
 
 	public readonly IArr<X, T, On> CopyTo(Span<T> S)
@@ -352,9 +352,9 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 	}
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
 	public readonly Buf<X, T, On> Jot(Jot<X> j) =>
-		new(s, (j.any ? this.j : (On.X.X<X>(), this.j.via)).At(j - (j.on, j.on)));
+		new(s, (Jot<X>)(j.any ? this.j : (On.X<X>(), this.j.via)).At(j - j.on));
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
-	public readonly Buf<X, T, On> Jot(int on, X via) => Jot((on.X<X>(), via));
+	public readonly Buf<X, T, On> Jot(int on, X via) => Jot((X0.X<X>(on), via));
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
 
@@ -372,9 +372,6 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 
 public static partial class Extension
 {
-	/// <summary>cast int to typed int</summary>
-	public static X X<X>(this int x) where X : IAdditionOperators<X, int, X> => default(X) + x;
-
 	/// <summary>add a data after tail, resize the actual array if required; use 'ref this'</summary>
 	public static Arr<X, T, On> Ad<X, T, On>(ref this Arr<X, T, On> s, T d) // not 'Add' to deny [..data] to call each Add
 		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
@@ -464,7 +461,7 @@ public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T,
 	/// <summary>array with jot inside this array jot</summary>
 	public abstract L Jot(Jot<X> j);
 	/// <summary>array with jot inside this array jot</summary>
-	public L Jot(int on, X via) => Jot((on.X<X>(), via));
+	public L Jot(int on, X via) => Jot((X0.X<X>(on), via));
 	IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
 	IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
 }
@@ -506,15 +503,24 @@ public class List1<X, T> : List<X, T, X1, List1<X, T>>
 
 public interface Const
 {
-	static abstract int X { get; }
+	static abstract int I { get; }
+	static abstract X X<X>() where X : IAdditionOperators<X, int, X>;
+	static abstract Jot<X> J<X>() where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>;
 }
 public struct X0 : Const
 {
-	public static int X => 0;
+	public static int I => 0;
+	public static X X<X>() where X : IAdditionOperators<X, int, X> => default;
+	public static Jot<X> J<X>() where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+		=> default;
+	internal static X X<X>(int x) where X : IAdditionOperators<X, int, X> => default(X) + x;
 }
 public struct X1 : Const
 {
-	public static int X => 1;
+	public static int I => 1;
+	public static X X<X>() where X : IAdditionOperators<X, int, X> => default(X) + 1;
+	public static Jot<X> J<X>() where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+		=> Jot<X>.Z + X<X>();
 }
 
 public interface IEnum<out T> : IEnumerable<T> where T : allows ref struct

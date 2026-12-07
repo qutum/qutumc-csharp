@@ -59,8 +59,8 @@ public sealed partial class SynForm
 	public string err; // error info
 	public Arr<int, (Altx alt, Conx want), X1> recs = []; // { recovery alt index and want ... }
 
-	public static Formx Redu(Altx alt) => (Formx)(-1 - +alt);
-	public static Altx Redu(Formx form) => (Altx)(-1 - +form);
+	public static Formx Redu(Altx alt) => new(-1 - +alt);
+	public static Altx Redu(Formx form) => new(-1 - +form);
 }
 public partial struct OrdFormx<Ord> where Ord : struct, IBinaryInteger<Ord>
 {
@@ -85,7 +85,7 @@ internal class SynStack<L, T> : List1<Stax,
 	internal Func<Altx, Krecx> altRec;
 	Arr<Krecx, Arr<int, Stax, X0>, X1> recSs; // { each recovery key: { 0, recovery stack index... } }
 
-	public (SynForm form, X<L> loc, T what) Tail(Conx x) => Tail((Stax)(+x));
+	public (SynForm form, X<L> loc, T what) Tail(Conx x) => base.Tail(new(+x));
 
 	internal void Push(SynForm form, X<L> loc, T what)
 	{

@@ -70,7 +70,7 @@ public readonly struct Ser(Synt t, Synter s)
 			else
 				ds.tail.value = d;
 		AreEqual(s.dumper(ds), // TODO SerMaker dump lexis
-			s.dumper(t.j.on >= 0 ? s.ler.Lexs(t.j) : s.ler.errs.Jot(+~t.j.on, ~+t.j.via)));
+			s.dumper(t.j.on >= 0 ? s.ler.Lexs(t.j) : s.ler.errs.Jot(~+t.j.on, ~+t.j.via)));
 		return this;
 	}
 

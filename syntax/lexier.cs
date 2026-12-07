@@ -221,7 +221,7 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List<Lexix, Lexi<K>>>
 	// results keep available
 	public override void Dispose()
 	{
-		G.bufz = (Lexix)(dump ? 65536 : 8);
+		G.bufz = new(dump ? 65536 : 8);
 		G.blanks = blanks;
 		base.Dispose(); G.Dispose();
 	}
@@ -244,7 +244,7 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List<Lexix, Lexi<K>>>
 
 	public override bool Next()
 	{
-		if (loc.IncLess(+lexs.via)) return true;
+		if (loc.IncLess(lexs.via)) return true;
 		var via = lexs.via;
 	Next:
 		if (via < lexs.via || G.Get(ref gloc, out var ok) is var (k, j, v) && !ok)

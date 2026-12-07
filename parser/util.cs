@@ -16,19 +16,16 @@ namespace qutum.parser;
 
 public static partial class Extension
 {
-	/// <summary>cast int jot to typed jot</summary>
-	public static Jot<X<_>> X<_>(this Jot j) => ((X<_>)j.on, (X<_>)j.via);
-
 	public static X<_> Min<_>(this X<_> a, X<_> b) => a < b ? a : b;
 	public static X<_> Max<_>(this X<_> a, X<_> b) => a < b ? b : a;
 	/// <summary>if &lt; z then ++i, may == z</summary><returns>out i &lt; z</returns>
-	public static bool IncLess(this ref int i, int z) => i < z && ++i < z;
-	/// <summary>if &lt; z then ++i, may == z</summary><returns>out i &lt; z</returns>
-	public static bool IncLess<_>(this ref X<_> i, int z) => +i < z && +(++i) < z;
-	///// <summary>if &lt; z then i += 1, may == z</summary><returns>in i &lt; z</returns>
-	//public static bool LessInc(this ref int i, int z) => i < z && i < ++i;
-	///// <summary>if &lt; z then i += 1, may == z</summary><returns>in i &lt; z</returns>
-	//public static bool LessInc<_>(this ref X<_> i, int z) => +i < z && +i < +(++i);
+	public static bool IncLess<X>(this ref X i, X z)
+		where X : struct, IAdditionOperators<X, int, X>, IComparisonOperators<X, X, bool>
+		=> i < z && (i += 1) < z;
+	/// <summary>if &lt; max then ++i, may ==max</summary><returns>if i increased</returns>
+	public static bool LessInc<X>(this ref X i, X max)
+		where X : struct, IAdditionOperators<X, int, X>, IComparisonOperators<X, X, bool>
+		=> i < max && (i += 1, ok: true).ok;
 
 	public static bool Adds<T>(this ISet<T> s, IEnumerable<T> add)
 	{
@@ -315,11 +312,11 @@ public struct BitSet<_> : IEnum<X<_>>
 	public readonly bool Same(BitSet<_> s) => set.Same(s.set);
 	public static BitSet<_> One(X<_> max, X<_> x) => new BitSet<_>().Use(max).Or(x);
 
-	public readonly X<_> Min() => (X<_>)set.Min();
-	public readonly X<_> Max() => (X<_>)set.Max();
+	public readonly X<_> Min() => new(set.Min());
+	public readonly X<_> Max() => new(set.Max());
 	public readonly IEnumerator<X<_>> GetEnumerator()
 	{
-		foreach (int x in set) yield return (X<_>)x;
+		foreach (int x in set) yield return new(x);
 	}
 }
 
