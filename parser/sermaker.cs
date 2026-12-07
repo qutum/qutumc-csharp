@@ -24,7 +24,7 @@ public partial class SynGram<K, N>
 		public string label;
 		public bool labelYes;
 	}
-	public partial class Alt : List<Conx, Con>
+	public partial class Alt : List1<Conx, Con>
 	{
 		internal Altx index; // index from 1 in whole grammar
 		public N name;
@@ -61,8 +61,7 @@ public partial class SynGram<K, N>
 			p.Ad(a);
 			foreach (var c in cons)
 				if (c is Range)
-					a.lex = a.lex.yes ? throw new($"{p.name}.{p.size} lex {a.lex}")
-						: a.size - 1;
+					a.lex = a.lex.no ? a.to : throw new($"{p.name}.{p.size} lex {a.lex}");
 				else if (c is K k)
 					a.Ad(new(Kordx.l, k));
 				else if (c is N n)
@@ -108,7 +107,7 @@ public partial class SerMaker<K, N>
 	readonly Arr<Nordx, SynGram<K, N>.Prod, X1> prods;
 	readonly Arr<Altx, SynGram<K, N>.Alt, X1> alts;
 	readonly Arr<Nordx, (bool empty, KordXs first), X1> firsts;
-	readonly Arr<Altx, Arr<Conx, (bool empty, KordXs first), X0>, X1> firstAs; // at alt index and want
+	readonly Arr<Altx, Arr<Conx, (bool empty, KordXs first), X1>, X1> firstAs; // at alt index and want
 	readonly Arr<Krecx, Kord, X1> recKs; // { recovery key ordinal ... }
 	private Krecx KeyRec(K k) => recKs.BinFind(keyOrd(k));
 
@@ -136,12 +135,12 @@ public partial class SerMaker<K, N>
 			var a = alts[x];
 			var fs = firstAs[x] = new(a.size + 1);
 			fs.tail.empty = true;
-			for (var w = a.size - 1; w > 0; w--)
-				if (a[w].K)
-					fs[w] = (false, KordXs.One(keys.to, a[w].kx));
+			for (var want = a.to; want > 1; want--)
+				if (a[want].K)
+					fs[want] = (false, KordXs.One(keys.to, a[want].kx));
 				else {
-					var (e, f) = firsts[a[w].nx];
-					fs[w] = !e ? (e, f) : (fs[w + 1].empty, f.NewOr(fs[w + 1].first, true));
+					var (e, f) = firsts[a[want].nx];
+					fs[want] = !e ? (e, f) : (fs[want + 1].empty, f.NewOr(fs[want + 1].first, true));
 				}
 		}
 	}
@@ -152,7 +151,7 @@ public partial class SerMaker<K, N>
 	}
 	public IEnumerable<K> KeySet(KordXs s) => s.Select(kx => keys[kx]);
 
-	class Items : List<Itemx, (
+	class Items : List1<Itemx, (
 		SynGram<K, N>.Alt alt,
 		Conx want,
 		KordXs heads, // lookaheads including eor
@@ -184,7 +183,7 @@ public partial class SerMaker<K, N>
 
 	readonly List1<Formx, Form> forms = []; // may add inside foreach
 	readonly Dictionary<(SynGram<K, N>.Alt a, Conx want), Itemx> addItems = [];
-	readonly List<Itemx> addHeads = [];
+	Arr<int, Itemx, X1> addHeads = [];
 	readonly Dictionary<SynGram<K, N>.Con, Formx> addGos = [];
 
 	/// <returns>to add head</returns>
@@ -194,14 +193,14 @@ public partial class SerMaker<K, N>
 			var head = Is[x].heads.Or(heads1) | Is[x].heads.Or(heads2);
 			return head && firstAs[alt.index][want + 1].empty ? x : Itemx.No;
 		}
-		addItems[(alt, want)] = Is.size;
 		Is.Ad((alt, want, heads1.NewOr(heads2), clo));
+		addItems[(alt, want)] = Is.to;
 		return Itemx.No;
 	}
 	Formx AddForm(Items Is)
 	{
 		foreach (var f in forms)
-			if (f.Is.size == Is.size) {
+			if (f.Is.via == Is.via) {
 				foreach (var (fi, i) in f.Is.Zip(Is))
 					if (fi.alt != i.alt || fi.want != i.want || !fi.heads.Same(i.heads))
 						goto Diff;
@@ -223,15 +222,15 @@ public partial class SerMaker<K, N>
 		void Item(Itemx x)
 		{
 			var (a, want, heads, clo) = Is[x];
-			if (want >= a.size || a[want].K)
+			if (want > a.to || a[want].K)
 				return;
 			var (e, f) = firstAs[a.index][want + 1];
 			foreach (var A in prods[a[want].nx])
-				if (AddItem(Is, A, Conx.Z, f, e ? heads : default, clo + 1) is var y && y.yes)
-					addHeads.Add(y);
+				if (AddItem(Is, A, Conx.l, f, e ? heads : default, clo + 1) is var y && y.yes)
+					addHeads.Ad(y);
 		}
-		for (var x = Itemx.Z; x < Is.size + addHeads.Count; x++)
-			Item(x < Is.size ? x : addHeads[+x - +Is.size]);
+		for (var x = Itemx.l; x <= Is.to + addHeads.to; x++)
+			Item(x <= Is.to ? x : addHeads[+x - +Is.to]); // both grow
 		addItems.Clear(); addHeads.Clear();
 		return Is;
 	}
@@ -240,12 +239,12 @@ public partial class SerMaker<K, N>
 	void ShiftPush(Form f)
 	{
 		foreach (var (a, want, _, _) in f.Is) {
-			if (want >= a.size)
+			if (want > a.to)
 				continue;
 			if (!addGos.TryGetValue(a[want], out var go)) {
 				Items js = [];
 				foreach (var (A, W, heads, _) in f.Is) {
-					if (W < A.size && A[W].Equals(a[want]))
+					if (W < A.via && A[W].Equals(a[want]))
 						AddItem(js, A, W + 1, heads, default, 1);
 				}
 				addGos.Add(a[want], go = AddForm(Closure(js)));
@@ -266,7 +265,7 @@ public partial class SerMaker<K, N>
 		if (forms.any)
 			return;
 		Items init = [];
-		AddItem(init, alts.head, Conx.Z, KordXs.One(keys.to, Kordx.l), default, 1);
+		AddItem(init, alts.head, Conx.l, KordXs.One(keys.to, Kordx.l), default, 1);
 		AddForm(Closure(init));
 		foreach (var (f, x) in forms.Each()) {
 			if (x >= 32767) throw new("too many forms");
@@ -274,7 +273,7 @@ public partial class SerMaker<K, N>
 		}
 		foreach (var f in forms)
 			foreach (var (a, want, heads, _) in f.Is)
-				if (want >= a.size) // alt could be reduced
+				if (want > a.to) // alt could be reduced
 					foreach (var head in heads)
 						f.clashs[head].redus.Use(alts.to).Or(a.index);
 		if (dump)
@@ -295,7 +294,7 @@ public partial class SerMaker<K, N>
 					f.goKs[kx] = c.shifts.Empty ? Formx.No : c.shift;
 				// reduce without clash
 				else if (c.shifts.Empty && c.redus.Max() is Altx r && r == c.redus.Min()) // one redu
-					f.goKs[kx] = SynForm.Redu(r);
+					f.goKs[kx] = SerForm.Redu(r);
 				// already solved
 				else if (clashs.TryGetValue(c, out var ok)) {
 					f.goKs[kx] = ok.go;
@@ -308,14 +307,14 @@ public partial class SerMaker<K, N>
 						Altx A(Altx a) => alts[a].clash >= 0 ? alts[a].clash : a;
 						r = c.redus.Max(); var ra = A(r);
 						if (c.shifts.Empty)
-							go = SynForm.Redu(r); // reduce
+							go = SerForm.Redu(r); // reduce
 						else {
 							Altx ia = A(c.shifts.Max()), ic = alts[ia].clash;
 							if (ic.yes)
 								if (ia > ra || ia == ra && ic <= -3)
 									go = c.shift; // shift
 								else
-									go = SynForm.Redu(r); // reduce
+									go = SerForm.Redu(r); // reduce
 						}
 					}
 					f.goKs[kx] = go;
@@ -341,7 +340,7 @@ public partial class SerMaker<K, N>
 		if (clashs != null)
 			throw new("can not make synter due to clashes");
 		// synter alts
-		Arr<Altx, SynAlt<N>, X1> As = new(alts.size);
+		Arr<Altx, SerAlt<N>, X1> As = new(alts.size);
 		foreach (var (a, ax) in alts.Each())
 			As[ax] = new() {
 				name = a.name, size = a.size, lex = a.lex,
@@ -352,7 +351,7 @@ public partial class SerMaker<K, N>
 				rec = a.rec ? KeyRec(a.tail.k) : Krecx.No,
 			};
 		// synter forms
-		Arr<Formx, SynForm, X1> Fs = new(forms.size);
+		Arr<Formx, SerForm, X1> Fs = new(forms.size);
 		foreach (var f in forms) {
 			var F = Fs[f.index] = new();
 			F.goKs = OrdFormx<Kord>.Compact(f.goKs, keyOs);
@@ -367,45 +366,48 @@ public partial class SerMaker<K, N>
 	public static string ErrEor = "want end of read";
 
 	// make error info and recovery
-	void Error(Form f, SynForm F)
+	void Error(Form f, SerForm F)
 	{
 		bool accept = false;
 		if (F.goKs.Full().Select(go => go.fx).Where(x => x < Formx.No).May().Max() is Formx other)
-			if (other == SynForm.Redu(Altx.l))
+			if (other == SerForm.Redu(Altx.l))
 				accept = true;
 			else // for error and recovery, form with any reduce will always reduce on error keys
 				F.other = other;
 
 		// recover alts
 		foreach (var (a, want, _, _) in f.Is)
-			if (a.rec && want > a.lex && want < a.size) // usually useless before main lex
+			if (a.rec && want > a.lex && want <= a.to) // usually useless before main lex
 				F.recs.Ad((a.index, want));
 		F.recs.Span.Sort(); F.recs.Span.Reverse(); // reduce the latest alt of same recovery key
 
 		// error infos
-		List<(bool label, int clo, Conx half, Altx ax, SynGram<K, N>.Con)> ws = [];
+		Arr<int, (bool label, int clo, Conx bias, Altx ax, SynGram<K, N>.Con), X1> ws = [];
 		foreach (var (a, want, _, c) in f.Is)
-			if (want < a.size && want != a.lex) // main lex is usually for distinct alts of same name
-				ws.Add((a.label != null, -c, want + want - a.size, a.index, a[want]));
-		ws.Sort();
+			if (want <= a.to && want != a.lex) // main lex is usually for distinct alts of same name
+				ws.Ad((a.label != null, -c,
+					want + want - 1 - a.via, // (want-0.5 - a.via/2) * 2
+					a.index, a[want]));
+		ws.Span.Sort();
 		// only few infos, reverse
-		List<(string a, string b, (string pre, int clo, Conx half, Altx ax) c)> es = [];
+		Arr<int, (string a, string b, (string pre, int clo, Conx bias, Altx ax) c), X1> es = [];
 		bool label = false, debug = Err.Contains("{2}");
 		int cloMax = int.MinValue;
-		for (int x = 1; x <= ws.Count && es.Count <= ErrZ; x++) {
-			var (lab, clo, half, ax, con) = ws[^x];
+		foreach (var (_, x) in ws.Each()) {
+			var (lab, clo, bias, ax, con) = ws.Tail(x);
 			if (lab != (label |= lab)) continue;
 			if (clo < (cloMax = int.Max(cloMax, clo))) continue;
 			// label or name wants name or key, no duplicate
 			var e = (alts[ax].label ?? prods[Name(alts[ax].name)].label ?? alts[ax].name.ToString(),
 				con.K ? Dumper(con) : prods[con.nx].label ?? con.n.ToString(),
-				debug ? (lab ? "l" : "", clo, half, ax) : default);
-			if (es.IndexOf(e) < 0)
-				es.Add(e);
+				debug ? (lab ? "l" : "", clo, bias, ax) : default);
+			if (es.Span.IndexOf(e) < 0)
+				es.Ad(e);
+			if (es.size > ErrZ) break;
 		}
 		StrMake err = new();
-		for (int x = 0; x < es.Count; x++)
-			err += x == ErrZ ? ErrEtc : err - ErrMore + err.F(Err, es[x].a, es[x].b, es[x].c);
+		foreach (var (e, x) in es.Each())
+			err += x > ErrZ ? ErrEtc : err - ErrMore + err.F(Err, e.a, e.b, e.c);
 		if (err.Size > 0)
 			F.err = err;
 		else if (accept)

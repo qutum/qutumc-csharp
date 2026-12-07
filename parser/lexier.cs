@@ -50,7 +50,7 @@ public partial class LexGram<K> where K : struct
 		// skip mismatched read then redo this wad
 		public bool redo;
 	}
-	public class Alt : List<Conx, Con>
+	public class Alt : List1<Conx, Con>
 	{
 		// match then loop wad
 		public bool loop;
@@ -253,12 +253,12 @@ public partial class Lexier<K, Ls>
 			foreach (var prod in grammar.prods) {
 				var k = prod.key;
 				if (prod.nil) throw new($"No wad in {k}");
-				// alts last units having next, of each wad
+				// { null, each wad: { alts last units having next }, ... }
 				var lasts = new List<Unit>[prod.size + 1];
-				// first unit of each wad
-				Unit[] firsts = [null, begin, // for lexi begin
+				// { null, begin unit of wad 1, first unit of next wad, ..., begin unit for lexi end }
+				Unit[] firsts = [null, begin,
 					..prod.Each().Skip(1).Select(w => new Unit(ler) { key = k, wad = w.x }),
-					begin]; // for lexi end
+					begin];
 				foreach (var (wad, wx) in prod.Each()) {
 					var first = firsts[wx];
 					if (wad.nil)

@@ -7,7 +7,7 @@
 // alt indices
 global using AltXs = qutum.parser.BitSet<qutum.parser.XAlt>;
 // SynForm index
-global using Formx = qutum.parser.X<qutum.parser.SynForm>;
+global using Formx = qutum.parser.X<qutum.parser.SerForm>;
 // key ordinal indices
 global using KordXs = qutum.parser.BitSet<char>;
 // recovery key ordinal index
@@ -25,7 +25,7 @@ using Kord = char;
 // name ordinal type
 using Nord = ushort;
 // stack index
-using Stax = X<SynStack<char, SyntStr>>;
+using Stax = X<Stack<char, SyntStr>>;
 
 // syntax tree
 public partial class Synt<N, T, L> : Tree<T> where T : Synt<N, T, L>
@@ -40,17 +40,17 @@ public class SyntStr : Synt<string, SyntStr, char>
 {
 }
 
-public sealed partial class SynAlt<N>
+public sealed partial class SerAlt<N>
 {
 	public N name;
-	public Conx size;
+	public Conx size; // 1 based
 	public Conx lex; // save main lex at this index to synt.info, no save: <0
 	public Krecx rec; // recovery key ordinal index, no: <0
 	public sbyte synt; // make synt: as synter: 0, omit: -1, make: 1, lift left: 2, lift right: 3
 	public N syntName;
 	public string label;
 }
-public sealed partial class SynForm
+public sealed partial class SerForm
 {
 	public Formx index;
 	public OrdFormx<Kord> goKs; // for each key: shift to: form index, reduce: -1-alt index, error: -1
@@ -78,22 +78,24 @@ public partial struct OrdFormx<Ord> where Ord : struct, IBinaryInteger<Ord>
 			};
 	}
 }
-internal class SynStack<L, T> : List1<Stax,
+internal class Stack<L, T> : List1<Stax,
 	// (form, lex loc i.e synt start, synt or null for lex)
-	(SynForm form, X<L> loc, T what)>
+	(SerForm form, X<L> loc, T what)>
 {
 	internal Func<Altx, Krecx> altRec;
 	Arr<Krecx, Arr<int, Stax, X0>, X1> recSs; // { each recovery key: { 0, recovery stack index... } }
 
-	public (SynForm form, X<L> loc, T what) Tail(Conx x) => base.Tail(new(+x));
+	/// <summary>1 based tail</summary>
+	public (SerForm form, X<L> loc, T what) Tail(Conx x) => base.Tail(new(+x));
 
-	internal void Push(SynForm form, X<L> loc, T what)
+	internal void Push(SerForm form, X<L> loc, T what)
 	{
 		Ad((form, loc, what));
 		if (recSs.any)
 			foreach (var a in form.recs)
 				recSs[altRec(a.alt)].Ad(to);
 	}
+	/// <summary>1 based tail</summary>
 	internal void Pops(Stax? on = null, Conx? tail = null)
 	{
 		var o = on ?? (via - (Stax)(+tail ?? 1));
@@ -114,7 +116,7 @@ internal class SynStack<L, T> : List1<Stax,
 				recSs[altRec(a.alt)].Ad(x);
 		return recSs;
 	}
-	public override SynStack<L, T> Clear() { base.Clear(); recSs = default; return this; }
+	public override Stack<L, T> Clear() { base.Clear(); recSs = default; return this; }
 }
 
 // syntax parser
@@ -132,7 +134,7 @@ public class SynterStr : Synter<char, char, string, SyntStr, LerStr>
 }
 
 public record struct SynterNew<N>
-	(Arr<Altx, SynAlt<N>, X1> alts, Arr<Formx, SynForm, X1> forms, Arr<Krecx, Kord, X1> recKs);
+	(Arr<Altx, SerAlt<N>, X1> alts, Arr<Formx, SerForm, X1> forms, Arr<Krecx, Kord, X1> recKs);
 
 // syntax parser using LR algorithm
 // K for lexical key i.e lexeme, L for lexical token
@@ -140,9 +142,9 @@ public record struct SynterNew<N>
 public partial class Synter<K, L, N, T, Ler>
 	where K : struct where T : Synt<N, T, L>, new() where Ler : class, Lexer<L>
 {
-	readonly Arr<Altx, SynAlt<N>, X1> alts; // reduce [1] by eor: accept
-	readonly Arr<Formx, SynForm, X1> forms;
-	readonly SynForm init;
+	readonly Arr<Altx, SerAlt<N>, X1> alts; // reduce [1] by eor: accept
+	readonly Arr<Formx, SerForm, X1> forms;
+	readonly SerForm init;
 	readonly Arr<Krecx, Kord, X1> recKs; // { recovery key ordinal ... }
 
 	protected Func<Ler, Kord> keyOrd; // ordinal from 1, default for eor: 0
@@ -169,7 +171,7 @@ public partial class Synter<K, L, N, T, Ler>
 
 	public virtual Synter<K, L, N, T, Ler> Begin(Ler ler) { this.ler = ler; return this; }
 
-	SynStack<L, T> stack;
+	Stack<L, T> stack;
 
 	// accept or reject, no synt no error info no recovery
 	public virtual bool Check()
@@ -187,7 +189,7 @@ public partial class Synter<K, L, N, T, Ler>
 			goto Read;
 		}
 		else if (go < Formx.No) { // reduce
-			var alt = alts[SynForm.Redu(go)];
+			var alt = alts[SerForm.Redu(go)];
 			stack.Pops(tail: alt.size);
 			form = stack.tail.form;
 			go = form.goNs[nameOrd(alt.name)];
@@ -223,7 +225,7 @@ public partial class Synter<K, L, N, T, Ler>
 			stack.Push(forms[go], ler.Loc(), null);
 			goto Read;
 		}
-		(sbyte err, Conx size, T info) redu = default;
+		(sbyte err, Conx conz, T info) redu = default;
 	Reduce:
 		T synt;
 		if (go < Formx.No) { // reduce
@@ -254,12 +256,12 @@ public partial class Synter<K, L, N, T, Ler>
 		return errs.Add(synt);
 	}
 
-	(Nord name, X<L> loc, T synt) Reduce(Formx go, ref (sbyte err, Conx size, T info) redu)
+	(Nord name, X<L> loc, T synt) Reduce(Formx go, ref (sbyte err, Conx conz, T info) redu)
 	{
-		var alt = alts[SynForm.Redu(go)];
+		var alt = alts[SerForm.Redu(go)];
 		if (redu.err == 0)
-			redu.size = alt.size;
-		var loc = redu.size > 0 ? stack.Tail(redu.size).loc : stack.tail.loc + 1;
+			redu.conz = alt.size;
+		var loc = redu.conz > 0 ? stack.Tail(redu.conz).loc : stack.tail.loc + 1;
 		if (redu.err > 0 && redu.info is T e && loc > e.j.on)
 			loc = e.j.on; // recovery synt start
 		bool make = alt.synt > 0 || alt.synt == 0 && this.synt;
@@ -267,24 +269,24 @@ public partial class Synter<K, L, N, T, Ler>
 			name = alt.syntName, j = (loc, ler.Loc()), dump = dump >= 3 ? alt : alt.label,
 			err = redu.err, info = redu.info,
 		} : null;
-		for (var x = redu.size - 1; x >= 0; x--) { // backward
-			var (_, l, what) = stack.Tail(redu.size - x);
+		for (var x = redu.conz; x >= 1; x--) { // backward
+			var (_, l, what) = stack.Tail(redu.conz - x + 1);
 			if (what is T t)
 				if (!make // flatten synts
-					|| alt.synt == 2 && x == 0) // lift first synt as prev
+					|| alt.synt == 2 && x == 1) // lift first synt as prev
 					synt = t.Append(synt); // maybe slow if deep left recursive
-				else if (alt.synt == 3 && x == redu.size - 1) // lift last synt as next
+				else if (alt.synt == 3 && x == redu.conz) // lift last synt as next
 					synt.Append(t);
 				else
 					synt.HeadAdd(t);
 			else if (make && x == alt.lex)
 				synt.info ??= ler.Lex(l);
 		}
-		stack.Pops(tail: redu.size);
+		stack.Pops(tail: redu.conz);
 		return (nameOrd(alt.name), loc, synt);
 	}
 
-	(sbyte err, Conx size, T info) Error(SynForm form, ref Kord key, ref Formx go, T errs)
+	(sbyte err, Conx conz, T info) Error(SerForm form, ref Kord key, ref Formx go, T errs)
 	{
 		(Stax sx, Altx a, Conx want) rec = (Stax.Z, Altx.Z, Conx.No);
 		if (go.no && form.other.yes) // reduce by other key ordinals
@@ -306,9 +308,9 @@ public partial class Synter<K, L, N, T, Ler>
 		if (key != default) {
 			rec = Fake(key, Krecx.No, stack.to);
 			if (rec.sx > 0) {
-				go = SynForm.Redu(rec.a);
+				go = SerForm.Redu(rec.a);
 				e.j.via = e.j.on;
-				return (1, rec.want, e); // recover
+				return (1, rec.want - 1, e); // recover
 			}
 		}
 		// recovery stack
@@ -331,20 +333,20 @@ public partial class Synter<K, L, N, T, Ler>
 						break;
 		// recover
 		stack.Pops(rec.sx + 1);
-		go = SynForm.Redu(rec.a);
+		go = SerForm.Redu(rec.a);
 		e.name = alts[rec.a].name;
-		return (1, rec.want, e);
+		return (1, rec.want - 1, e);
 	}
 
 	(Stax sx, Altx a, Conx want) Fake(Kord key, Krecx kx, Stax sx)
 	{
 		if (key != default)
 			foreach (var (a, want) in stack[sx].form.recs)
-				if (alts[a].lex.yes && want > 0 && want == alts[a].size - 1) // final key
+				if (alts[a].lex.yes && want > 1 && want == alts[a].size) // final key
 					return (sx, a, want);
 		if (key == default)
 			foreach (var (a, want) in stack[sx].form.recs)
-				if ((kx.no || alts[a].rec == kx) && (want > 0 || sx < stack.to))
+				if ((kx.no || alts[a].rec == kx) && (want > 1 || sx < stack.to))
 					return (sx, a, want);
 		return (Stax.Z, Altx.Z, Conx.No);
 	}

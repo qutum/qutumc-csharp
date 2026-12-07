@@ -11,7 +11,7 @@ using System.Diagnostics;
 using System.Linq;
 
 // synter.stack
-[assembly: DebuggerTypeProxy(typeof(Dumps.Stack), Target = typeof((SynForm, int, object)))]
+[assembly: DebuggerTypeProxy(typeof(Dumps.Stack), Target = typeof((SerForm, int, object)))]
 
 namespace qutum.parser;
 
@@ -60,7 +60,7 @@ public partial class LexGram<K>
 						if (c.one.size > 0) env.Write($"(One)\"{c.one}\"");
 						else env.Write($"\"{c.str}\"");
 						if (c.dup) env.Write(",..");
-						if (cx < alt.size - 1) env.Write(",");
+						if (cx < alt.to) env.Write(",");
 					}
 					env.Write(alt.loop ? "].loop" : "]");
 				}
@@ -150,7 +150,7 @@ public partial class Synt<N, T, L>
 	public override string ToString() => Dumper(default);
 }
 
-public partial class SynAlt<N>
+public partial class SerAlt<N>
 {
 	public object dump;
 
@@ -160,7 +160,7 @@ public partial class SynAlt<N>
 }
 
 [DebuggerTypeProxy(typeof(Dumps.Form))]
-public partial class SynForm
+public partial class SerForm
 {
 	public object dump;
 
@@ -179,7 +179,7 @@ public static partial class Dumps
 		public Str[] s;
 		public Str err;
 
-		public Form(SynForm f)
+		public Form(SerForm f)
 		{
 			if (f.dump is Form d)
 				(dump, s) = (d.dump, d.s);
@@ -193,10 +193,10 @@ public static partial class Dumps
 	}
 
 	[DebuggerDisplay("title")] // DebuggerDisplay stupidly ignored for DebuggerTypeProxy
-	public struct Stack((SynForm form, int loc, object synt) d)
+	public struct Stack((SerForm form, int loc, object synt) d)
 	{
 		[DebuggerBrowsable(DebuggerBrowsableState.RootHidden)]
-		public SynForm form = d.form;
+		public SerForm form = d.form;
 		public object synt = d.synt;
 
 		public override readonly string ToString() => $"@{d.loc} {form}"; // still ignored
@@ -219,15 +219,15 @@ public partial class Synter<K, L, N, T, Ler>
 	{
 		if (d is Kord key) return key == default ? "eor" : ByteSet.Esc(key);
 		if (d is Nord name) return ByteSet.Esc((char)name);
-		if (d is SynForm f) {
+		if (d is SerForm f) {
 			StrMake s = new(); Altx r;
 			if (dumper != Dumper)
 				s += dumper(d);
 			if (f.other.yes)
-				_ = s - '\n' + "  redu " + (r = SynForm.Redu(f.other)) + " " + alts[r];
+				_ = s - '\n' + "  redu " + (r = SerForm.Redu(f.other)) + " " + alts[r];
 			foreach (var (g, k) in f.goKs.Yes())
 				_ = s - '\n' + Dumper(k) + (g > Formx.No ? s + " shift " + g
-						: s + " redu " + (r = SynForm.Redu(g)) + " " + alts[r]);
+						: s + " redu " + (r = SerForm.Redu(g)) + " " + alts[r]);
 			foreach (var (g, n) in f.goNs.Yes())
 				_ = s - '\n' + Dumper(n) + " go " + g;
 			foreach (var (a, want) in f.recs)
@@ -292,7 +292,7 @@ public partial class SerMaker<K, N>
 
 	public string Dumper(object d)
 	{
-		if (d is SynForm f) {
+		if (d is SerForm f) {
 			StrMake s = new();
 			foreach (var (a, want, heads, clo) in forms[f.index].Is)
 				_ = s - '\n' + want + "_ " + a + "  " + Dumper_((KeySet(heads), s)) + "  :" + clo;
@@ -317,7 +317,7 @@ public partial class SerMaker<K, N>
 				env.WriteLine(Dumper_(KeySet(keys)));
 				using var _ = EnvWriter.Indent("\t\t");
 				foreach (var a in c.redus)
-					env.WriteLine($"{(a == SynForm.Redu(go) ? "REDU" : "redu")} {a}  {alts[a]}");
+					env.WriteLine($"{(a == SerForm.Redu(go) ? "REDU" : "redu")} {a}  {alts[a]}");
 				foreach (var a in c.shifts)
 					env.WriteLine($"{(go > Formx.No ? "SHIFT" : "shift")} {a}  {alts[a]}");
 			}

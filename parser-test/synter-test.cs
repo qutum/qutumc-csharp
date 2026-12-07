@@ -7,7 +7,7 @@
 global using Altx = qutum.parser.X<qutum.parser.XAlt>;
 global using AltXs = qutum.parser.BitSet<qutum.parser.XAlt>;
 global using Conx = qutum.parser.X<qutum.parser.XAltCon>;
-global using Formx = qutum.parser.X<qutum.parser.SynForm>;
+global using Formx = qutum.parser.X<qutum.parser.SerForm>;
 global using Jot = qutum.parser.Jot<int>;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using qutum.parser;
@@ -77,16 +77,16 @@ public class TestSynter : IDisposable
 
 	void NewSer(string alts, Kord[] keys, Nord[] names, Arr<Formx, (int[] goKs, int[] goNs), X1> forms)
 	{
-		Arr<Altx, SynAlt<string>, X1> As = [];
+		Arr<Altx, SerAlt<string>, X1> As = [];
 		foreach (var a in alts.Split('\n', ' '))
 			As.Ad(new() {
 				name = a[0..1],
 				size = (Conx)a.Length - 2,
-				lex = (Conx)a.IndexOfAny(keys, 2) - 2,
+				lex = (Conx)a.IndexOfAny(keys, 2) - 2 + 1,
 				synt = a[1] switch { '+' => 1, '-' => -1, _ => 0 },
 				syntName = a[0..1],
 			});
-		Arr<Formx, SynForm, X1> Fs = new(forms.size);
+		Arr<Formx, SerForm, X1> Fs = new(forms.size);
 		foreach (var (f, fx) in forms.Each()) {
 			var F = Fs[fx] = new();
 			(F.goKs.O = keys[..]).Sort(F.goKs.F = [.. f.goKs.Select(x => (Formx)x)]);
@@ -98,7 +98,7 @@ public class TestSynter : IDisposable
 	}
 	const int _ = -1;
 	static readonly int r1 = R(1), r2 = R(2), r3 = R(3), r4 = R(4), r5 = R(5), r6 = R(6);
-	static int R(int alt) => +SynForm.Redu((Altx)alt);
+	static int R(int alt) => +SerForm.Redu((Altx)alt);
 
 	public void True(string read) => IsTrue(Begin(read).Check());
 	public void False(string read) => IsFalse(Begin(read).Check());
