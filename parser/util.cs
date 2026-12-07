@@ -369,7 +369,7 @@ public class EnvWriter : IndWriter, IDisposable
 
 	protected override void Dispose(bool _)
 	{
-		if (output != null && indents.Count == 0) {
+		if (output != null && indents.nil) {
 			Console.SetOut(output);
 			output = null;
 			try {
@@ -404,20 +404,20 @@ public class EnvWriter : IndWriter, IDisposable
 public class IndWriter(TextWriter output) : StringWriter, IDisposable
 {
 	protected TextWriter output = output;
-	protected readonly List<(string ind, string ind2)> indents = [];
+	protected Arr<int, (string ind, string ind2), X1> indents = [];
 	protected bool lineStart = true;
 
 	public IndWriter Use() => Indent("");
 	public IndWriter Indent(string ind = "\t", string ind2 = null)
 	{
-		indents.Add((ind ?? throw new ArgumentNullException(nameof(ind)), ind2));
+		indents.Ad((ind ?? throw new ArgumentNullException(nameof(ind)), ind2));
 		return this;
 	}
 
 	protected override void Dispose(bool _)
 	{
-		if (indents.Count > 0)
-			indents.RemoveAt(indents.Count - 1);
+		if (indents.any)
+			indents.Less(1);
 	}
 
 	public override void Flush()
@@ -429,12 +429,12 @@ public class IndWriter(TextWriter output) : StringWriter, IDisposable
 				z = cs.Span[x..].IndexOfAny('\n', '\r');
 				if (z != 0) {
 					if (lineStart) {
-						for (var y = 0; y < indents.Count; y++)
-							if (indents[y].ind?.Length > 0)
-								Print(indents[y].ind.AsMemory());
-						for (var y = 0; y < indents.Count; y++)
-							if (indents[y].ind2 != null)
-								indents[y] = (indents[y].ind2, null);
+						foreach (var i in indents)
+							if (i.ind?.Length > 0)
+								Print(i.ind.AsMemory());
+						foreach (var (i, y) in indents.Each())
+							if (i.ind2 != null)
+								indents[y] = (i.ind2, null);
 					}
 					lineStart = false;
 					Print(z < 0 ? cs[x..] : cs.Slice(x, z));

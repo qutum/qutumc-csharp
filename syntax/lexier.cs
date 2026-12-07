@@ -212,8 +212,8 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List<Lexix, Lexi<K>>>
 	;
 
 	public const int IndMin = 2, IndrMin = 6;
-	public List<Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
-	public readonly List<int, Lexi<K>> errs; // { error lexi }: not null, error in lexs: null
+	public List1<int, Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
+	public readonly List1<int, Lexi<K>> errs; // { error lexi }: not null, error in lexs: null
 	public bool dump = false;
 
 	public Lexier() { G = new(Grammar); errs = G.errs; }
@@ -351,7 +351,7 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List<Lexix, Lexi<K>>>
 internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 {
 	internal Lexix bufz;
-	internal List<Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
+	internal List1<int, Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
 
 	public LexierGet(LexGram<K> gram) : base(gram) { }
 
@@ -374,7 +374,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	}
 
 	public new void Error(K k, JotBx j, object value) => base.Error(k, j, value);
-	public void Blank(K k, JotBx j, object value) => blanks?.Add(
+	public void Blank(K k, JotBx j, object value) => blanks?.Ad(
 		new() { key = k, j = j, value = value, err = 1 });
 
 	protected override void WadErr(K k, int wad, bool end, int Byte, JotBx j)

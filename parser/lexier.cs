@@ -122,7 +122,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	Buf<Bytex, byte, X0> bs = new(AltBytez); // { latest bytes }
 	JotBx wj; // jot of read for current wad
 	protected JotBx lj; // jot of read for current lexi
-	public List<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
+	public List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
 	public static readonly Bytex AltBytez = new(16);
 
