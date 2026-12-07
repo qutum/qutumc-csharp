@@ -44,8 +44,8 @@ public sealed partial class SerAlt<N>
 {
 	public N name;
 	public Conx size; // 1 based
-	public Conx lex; // save main lex at this index to synt.info, no save: <0
-	public Krecx rec; // recovery key ordinal index, no: <0
+	public Conx lex; // save main lex at this index to synt.info, no save: 0
+	public Krecx rec; // recovery key ordinal index, no: 0
 	public sbyte synt; // make synt: as synter: 0, omit: -1, make: 1, lift left: 2, lift right: 3
 	public N syntName;
 	public string label;
@@ -288,11 +288,11 @@ public partial class Synter<K, L, N, T, Ler>
 
 	(sbyte err, Conx conz, T info) Error(SerForm form, ref Kord key, ref Formx go, T errs)
 	{
-		(Stax sx, Altx a, Conx want) rec = (Stax.Z, Altx.Z, Conx.No);
+		(Stax sx, Altx a, Conx want) rec = (Stax.Z, Altx.Z, Conx.Z);
 		if (go.no && form.other.yes) // reduce by other key ordinals
 			if (!recover || stack.tail.form.recs.nil) {
 				go = form.other;
-				return (0, Conx.No, null);
+				return (0, Conx.Z, null);
 			}
 		T e = new() {
 			j = (ler.Loc(), ler.Loc() + (key != default ? 1 : 0)), err = -1,
@@ -303,10 +303,10 @@ public partial class Synter<K, L, N, T, Ler>
 			errs.Add(e).info = (int)errs.info + 1;
 		// recovery disabled
 		if (!recover)
-			return (-1, Conx.No, null);
+			return (-1, Conx.Z, null);
 		// want a recovery key right now, fake it
 		if (key != default) {
-			rec = Fake(key, Krecx.No, stack.to);
+			rec = Fake(key, Krecx.Z, stack.to);
 			if (rec.sx > 0) {
 				go = SerForm.Redu(rec.a);
 				e.j.via = e.j.on;
@@ -316,18 +316,18 @@ public partial class Synter<K, L, N, T, Ler>
 		// recovery stack
 		var recSs = stack.RecStax(recKs.size);
 		// read until one recovery key and shift it
-		for (; rec.sx == 0; key = ler.Next() ? keyOrd(ler) : default)
+		for (; rec.sx == Stax.Z; key = ler.Next() ? keyOrd(ler) : default)
 			// not found, fake it
 			if (key == default) {
 				var sx = Stax.l;
-				foreach (var (ss, x) in recSs.Each())
-					if (ss.tail >= sx && Fake(key, x, ss.tail) is var r && r.sx > 0)
+				foreach (var (ss, kx) in recSs.Each())
+					if (ss.tail >= sx && Fake(key, kx, ss.tail) is var r && r.sx > 0)
 						if (r.sx > sx || r.want > rec.want)
 							sx = (rec = r).sx; // latest recovery stack and most want
-				if (rec.sx == 0)
-					return (-1, Conx.No, null); // can not recover, reject
+				if (rec.sx == Stax.Z)
+					return (-1, Conx.Z, null); // can not recover, reject
 			}
-			else if (recKs.BinFind(key) is Krecx kx && kx.yes && recSs[kx].tail is var sx && sx > 0)
+			else if (recKs.BinFind(key, out Krecx kx) && recSs[kx].tail is var sx && sx > 0)
 				foreach (var (a, want) in stack[sx].form.recs)
 					if (alts[(rec = (sx, a, want)).a].rec == kx) // latest alt due to reversed index
 						break;
@@ -342,13 +342,13 @@ public partial class Synter<K, L, N, T, Ler>
 	{
 		if (key != default)
 			foreach (var (a, want) in stack[sx].form.recs)
-				if (alts[a].lex.yes && want > 1 && want == alts[a].size) // final key
+				if (alts[a].lex != Conx.Z && want > 1 && want == alts[a].size) // final key
 					return (sx, a, want);
 		if (key == default)
 			foreach (var (a, want) in stack[sx].form.recs)
-				if ((kx.no || alts[a].rec == kx) && (want > 1 || sx < stack.to))
+				if ((kx == Krecx.Z || alts[a].rec == kx) && (want > 1 || sx < stack.to))
 					return (sx, a, want);
-		return (Stax.Z, Altx.Z, Conx.No);
+		return (Stax.Z, Altx.Z, Conx.Z);
 	}
 }
 

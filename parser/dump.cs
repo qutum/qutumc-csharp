@@ -263,7 +263,7 @@ public partial class SynGram<K, N>
 				s = s + ' ' + SerMaker<K, N>.Dumper_(c);
 			return s + "  " + +clash switch { -1 => "", -2 => "<", <= -3 => ">", _ => "^" }
 				+ (rec ? "!!" : "") + synt switch { 0 => "", < 0 => "-", 2 => "(", 3 => ")", _ => "+" }
-				+ (lex.yes ? s + '.' + lex : s) + ' ' + label;
+				+ (lex != Conx.Z ? s + '.' + lex : s) + ' ' + label;
 		}
 	}
 }

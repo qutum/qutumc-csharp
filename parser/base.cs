@@ -239,7 +239,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
 	public readonly Arr<X, T, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.J<X>()));
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
-	public readonly Arr<X, T, On> Jot(int on, X via) => Jot((X0.X<X>(on), via));
+	public readonly Arr<X, T, On> Jot(int on, X via) => Jot((default(X) + on, via));
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
 
@@ -272,9 +272,16 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 
 	/// <summary>use <see cref="Span.BinarySearch{T}()"/> to search data in this array jot.
 	/// </summary>
-	/// <returns>typed index of BinarySearch returned, if not found and neg1 is true: -1</returns>
-	public readonly X BinFind(T v, bool neg1 = true) =>
-		Span.BinarySearch(v, Comparer<T>.Default) is var x && x < 0 && neg1 ? X0.X<X>(-1) : on + x;
+	/// <returns>typed index if found, or throw exception</returns>
+	public readonly X BinFind(T v) =>
+		Span.BinarySearch(v, Comparer<T>.Default) is var x && x >= 0
+		? on + x : throw new KeyNotFoundException();
+	/// <summary>use <see cref="Span.BinarySearch{T}()"/> to search data in this array jot.
+	/// </summary>
+	/// <returns>typed index if found, or non-negative typed index to insert before</returns>
+	public readonly bool BinFind(T v, out X x) =>
+		Span.BinarySearch(v, Comparer<T>.Default) is var y && y >= 0
+		? (x = on + y, ok: true).ok : (x = on + ~y, ok: false).ok;
 }
 
 /// <summary>array jot for fixed length tails at typed index (or int); use 'ref this' to change the jot;
@@ -354,7 +361,7 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 	public readonly Buf<X, T, On> Jot(Jot<X> j) =>
 		new(s, (Jot<X>)(j.any ? this.j : (On.X<X>(), this.j.via)).At(j - j.on));
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
-	public readonly Buf<X, T, On> Jot(int on, X via) => Jot((X0.X<X>(on), via));
+	public readonly Buf<X, T, On> Jot(int on, X via) => Jot((default(X) + on, via));
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
 	readonly IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
 
@@ -461,7 +468,7 @@ public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T,
 	/// <summary>array with jot inside this array jot</summary>
 	public abstract L Jot(Jot<X> j);
 	/// <summary>array with jot inside this array jot</summary>
-	public L Jot(int on, X via) => Jot((X0.X<X>(on), via));
+	public L Jot(int on, X via) => Jot((default(X) + on, via));
 	IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
 	IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
 }
@@ -513,7 +520,6 @@ public struct X0 : Const
 	public static X X<X>() where X : IAdditionOperators<X, int, X> => default;
 	public static Jot<X> J<X>() where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 		=> default;
-	internal static X X<X>(int x) where X : IAdditionOperators<X, int, X> => default(X) + x;
 }
 public struct X1 : Const
 {

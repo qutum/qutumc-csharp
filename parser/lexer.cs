@@ -109,8 +109,8 @@ public class LerLine<L, J> : Lexer<L> where L : struct, INumberBase<L> where J :
 	// first line and column are 1, column is X<L> inside line
 	public (int line, X<L> col) LineCol(X<L> readLoc)
 	{
-		var line = lines.BinFind(readLoc, false);
-		line = (line ^ line >> 31) + (~line >>> 31);
+		if (lines.BinFind(readLoc, out var line))
+			line++;
 		return (line, readLoc - lines[line - 1] + 1);
 	}
 	public (int line, X<L> col) LineCol(X<J> j) => LineCol(jots[j].on);

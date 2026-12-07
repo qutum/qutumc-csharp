@@ -28,7 +28,7 @@ public partial class SynGram<K, N>
 	{
 		internal Altx index; // index from 1 in whole grammar
 		public N name;
-		public Conx lex = Conx.No; // save main lex at this index to synt.info, no save: -1
+		public Conx lex = Conx.Z; // save main lex at this index to synt.info, no save: 0
 		public Altx clash = Altx.No; // reject: -1, left: -2, right: -3
 									 // solve and index as same as latest one: actual alt index
 		public bool rec; // whether recover this alt for error, after main lex if any
@@ -42,10 +42,10 @@ public partial class SynGram<K, N>
 		public readonly Nordx nx;
 		public readonly K k;
 		public readonly N n;
-		public readonly bool K => kx.yes;
+		public readonly bool K => kx != Kordx.Z;
 
-		public Con(Kordx x, K k) => (kx, nx, this.k) = (x, Nordx.No, k);
-		public Con(Nordx x, N n) => (kx, nx, this.n) = (Kordx.No, x, n);
+		public Con(Kordx x, K k) => (kx, nx, this.k) = (x, Nordx.Z, k);
+		public Con(Nordx x, N n) => (kx, nx, this.n) = (Kordx.Z, x, n);
 	}
 
 	public SynGram<K, N> n(N name, string label = null, bool labelYes = true)
@@ -61,7 +61,7 @@ public partial class SynGram<K, N>
 			p.Ad(a);
 			foreach (var c in cons)
 				if (c is Range)
-					a.lex = a.lex.no ? a.to : throw new($"{p.name}.{p.size} lex {a.lex}");
+					a.lex = a.lex == Conx.Z ? a.to : throw new($"{p.name}.{p.size} lex {a.lex}");
 				else if (c is K k)
 					a.Ad(new(Kordx.l, k));
 				else if (c is N n)
@@ -80,7 +80,7 @@ public partial class SynGram<K, N>
 	public SynGram<K, N> syntOmit { get { prods.tail.tail.synt = -1; return this; } }
 	public SynGram<K, N> asName(N n) { prods.tail.tail.asName = n; return this; }
 	public SynGram<K, N> recover { get { prods.tail.tail.rec = true; return this; } }
-	public SynGram<K, N> label(string w) { prods.tail.tail.label = w.ToString(); return this; }
+	public SynGram<K, N> label(string l) { prods.tail.tail.label = l.ToString(); return this; }
 	public SynGram<K, N> labelNo { get { prods.tail.tail.label = null; return this; } }
 	public SynGram<K, N> labelYes { get { prods.tail.tail.label = prods.tail.label; return this; } }
 	// for sourcecode format
@@ -191,11 +191,11 @@ public partial class SerMaker<K, N>
 	{
 		if (addItems.TryGetValue((alt, want), out var x)) {
 			var head = Is[x].heads.Or(heads1) | Is[x].heads.Or(heads2);
-			return head && firstAs[alt.index][want + 1].empty ? x : Itemx.No;
+			return head && firstAs[alt.index][want + 1].empty ? x : Itemx.Z;
 		}
 		Is.Ad((alt, want, heads1.NewOr(heads2), clo));
 		addItems[(alt, want)] = Is.to;
-		return Itemx.No;
+		return Itemx.Z;
 	}
 	Formx AddForm(Items Is)
 	{
@@ -226,7 +226,7 @@ public partial class SerMaker<K, N>
 				return;
 			var (e, f) = firstAs[a.index][want + 1];
 			foreach (var A in prods[a[want].nx])
-				if (AddItem(Is, A, Conx.l, f, e ? heads : default, clo + 1) is var y && y.yes)
+				if (AddItem(Is, A, Conx.l, f, e ? heads : default, clo + 1) is var y && y > Itemx.Z)
 					addHeads.Ad(y);
 		}
 		for (var x = Itemx.l; x <= Is.to + addHeads.to; x++)
@@ -348,7 +348,7 @@ public partial class SerMaker<K, N>
 				synt = a.synt, label = a.label, dump = a.ToString,
 				syntName = EqualityComparer<N>.Default.Equals(a.asName, default) ? a.name : a.asName,
 				// final key index in recovery keys
-				rec = a.rec ? KeyRec(a.tail.k) : Krecx.No,
+				rec = a.rec ? KeyRec(a.tail.k) : Krecx.Z,
 			};
 		// synter forms
 		Arr<Formx, SerForm, X1> Fs = new(forms.size);
@@ -459,8 +459,8 @@ public partial class SerMaker<K, N>
 					}
 					else if (accept.Equals(c.n))
 						throw new($"initial name {accept} in {p.name}.{pax} ");
-					else if (Name(c.n) == Nordx.No)
-						throw new($"name {c} in {p.name}.{pax} not found");
+					else try { Name(c.n); }
+						catch { throw new($"name {c} in {p.name}.{pax} not found"); }
 				// clash
 				if (a.clash >= 0 && (ax == 1 || alts[ax - 1].clash.no))
 					throw new($"{p.name}.{pax} no latest clash");
