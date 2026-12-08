@@ -18,7 +18,7 @@ global using System.Text;
 // alt index
 global using Altx = qutum.parser.X<qutum.parser.XAlt>;
 // alt indices
-global using AltXs = qutum.parser.BitSet<qutum.parser.XAlt>;
+global using AltXs = qutum.parser.BitSet<qutum.parser.X<qutum.parser.XAlt>>;
 global using Bytex = qutum.parser.X<byte>;
 // alt.con index
 global using Conx = qutum.parser.X<qutum.parser.XAltCon>;
@@ -32,7 +32,7 @@ global using Kord = char;
 // key ordinal index
 global using Kordx = qutum.parser.X<char>;
 // key ordinal indices
-global using KordXs = qutum.parser.BitSet<char>;
+global using KordXs = qutum.parser.BitSet<qutum.parser.X<char>>;
 // recovery key ordinal index
 global using Krecx = qutum.parser.X<sbyte>;
 // name ordinal type

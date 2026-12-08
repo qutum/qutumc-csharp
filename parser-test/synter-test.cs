@@ -5,7 +5,7 @@
 // http://qutum.com  http://qutum.cn
 //
 global using Altx = qutum.parser.X<qutum.parser.XAlt>;
-global using AltXs = qutum.parser.BitSet<qutum.parser.XAlt>;
+global using AltXs = qutum.parser.BitSet<qutum.parser.X<qutum.parser.XAlt>>;
 global using Conx = qutum.parser.X<qutum.parser.XAltCon>;
 global using Formx = qutum.parser.X<qutum.parser.SerForm>;
 global using Jot = qutum.parser.Jot<int>;

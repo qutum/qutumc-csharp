@@ -159,8 +159,7 @@ public partial class SerMaker<K, N>
 		public AltXs redus; // alt index, no reduce: null
 		public AltXs shifts; // alt index, no shift: null
 		public override readonly int GetHashCode() => HashCode.Combine(
-			shifts.set.bits?[0] ?? 0, shifts.set.bits?[^1] ?? 0,
-			redus.set.bits?[0] ?? 0, redus.set.bits?[^1] ?? 0);
+			shifts.bits?[0] ?? 0, shifts.bits?[^1] ?? 0, redus.bits?[0] ?? 0, redus.bits?[^1] ?? 0);
 		public override readonly bool Equals(object o) =>
 			o is Clash c && redus.Same(c.redus) && shifts.Same(c.shifts);
 	}
@@ -282,10 +281,10 @@ public partial class SerMaker<K, N>
 		foreach (var f in forms)
 			foreach (var (c, kx) in f.clashs.Each())
 				// shift without clash
-				if (c.redus.Empty)
-					f.goKs[kx] = c.shifts.Empty ? Formx.No : c.shift;
+				if (c.redus.nil)
+					f.goKs[kx] = c.shifts.nil ? Formx.No : c.shift;
 				// reduce without clash
-				else if (c.shifts.Empty && c.redus.Max() is Altx r && r == c.redus.Min()) // one redu
+				else if (c.shifts.nil && c.redus.Max() is Altx r && r == c.redus.Min()) // one redu
 					f.goKs[kx] = SerForm.Redu(r);
 				// already solved
 				else if (clashs.TryGetValue(c, out var ok)) {
@@ -298,7 +297,7 @@ public partial class SerMaker<K, N>
 					if (c.redus.All(a => !alts[a].clash.Is(AltClash.reject))) {
 						Altx A(Altx a) => alts[a].clash.X(out var x) ? x : a;
 						r = c.redus.Max(); var ra = A(r);
-						if (c.shifts.Empty)
+						if (c.shifts.nil)
 							go = SerForm.Redu(r); // reduce
 						else {
 							Altx ia = A(c.shifts.Max()); var ic = alts[ia].clash;

@@ -208,21 +208,22 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 	}
 }
 
-public struct BitSet : IEnum<int>
+public struct BitSet<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	public ulong[] bits;
-	public readonly bool Empty => size == 0;
+	public readonly bool any => size > 0;
+	public readonly bool nil => size == 0;
 	readonly int size => bits?.Length ?? 0;
 
-	public BitSet Use(int max)
+	public BitSet<X> Use(X max)
 	{
-		bits ??= new ulong[(max + 63) >> 6]; return this;
+		bits ??= new ulong[(+max + 63) >> 6]; return this;
 	}
-	public readonly BitSet Or(int x)
+	public readonly BitSet<X> Or(X x)
 	{
-		bits[x >> 6] |= 1UL << (x & 63); return this;
+		bits[+x >> 6] |= 1UL << (+x & 63); return this;
 	}
-	public readonly bool Or(BitSet s)
+	public readonly bool Or(BitSet<X> s)
 	{
 		if (bits == s.bits) return false;
 		var more = false;
@@ -230,27 +231,27 @@ public struct BitSet : IEnum<int>
 			more |= bits[x] != (bits[x] |= s.bits[x]);
 		return more;
 	}
-	public readonly BitSet Or(IEnumerable<int> s)
+	public readonly BitSet<X> Or(IEnumerable<X> s)
 	{
 		foreach (var x in s ?? [])
 			Or(x);
 		return this;
 	}
-	public readonly BitSet NewOr(BitSet s, bool may = false)
+	public readonly BitSet<X> NewOr(BitSet<X> s, bool may = false)
 	{
 		var p = bits; var q = s.bits; int y = size, z = s.size;
 		if (may ? p == q || z == 0 : y == 0 && z == 0)
 			return this;
 		if (y > z)
 			(p, q, y, z) = (q, p, z, y);
-		BitSet copy = new() { bits = new ulong[z] };
+		BitSet<X> copy = new() { bits = new ulong[z] };
 		for (var x = 0; x < y; x++)
 			copy.bits[x] = p[x] | q[x];
 		for (var x = y; x < z; x++)
 			copy.bits[x] = q[x];
 		return copy;
 	}
-	public readonly bool Same(BitSet s)
+	public readonly bool Same(BitSet<X> s)
 	{
 		if (bits == s.bits) return true;
 		if (size != s.size) return false;
@@ -259,56 +260,27 @@ public struct BitSet : IEnum<int>
 				return false;
 		return true;
 	}
-	public static BitSet One(int max, int x) => new BitSet().Use(max).Or(x);
+	public static BitSet<X> One(X max, X x) => new BitSet<X>().Use(max).Or(x);
 
-	public readonly int Min()
+	public readonly X Min()
 	{
 		for (int x = 0, y = 0; x < bits.Length; x++, y = 0)
 			for (ulong b = bits[x]; b != 0; b >>= 1, y++)
-				if ((b & 1ul) != 0) return x << 6 | y;
-		return int.MaxValue;
+				if ((b & 1ul) != 0) return default(X) + (x << 6 | y);
+		return default(X) + int.MaxValue;
 	}
-	public readonly int Max()
+	public readonly X Max()
 	{
 		for (int x = size - 1, y = 63; x >= 0; x--, y = 63)
 			for (ulong b = bits[x]; b != 0; b <<= 1, y--)
-				if ((long)b < 0) return x << 6 | y;
-		return int.MinValue;
+				if ((long)b < 0) return default(X) + (x << 6 | y);
+		return default(X) + int.MinValue;
 	}
-	public readonly IEnumerator<int> GetEnumerator()
+	public readonly IEnumerator<X> GetEnumerator()
 	{
 		for (int x = 0, y = 0; x < size; x++, y = 0)
 			for (ulong b = bits[x]; b != 0; b >>= 1, y++)
-				if ((b & 1ul) != 0) yield return x << 6 | y;
-	}
-}
-
-// meaningless _ is for distinguish only
-public struct BitSet<_> : IEnum<X<_>>
-{
-	public BitSet set;
-	public readonly bool Empty => set.Empty;
-
-	public BitSet<_> Use(X<_> max) { set.Use(+max); return this; }
-	public readonly BitSet<_> Or(X<_> x) { set.Or(+x); return this; }
-	public readonly bool Or(BitSet<_> s) => set.Or(s.set);
-	public readonly BitSet<_> Or(IEnumerable<X<_>> s)
-	{
-		foreach (var x in s ?? []) set.Or(+x); return this;
-	}
-	public readonly BitSet<_> NewOr(BitSet<_> s, bool may = false)
-	{
-		var set = this.set.NewOr(s.set, may);
-		return set.bits == this.set.bits ? this : new() { set = set };
-	}
-	public readonly bool Same(BitSet<_> s) => set.Same(s.set);
-	public static BitSet<_> One(X<_> max, X<_> x) => new BitSet<_>().Use(max).Or(x);
-
-	public readonly X<_> Min() => new(set.Min());
-	public readonly X<_> Max() => new(set.Max());
-	public readonly IEnumerator<X<_>> GetEnumerator()
-	{
-		foreach (int x in set) yield return new(x);
+				if ((b & 1ul) != 0) yield return default(X) + (x << 6 | y);
 	}
 }
 
