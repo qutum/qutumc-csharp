@@ -4,28 +4,7 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-// alt indices
-global using AltXs = qutum.parser.BitSet<qutum.parser.XAlt>;
-// SynForm index
-global using Formx = qutum.parser.X<qutum.parser.SerForm>;
-// key ordinal indices
-global using KordXs = qutum.parser.BitSet<char>;
-// recovery key ordinal index
-global using Krecx = qutum.parser.X<sbyte>;
-
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
-
 namespace qutum.parser;
-
-// key ordinal type
-using Kord = char;
-// name ordinal type
-using Nord = ushort;
-// stack index
-using Stax = X<Stack<char, SyntStr>>;
 
 // syntax tree
 public partial class Synt<N, T, L> : Tree<T> where T : Synt<N, T, L>
@@ -46,7 +25,7 @@ public sealed partial class SerAlt<N>
 	public Conx size; // 1 based
 	public Conx lex; // save main lex at this index to synt.info, no save: 0
 	public Krecx rec; // recovery key ordinal index, no: 0
-	public sbyte synt; // make synt: as synter: 0, omit: -1, make: 1, lift left: 2, lift right: 3
+	public AltSynt synt;
 	public N syntName;
 	public string label;
 }
@@ -264,7 +243,7 @@ public partial class Synter<K, L, N, T, Ler>
 		var loc = redu.conz > 0 ? stack.Tail(redu.conz).loc : stack.tail.loc + 1;
 		if (redu.err > 0 && redu.info is T e && loc > e.j.on)
 			loc = e.j.on; // recovery synt start
-		bool make = alt.synt > 0 || alt.synt == 0 && this.synt;
+		bool make = alt.synt >= AltSynt.make || alt.synt == AltSynt.ser && this.synt;
 		T synt = make || redu.err > 0 ? new() { // for omitted recovery synt, append it
 			name = alt.syntName, j = (loc, ler.Loc()), dump = dump >= 3 ? alt : alt.label,
 			err = redu.err, info = redu.info,
@@ -273,9 +252,9 @@ public partial class Synter<K, L, N, T, Ler>
 			var (_, l, what) = stack.Tail(redu.conz - x + 1);
 			if (what is T t)
 				if (!make // flatten synts
-					|| alt.synt == 2 && x == 1) // lift first synt as prev
+					|| alt.synt == AltSynt.left && x == 1) // lift first synt as prev
 					synt = t.Append(synt); // maybe slow if deep left recursive
-				else if (alt.synt == 3 && x == redu.conz) // lift last synt as next
+				else if (alt.synt == AltSynt.right && x == redu.conz) // lift last synt as next
 					synt.Append(t);
 				else
 					synt.HeadAdd(t);

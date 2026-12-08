@@ -4,17 +4,28 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-global using Jot = qutum.parser.Jot<int>;
-
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Numerics;
-
 namespace qutum.parser;
 
+public readonly partial struct EX<TE, TX>
+	where TE : Enum where TX : IUnaryPlusOperators<TX, int>, IAdditionOperators<TX, int, TX>
+{
+	readonly int d;
+
+	private EX(TE e) => d = (int)(ValueType)e;
+	private EX(TX x) => d = +x;
+	public static implicit operator EX<TE, TX>(TE e) => new(e);
+	public static implicit operator EX<TE, TX>(TX x) => new(x);
+
+	public bool E(out TE e) { var ok = d < 0; e = ok ? (TE)(object)d : default; return ok; }
+	public bool X(out TX x) { var ok = d >= 0; x = ok ? default(TX) + d : default; return ok; }
+	public bool Is(TE e) => d < 0 && d == (int)(ValueType)e;
+
+	public static explicit operator TE(EX<TE, TX> ex) => (TE)(object)ex.d;
+	public static explicit operator TX(EX<TE, TX> ex) => default(TX) + ex.d;
+}
+
 /// <summary>typed index, _ for name only, actual value is int</summary>
-public partial struct X<_> : IUnaryPlusOperators<X<_>, int>,
+public readonly partial struct X<_> : IUnaryPlusOperators<X<_>, int>,
 	IAdditionOperators<X<_>, int, X<_>>, ISubtractionOperators<X<_>, int, X<_>>,
 	IComparisonOperators<X<_>, X<_>, bool>, IComparable<X<_>>
 {
@@ -82,6 +93,7 @@ public interface IJot<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperato
 	/// <summary>(<see cref="on"/>, <see cref="via"/>)</summary>
 	Jot<X> jot { get; }
 }
+
 /// <summary>jot of data, [on,to] inclusive end, [on,via) exclusive end, default size should be 0</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
 public partial struct Jot<X> : IJot<X>, IEnum<X>
@@ -472,7 +484,6 @@ public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T,
 	IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
 	IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
 }
-
 /// <inheritdoc/>
 public class List<X, T> : List<X, T, X0, List<X, T>>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>

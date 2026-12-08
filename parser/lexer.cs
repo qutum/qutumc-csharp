@@ -4,14 +4,6 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-global using Bytex = qutum.parser.X<byte>;
-global using JotBx = qutum.parser.Jot<qutum.parser.X<byte>>;
-
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
-
 namespace qutum.parser;
 
 // lexical parser

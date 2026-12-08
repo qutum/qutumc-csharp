@@ -83,7 +83,7 @@ public class TestSynter : IDisposable
 				name = a[0..1],
 				size = (Conx)a.Length - 2,
 				lex = (Conx)a.IndexOfAny(keys, 2) - 2 + 1,
-				synt = a[1] switch { '+' => 1, '-' => -1, _ => 0 },
+				synt = a[1] switch { '+' => AltSynt.make, '-' => AltSynt.omit, _ => AltSynt.ser },
 				syntName = a[0..1],
 			});
 		Arr<Formx, SerForm, X1> Fs = new(forms.size);

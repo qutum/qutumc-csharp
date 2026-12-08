@@ -4,12 +4,6 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-using qutum.parser;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-
 // synter.stack
 [assembly: DebuggerTypeProxy(typeof(Dumps.Stack), Target = typeof((SerForm, int, object)))]
 
@@ -259,10 +253,23 @@ public partial class SynGram<K, N>
 		public override string ToString()
 		{
 			var s = new StrMake() + name + " =";
-			foreach (var c in this)
-				s = s + ' ' + SerMaker<K, N>.Dumper_(c);
-			return s + "  " + +clash switch { -1 => "", -2 => "<", <= -3 => ">", _ => "^" }
-				+ (rec ? "!!" : "") + synt switch { 0 => "", < 0 => "-", 2 => "(", 3 => ")", _ => "+" }
+			foreach (var con in this)
+				s = s + ' ' + SerMaker<K, N>.Dumper_(con);
+			return s + "  "
+				+ (clash.E(out var c) ? c switch {
+					AltClash.reject => "",
+					AltClash.left => "<",
+					AltClash.right => ">",
+					_ => throw new()
+				} : "^")
+				+ (rec ? "!!" : "") + synt switch {
+					AltSynt.ser => "",
+					AltSynt.omit => "-",
+					AltSynt.left => "(",
+					AltSynt.right => ")",
+					AltSynt.make => "+",
+					_ => throw new()
+				}
 				+ (lex != Conx.Z ? s + '.' + lex : s) + ' ' + label;
 		}
 	}

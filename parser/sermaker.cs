@@ -4,15 +4,7 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace qutum.parser;
-
-using Itemx = X<XItem>;
-using Kord = char;
-using Nord = ushort;
 
 // syntax grammar
 public partial class SynGram<K, N>
@@ -29,10 +21,10 @@ public partial class SynGram<K, N>
 		internal Altx index; // index from 1 in whole grammar
 		public N name;
 		public Conx lex = Conx.Z; // save main lex at this index to synt.info, no save: 0
-		public Altx clash = Altx.No; // reject: -1, left: -2, right: -3
-									 // solve and index as same as latest one: actual alt index
+		public EX<AltClash, Altx> clash = AltClash.reject; // reject: -1, left: -2, right: -3
+												   // solve and index as same as latest one: actual alt index
 		public bool rec; // whether recover this alt for error, after main lex if any
-		public sbyte synt; // make synt: as synter: 0, omit: -1, make: 1, lift left: 2, lift right: 3
+		public AltSynt synt = AltSynt.ser;
 		public N asName; // as name: not default, same as name: default
 		public string label;
 	}
@@ -71,13 +63,13 @@ public partial class SynGram<K, N>
 			return this;
 		}
 	}
-	public SynGram<K, N> clash { get { prods.tail.tail.clash = new(-2); return this; } }
-	public SynGram<K, N> clashRight { get { prods.tail.tail.clash = new(-3); return this; } }
+	public SynGram<K, N> clash { get { prods.tail.tail.clash = AltClash.left; return this; } }
+	public SynGram<K, N> clashRight { get { prods.tail.tail.clash = AltClash.right; return this; } }
 	public SynGram<K, N> clashPrev { get { prods.tail.tail.clash = Altx.Z; return this; } }
-	public SynGram<K, N> synt { get { prods.tail.tail.synt = 1; return this; } }
-	public SynGram<K, N> syntLeft { get { prods.tail.tail.synt = 2; return this; } }
-	public SynGram<K, N> syntRight { get { prods.tail.tail.synt = 3; return this; } }
-	public SynGram<K, N> syntOmit { get { prods.tail.tail.synt = -1; return this; } }
+	public SynGram<K, N> synt { get { prods.tail.tail.synt = AltSynt.make; return this; } }
+	public SynGram<K, N> syntLeft { get { prods.tail.tail.synt = AltSynt.left; return this; } }
+	public SynGram<K, N> syntRight { get { prods.tail.tail.synt = AltSynt.right; return this; } }
+	public SynGram<K, N> syntOmit { get { prods.tail.tail.synt = AltSynt.omit; return this; } }
 	public SynGram<K, N> asName(N n) { prods.tail.tail.asName = n; return this; }
 	public SynGram<K, N> recover { get { prods.tail.tail.rec = true; return this; } }
 	public SynGram<K, N> label(string l) { prods.tail.tail.label = l.ToString(); return this; }
@@ -303,15 +295,15 @@ public partial class SerMaker<K, N>
 				// try to solve
 				else {
 					var go = Formx.No;
-					if (c.redus.All(a => alts[a].clash.yes)) {
-						Altx A(Altx a) => alts[a].clash >= 0 ? alts[a].clash : a;
+					if (c.redus.All(a => !alts[a].clash.Is(AltClash.reject))) {
+						Altx A(Altx a) => alts[a].clash.X(out var x) ? x : a;
 						r = c.redus.Max(); var ra = A(r);
 						if (c.shifts.Empty)
 							go = SerForm.Redu(r); // reduce
 						else {
-							Altx ia = A(c.shifts.Max()), ic = alts[ia].clash;
-							if (ic.yes)
-								if (ia > ra || ia == ra && ic <= -3)
+							Altx ia = A(c.shifts.Max()); var ic = alts[ia].clash;
+							if (!ic.Is(AltClash.reject))
+								if (ia > ra || ia == ra && ic.Is(AltClash.right))
 									go = c.shift; // shift
 								else
 									go = SerForm.Redu(r); // reduce
@@ -462,10 +454,11 @@ public partial class SerMaker<K, N>
 					else try { Name(c.n); }
 						catch { throw new($"name {c} in {p.name}.{pax} not found"); }
 				// clash
-				if (a.clash >= 0 && (ax == 1 || alts[ax - 1].clash.no))
-					throw new($"{p.name}.{pax} no latest clash");
-				if (a.clash >= 0)
-					a.clash = alts[ax - 1].clash >= 0 ? alts[ax - 1].clash : ax - 1;
+				if (a.clash.X(out _)) {
+					if (ax == 1 || alts[ax - 1].clash.Is(AltClash.reject))
+						throw new($"{p.name}.{pax} no latest clash");
+					a.clash = alts[ax - 1].clash.X(out var x) ? x : ax - 1;
+				}
 				// recover
 				if (a.rec && ax == 1)
 					throw new($"initial {p.name}.{pax} recovery");
@@ -475,9 +468,9 @@ public partial class SerMaker<K, N>
 					else
 						throw new($"{p.name}.{pax} no final lexic key");
 				// synt
-				if (a.synt == 2 && (a.nil || a.head.K))
+				if (a.synt == AltSynt.left && (a.nil || a.head.K))
 					throw new($"{p.name}.{pax} leftmost not name");
-				if (a.synt == 3 && (a.nil || a.tail.K))
+				if (a.synt == AltSynt.right && (a.nil || a.tail.K))
 					throw new($"{p.name}.{pax} rightmost not name");
 				alts[a.index = ax++] = a;
 				if (np != p)
