@@ -14,8 +14,8 @@ using static Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 namespace qutum.test.parser;
 
 using static TestLexier.Lex;
+using B = ByteSet;
 using One = ByteSet.One;
-using S = ByteSet;
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0079:Remove unnecessary suppression")]
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1806:Do not ignore method results")]
@@ -64,7 +64,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Lex1()
 	{
-		Ler(Gram.k(A).w["a"].k(B).w["b"]);
+		Ler(Gram.k(A).w["a"].k(Lex.B).w["b"]);
 		Check("a", "A=a"); Check("b", "B=b"); Check("ab", "A=a B=b");
 		Check("", ""); Check("c", "_!c");
 	}
@@ -72,7 +72,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Lex12()
 	{
-		Ler(Gram.k(A).w["a"].k(B).w["a", "b"].k(BB).w["bb"].k(C).w["cc"]);
+		Ler(Gram.k(A).w["a"].k(Lex.B).w["a", "b"].k(BB).w["bb"].k(C).w["cc"]);
 		Check("a", "A=a"); Check("ab", "B=ab");
 		Check("abbb", "B=ab BB=bb"); Check("ccbb", "C=cc BB=bb");
 		Check("aabb", "A=a B=ab _!b"); Check("bcc", "_!b C=cc");
@@ -81,7 +81,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Lex13()
 	{
-		Ler(Gram.k(A).w["a"].k(B).w["abc"].k(BB).w["bc"].k(C).w["ccc"].k(D).w["cd"]);
+		Ler(Gram.k(A).w["a"].k(Lex.B).w["abc"].k(BB).w["bc"].k(C).w["ccc"].k(D).w["cd"]);
 		Check("abc", "B=abc"); Check("aabcccc", "A=a B=abc C=ccc");
 		Check("bcb", "BB=bc _!b"); Check("ccd", "_!c D=cd");
 	}
@@ -89,7 +89,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Lex23()
 	{
-		Ler(Gram.k(A).w["ab"].k(B).w["abc"].k(C).w["cc"].k(CC).w["ccc"]);
+		Ler(Gram.k(A).w["ab"].k(Lex.B).w["abc"].k(C).w["cc"].k(CC).w["ccc"]);
 		Check("ab", "A=ab"); Check("abc", "B=abc");
 		Check("ababc", "A=ab B=abc"); Check("abdcc", "A=ab _!d C=cc");
 		Check("abcc", "B=abc _!c"); Check("abccc", "B=abc C=cc");
@@ -99,7 +99,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Lex24()
 	{
-		Ler(Gram.k(A).w["ab"].k(B).w["abcd"].k(C).w["cccd"]);
+		Ler(Gram.k(A).w["ab"].k(Lex.B).w["abcd"].k(C).w["cccd"]);
 		Check("a", "_!a"); Check("ab", "A=ab"); Check("abc", "A=ab _!c");
 		Check("abcdab", "B=abcd A=ab"); Check("abcccd", "A=ab C=cccd");
 	}
@@ -107,7 +107,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Lex123()
 	{
-		Ler(Gram.k(A).w["a"].k(B).w["ab"].k(BB).w["ac"].k(C).w["abc"]);
+		Ler(Gram.k(A).w["a"].k(Lex.B).w["ab"].k(BB).w["ac"].k(C).w["abc"]);
 		Check("a", "A=a"); Check("ab", "B=ab"); Check("ac", "BB=ac");
 		Check("abc", "C=abc"); Check("aabcc", "A=a C=abc _!c");
 	}
@@ -115,7 +115,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Lex1234()
 	{
-		Ler(Gram.k(A).w["a"].k(B).w["ab"].k(C).w["abc"].k(CC).w["abd"].k(D).w["abcd"]);
+		Ler(Gram.k(A).w["a"].k(Lex.B).w["ab"].k(C).w["abc"].k(CC).w["abd"].k(D).w["abcd"]);
 		Check("abcd", "D=abcd"); Check("ababd", "B=ab CC=abd");
 		Check("abd", "CC=abd"); Check("abcab", "C=abc B=ab");
 	}
@@ -131,13 +131,13 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Set1()
 	{
-		Throw(() => Ler(Gram.k(A).w["a", S.All - "ab"].k(B).w["ac"]), "Prefix.* of B.1 and A.1");
+		Throw(() => Ler(Gram.k(A).w["a", B.All - "ab"].k(Lex.B).w["ac"]), "Prefix.* of B.1 and A.1");
 	}
 
 	[TestMethod]
 	public void Set2()
 	{
-		Ler(Gram.k(A).w[(One)"ab", (One)"012"].k(B).w[(One)"ab", (One)"012", "d"]);
+		Ler(Gram.k(A).w[(One)"ab", (One)"012"].k(Lex.B).w[(One)"ab", (One)"012", "d"]);
 		Check("a0", "A=a0"); Check("a0d", "B=a0d");
 		Check("b2", "A=b2"); Check("b2d", "B=b2d");
 	}
@@ -145,7 +145,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Set3()
 	{
-		Ler(Gram.k(A).w[S.Lines - "abAB", "c"].k(B).w[(One)"AB", S.Lines]);
+		Ler(Gram.k(A).w[B.Lines - "abAB", "c"].k(Lex.B).w[(One)"AB", B.Lines]);
 		Check("ac", "_!a _!c"); Check("bc", "_!b _!c");
 		Check("cccc", "A=cc A=cc"); Check("\nc", "A=\nc"); Check("A~", "B=A~");
 		Check("acc", "_!a A=cc");
@@ -154,7 +154,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Set4()
 	{
-		Ler(Gram.k(A).w[S.Hex, "_"]);
+		Ler(Gram.k(A).w[B.Hex, "_"]);
 		Check("3_", "A=3_"); Check("b_", "A=b_");
 		Check("G_", "_!G _!_"); Check("_", "_!_");
 	}
@@ -162,7 +162,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Set5()
 	{
-		Ler(Gram.k(A).w[S.Lines - S.Dec - "abcdefghijklmnopqrstuvwxyz", "_"]);
+		Ler(Gram.k(A).w[B.Lines - B.Dec - "abcdefghijklmnopqrstuvwxyz", "_"]);
 		Check("A_", "A=A_"); Check(".._", "_!. A=._");
 		Check("a_", "_!a _!_"); Check("2_", "_!2 _!_");
 	}
@@ -177,7 +177,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Set7()
 	{
-		Ler(Gram.k(A).w[S.Op + "_" - S.Dec - S.Alpha]);
+		Ler(Gram.k(A).w[B.Op + "_" - B.Dec - B.Alpha]);
 		Check("!_^/+", "A=! A=_ A=^ A=/ A=+");
 		Check(" 2Ab.", "_!  _!2 _!A _!b A=.");
 	}
@@ -185,14 +185,14 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Set8()
 	{
-		Throw(() => Ler(Gram.k(A).w["a", (One)"ac"].k(B).w["a", (One)"bc"]), "Prefix.* of B.1 and A.1");
-		Throw(() => Ler(Gram.k(A).w["a", (One)"abc"].k(B).w["a", (One)"bc"]), "Prefix.* of B.1 and A.1");
+		Throw(() => Ler(Gram.k(A).w["a", (One)"ac"].k(Lex.B).w["a", (One)"bc"]), "Prefix.* of B.1 and A.1");
+		Throw(() => Ler(Gram.k(A).w["a", (One)"abc"].k(Lex.B).w["a", (One)"bc"]), "Prefix.* of B.1 and A.1");
 	}
 
 	[TestMethod]
 	public void Alt1()
 	{
-		Throw(() => Ler(Gram.k(A).w["ab"]["ac"].k(B).w["ab"]), "B.1 and A.1 clash");
+		Throw(() => Ler(Gram.k(A).w["ab"]["ac"].k(Lex.B).w["ab"]), "B.1 and A.1 clash");
 	}
 
 	[TestMethod]
@@ -206,7 +206,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Alt3()
 	{
-		Ler(Gram.k(A).w["abc"]["abd"].k(B).w["abcd"].k(C).w["acd"]);
+		Ler(Gram.k(A).w["abc"]["abd"].k(Lex.B).w["abcd"].k(C).w["acd"]);
 		Check("abc", "A=abc"); Check("abd", "A=abd");
 		Check("abcd", "B=abcd"); Check("acd", "C=acd");
 	}
@@ -252,25 +252,25 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Dup5()
 	{
-		Throw(() => Ler(Gram.k(A).w["a"].k(B).w["a", ..]), "B.1 and A.1 clash");
-		Throw(() => Ler(Gram.k(A).w["aa"].k(B).w["a", ..]), "B.1 and A.1 .*dup");
-		Throw(() => Ler(Gram.k(A).w["a"].k(B).w["a", .., "b"]), "B.1 and A.1 .*dup");
-		Throw(() => Ler(Gram.k(A).w["aa"].k(B).w["a", .., "b"]), "B.1 and A.1 .*dup");
+		Throw(() => Ler(Gram.k(A).w["a"].k(Lex.B).w["a", ..]), "B.1 and A.1 clash");
+		Throw(() => Ler(Gram.k(A).w["aa"].k(Lex.B).w["a", ..]), "B.1 and A.1 .*dup");
+		Throw(() => Ler(Gram.k(A).w["a"].k(Lex.B).w["a", .., "b"]), "B.1 and A.1 .*dup");
+		Throw(() => Ler(Gram.k(A).w["aa"].k(Lex.B).w["a", .., "b"]), "B.1 and A.1 .*dup");
 	}
 
 	[TestMethod]
 	public void Dup6()
 	{
-		Throw(() => Ler(Gram.k(A).w["a", .., "c"].k(B).w["a", "a"]), "B.1 and A.1 .*dup");
-		Throw(() => Ler(Gram.k(A).w["a", .., "b"].k(B).w["a", "b", "c"]), "B.1 and A.1 .*dup");
-		Throw(() => Ler(Gram.k(A).w["a", "b", .., "c"].k(B).w["a", "b", "c", "d"]), "B.1 and A.1 .*dup");
-		Throw(() => Ler(Gram.k(A).w["a", "b", "c"].k(B).w["a", .., "b"]), "B.1 and A.1 .*dup");
+		Throw(() => Ler(Gram.k(A).w["a", .., "c"].k(Lex.B).w["a", "a"]), "B.1 and A.1 .*dup");
+		Throw(() => Ler(Gram.k(A).w["a", .., "b"].k(Lex.B).w["a", "b", "c"]), "B.1 and A.1 .*dup");
+		Throw(() => Ler(Gram.k(A).w["a", "b", .., "c"].k(Lex.B).w["a", "b", "c", "d"]), "B.1 and A.1 .*dup");
+		Throw(() => Ler(Gram.k(A).w["a", "b", "c"].k(Lex.B).w["a", .., "b"]), "B.1 and A.1 .*dup");
 	}
 
 	[TestMethod]
 	public void Dup7()
 	{
-		Ler(Gram.k(A).w["a", ..].k(B).w["a", .., "b"]);
+		Ler(Gram.k(A).w["a", ..].k(Lex.B).w["a", .., "b"]);
 		Check("a", "A=a"); Check("ab", "B=ab");
 		Check("aa", "A=aa"); Check("aab", "B=aab");
 		Check("aaa", "A=aaa"); Check("aaab", "B=aaab");
@@ -279,7 +279,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Dup8()
 	{
-		Ler(Gram.k(A).w["a", .., "b"].k(B).w["a", .., "c"]);
+		Ler(Gram.k(A).w["a", .., "b"].k(Lex.B).w["a", .., "c"]);
 		Check("abaac", "A=ab B=aac"); Check("b", "_!b"); Check("c", "_!c");
 	}
 
@@ -294,7 +294,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Wad1()
 	{
-		Ler(Gram.k(B).w["ab"].k(A).w["aa"].w["b"].w["cde"].k(C).w["bc"]);
+		Ler(Gram.k(Lex.B).w["ab"].k(A).w["aa"].w["b"].w["cde"].k(C).w["bc"]);
 		Check("aabcdee", "A=aabcde _!e"); Check("abbc", "B=ab C=bc");
 		Check("aa", "A!"); Check("aabcdf", "A!c _!d _!f");
 		Check("aacab", "A!c B=ab");
@@ -303,7 +303,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Wad2()
 	{
-		Ler(Gram.k(A).w["a"].w["bcd"]["bce"].w["f"].k(B).w["abcf"].k(BB).w["bca"].k(C).w["c"]);
+		Ler(Gram.k(A).w["a"].w["bcd"]["bce"].w["f"].k(Lex.B).w["abcf"].k(BB).w["bca"].k(C).w["c"]);
 		Check("abcdf", "A=abcdf"); Check("abcef", "A=abcef");
 		Check("abcf", "B=abcf"); Check("abcc", "A!b C=c C=c");
 		Check("abca", "A!b C=c A!");
@@ -330,7 +330,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Empty1()
 	{
-		Ler(Gram.k(A).w["a"].w[[]]["bc"].k(B).w["b"].k(D).w["d"]);
+		Ler(Gram.k(A).w["a"].w[[]]["bc"].k(Lex.B).w["b"].k(D).w["d"]);
 		Check("a", "A=a"); Check("abc", "A=abc");
 		Check("ad", "A=a D=d"); Check("abcd", "A=abc D=d");
 		Check("abd", "A=a B=b D=d");
@@ -339,7 +339,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Empty2()
 	{
-		Ler(Gram.k(A).w["a"].w[[]]["bc"].w["d"].k(B).w["b"].k(D).w["d"]);
+		Ler(Gram.k(A).w["a"].w[[]]["bc"].w["d"].k(Lex.B).w["b"].k(D).w["d"]);
 		Check("ad", "A=ad"); Check("abcd", "A=abcd");
 		Check("a", "A!"); Check("abc", "A!");
 		Check("abdd", "A!b D=d D=d");
@@ -348,7 +348,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Empty3()
 	{
-		Ler(Gram.k(A).w["a"].w[[]]["bc"].w["b"].k(B).w["b"].k(D).w["d"]);
+		Ler(Gram.k(A).w["a"].w[[]]["bc"].w["b"].k(Lex.B).w["b"].k(D).w["d"]);
 		Check("ab", "A=ab"); Check("abcb", "A=abcb");
 		Check("a", "A!"); Check("abdd", "A=ab D=d D=d");
 	}
@@ -394,7 +394,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Redo1()
 	{
-		Ler(Gram.k(A).w["a"].redo["b"].w["c"].k(B).w["d"].k(C).w["cd"]);
+		Ler(Gram.k(A).w["a"].redo["b"].w["c"].k(Lex.B).w["d"].k(C).w["cd"]);
 		Check("abcd", "A=abc B=d"); Check("acbc", "A!c A=acbc");
 		Check("acdd", "A!c A!d A!d A!"); Check("adebccd", "A!d A!e A=adebc C=cd");
 	}
@@ -402,7 +402,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Redo2()
 	{
-		Ler(Gram.k(A).w["a"].redo["bc"].w["d"].k(B).w["d"].k(C).w["cd"]);
+		Ler(Gram.k(A).w["a"].redo["bc"].w["d"].k(Lex.B).w["d"].k(C).w["cd"]);
 		Check("abcdd", "A=abcd B=d"); Check("abdbcd", "A!b A!d A=abdbcd");
 		Check("abedd", "A!b A!e A!d A!d A!"); Check("abebcdcd", "A!b A!e A=abebcd C=cd");
 	}
@@ -447,15 +447,15 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Utf1()
 	{
-		Throw(() => Ler(Gram.k(A).w["\x80", ..].k(B).w["\x80", (One)"\x80"]), "B.1 and A.1 clash");
-		Throw(() => Ler(Gram.k(A).w["\x80", ..].k(B).w["\x80", S.All]), "Prefix.* of B.1 and A.1");
-		Throw(() => Ler(Gram.k(A).w["\x80", ..].k(B).w[S.All]), "Prefix.* of B.1 and A.1");
+		Throw(() => Ler(Gram.k(A).w["\x80", ..].k(Lex.B).w["\x80", (One)"\x80"]), "B.1 and A.1 clash");
+		Throw(() => Ler(Gram.k(A).w["\x80", ..].k(Lex.B).w["\x80", B.All]), "Prefix.* of B.1 and A.1");
+		Throw(() => Ler(Gram.k(A).w["\x80", ..].k(Lex.B).w[B.All]), "Prefix.* of B.1 and A.1");
 	}
 
 	[TestMethod]
 	public void Utf2()
 	{
-		Ler(Gram.k(A).w["a\x80\x80\x80z"]["a\x80\x80z"].k(B).w["a"]);
+		Ler(Gram.k(A).w["a\x80\x80\x80z"]["a\x80\x80z"].k(Lex.B).w["a"]);
 		Check("a你za好z", "A=a你z A=a好z");
 		Check("a\x80z", "A=a\x80z");
 	}
@@ -463,7 +463,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Utf3()
 	{
-		Ler(Gram.k(A).w["a", S.All - "z", .., "z"].k(B).w[(One)"a\x80" - "\x80"]);
+		Ler(Gram.k(A).w["a", B.All - "z", .., "z"].k(Lex.B).w[(One)"a\x80" - "\x80"]);
 		Check("a好za大家\t都好z", "A=a好z A=a大家\t都好z");
 		Check("a", "B=a");
 		var bs = Encoding.UTF8.GetBytes("a好z"); bs[2] = 0;
@@ -475,7 +475,7 @@ public class TestLexier : IDisposable
 	{
 		Ler(Gram.k(A).w["a"].k(A).w["b"]);
 		Check("a", "A=a"); Check("b", "A=b");
-		Ler(Gram.k(A).w["ab"].w["c"].k(A).w["abd"].k(B).w["ac"]);
+		Ler(Gram.k(A).w["ab"].w["c"].k(A).w["abd"].k(Lex.B).w["ac"]);
 		Check("abc", "A=abc"); Check("abd", "A=abd"); Check("ac", "B=ac");
 	}
 

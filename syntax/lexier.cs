@@ -484,7 +484,7 @@ public partial class LexIn
 	public static IEnumerable<K> GroupEach(this K aim, bool kinds = false)
 	{
 		BitSet<int> ks = default;
-		if (kinds) ks.Use(15);
+		if (kinds) ks.Use(16);
 		foreach (var key in Enum.GetValues<K>())
 			if (key.InGroupAll(aim)) {
 				yield return key;

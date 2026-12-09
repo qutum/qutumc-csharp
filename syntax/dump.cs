@@ -4,16 +4,7 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-using qutum.parser;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace qutum.syntax;
-
-using K = Lek;
-using Kord = char;
-using Nord = ushort;
 
 public class Dumps
 {

@@ -6,24 +6,6 @@
 //
 namespace qutum.parser;
 
-public readonly partial struct EX<TE, TX>
-	where TE : Enum where TX : IUnaryPlusOperators<TX, int>, IAdditionOperators<TX, int, TX>
-{
-	readonly int d;
-
-	private EX(TE e) => d = (int)(ValueType)e;
-	private EX(TX x) => d = +x;
-	public static implicit operator EX<TE, TX>(TE e) => new(e);
-	public static implicit operator EX<TE, TX>(TX x) => new(x);
-
-	public bool E(out TE e) { var ok = d < 0; e = ok ? (TE)(object)d : default; return ok; }
-	public bool X(out TX x) { var ok = d >= 0; x = ok ? default(TX) + d : default; return ok; }
-	public bool Is(TE e) => d < 0 && d == (int)(ValueType)e;
-
-	public static explicit operator TE(EX<TE, TX> ex) => (TE)(object)ex.d;
-	public static explicit operator TX(EX<TE, TX> ex) => default(TX) + ex.d;
-}
-
 /// <summary>typed index, _ for name only, actual value is int</summary>
 public readonly partial struct X<_> : IUnaryPlusOperators<X<_>, int>,
 	IAdditionOperators<X<_>, int, X<_>>, ISubtractionOperators<X<_>, int, X<_>>,

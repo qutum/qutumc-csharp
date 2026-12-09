@@ -36,12 +36,12 @@ public class TestSerMaker : IDisposable
 	{
 		var tests = mer.Clashs();
 		HasCount(tests.Count, aims);
-		var bz = tests.First().Key.redus.bits.Length;
+		var via = tests.First().Key.redus.via;
 		foreach (var (keys, redus, shifts) in aims) {
 			IsTrue(tests.TryGetValue(new() {
-				redus = new AltXs { bits = new ulong[bz] }.Or(redus.Select(a => (Altx)(a ^ a >> 15))),
+				redus = new AltXs().Use(via).Or(redus.Select(a => (Altx)(a ^ a >> 15))),
 				shifts = shifts == null ? default
-					: new AltXs { bits = new ulong[bz] }.Or(shifts.Select(a => (Altx)(a ^ a >> 15))),
+					: new AltXs().Use(via).Or(shifts.Select(a => (Altx)(a ^ a >> 15))),
 			}, out var t));
 			IsTrue(keys.SetEquals(mer.KeySet(t.keys)));
 			AreEqual(shifts?.Min() < 0 ? 0

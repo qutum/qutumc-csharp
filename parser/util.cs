@@ -6,6 +6,24 @@
 //
 namespace qutum.parser;
 
+public readonly partial struct EX<TE, TX>
+	where TE : Enum where TX : IUnaryPlusOperators<TX, int>, IAdditionOperators<TX, int, TX>
+{
+	readonly int d;
+
+	private EX(TE e) => d = (int)(ValueType)e;
+	private EX(TX x) => d = +x;
+	public static implicit operator EX<TE, TX>(TE e) => new(e);
+	public static implicit operator EX<TE, TX>(TX x) => new(x);
+
+	public bool E(out TE e) { var ok = d < 0; e = ok ? (TE)(object)d : default; return ok; }
+	public bool X(out TX x) { var ok = d >= 0; x = ok ? default(TX) + d : default; return ok; }
+	public bool Is(TE e) => d < 0 && d == (int)(ValueType)e;
+
+	public static explicit operator TE(EX<TE, TX> ex) => (TE)(object)ex.d;
+	public static explicit operator TX(EX<TE, TX> ex) => default(TX) + ex.d;
+}
+
 public static partial class Extension
 {
 	public static X<_> Min<_>(this X<_> a, X<_> b) => a < b ? a : b;
@@ -208,16 +226,24 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 	}
 }
 
-public struct BitSet<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
+// 0 based bit set
+public struct BitSet<X> : IJot<X>, IEnum<X>
+	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
-	public ulong[] bits;
-	public readonly bool any => size > 0;
-	public readonly bool nil => size == 0;
-	readonly int size => bits?.Length ?? 0;
+	ulong[] bits;
+	public readonly X on => default;
+	public readonly X to => via + -1;
+	public readonly X via => on + (len << 6);
+	public readonly X size => via;
+	public readonly bool any => len > 0;
+	public readonly bool nil => len == 0;
+	public readonly Jot<X> jot => (on, via);
+	readonly int len => bits?.Length ?? 0;
+	public override readonly int GetHashCode() => HashCode.Combine(bits?[0] ?? 0, bits?[^1] ?? 0);
 
-	public BitSet<X> Use(X max)
+	public BitSet<X> Use(X via)
 	{
-		bits ??= new ulong[(+max + 63) >> 6]; return this;
+		bits ??= new ulong[(+via + 63) >> 6]; return this;
 	}
 	public readonly BitSet<X> Or(X x)
 	{
@@ -227,7 +253,7 @@ public struct BitSet<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAddit
 	{
 		if (bits == s.bits) return false;
 		var more = false;
-		for (int z = s.size, x = 0; x < z; x++)
+		for (int z = s.len, x = 0; x < z; x++)
 			more |= bits[x] != (bits[x] |= s.bits[x]);
 		return more;
 	}
@@ -239,7 +265,7 @@ public struct BitSet<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAddit
 	}
 	public readonly BitSet<X> NewOr(BitSet<X> s, bool may = false)
 	{
-		var p = bits; var q = s.bits; int y = size, z = s.size;
+		var p = bits; var q = s.bits; int y = len, z = s.len;
 		if (may ? p == q || z == 0 : y == 0 && z == 0)
 			return this;
 		if (y > z)
@@ -254,13 +280,13 @@ public struct BitSet<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAddit
 	public readonly bool Same(BitSet<X> s)
 	{
 		if (bits == s.bits) return true;
-		if (size != s.size) return false;
+		if (len != s.len) return false;
 		for (var x = 0; x < bits.Length; x++)
 			if (bits[x] != s.bits[x])
 				return false;
 		return true;
 	}
-	public static BitSet<X> One(X max, X x) => new BitSet<X>().Use(max).Or(x);
+	public static BitSet<X> One(X via, X x) => new BitSet<X>().Use(via).Or(x);
 
 	public readonly X Min()
 	{
@@ -271,14 +297,14 @@ public struct BitSet<X> : IEnum<X> where X : IUnaryPlusOperators<X, int>, IAddit
 	}
 	public readonly X Max()
 	{
-		for (int x = size - 1, y = 63; x >= 0; x--, y = 63)
+		for (int x = len - 1, y = 63; x >= 0; x--, y = 63)
 			for (ulong b = bits[x]; b != 0; b <<= 1, y--)
 				if ((long)b < 0) return default(X) + (x << 6 | y);
 		return default(X) + int.MinValue;
 	}
 	public readonly IEnumerator<X> GetEnumerator()
 	{
-		for (int x = 0, y = 0; x < size; x++, y = 0)
+		for (int x = 0, y = 0; x < len; x++, y = 0)
 			for (ulong b = bits[x]; b != 0; b >>= 1, y++)
 				if ((b & 1ul) != 0) yield return default(X) + (x << 6 | y);
 	}
@@ -305,7 +331,7 @@ public readonly struct StrMake
 		s.AppendFormat(format, args); return this;
 	}
 
-	public int Size => s.Length;
+	public int size => s.Length;
 	public override string ToString() => s.ToString();
 }
 
@@ -417,57 +443,38 @@ public class IndWriter(TextWriter output) : StringWriter, IDisposable
 	protected virtual void Print() => output.Flush();
 
 	public override void WriteLine() { base.WriteLine(); Flush(); }
-
 	public override void WriteLine(bool value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(char value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(char[] buffer) { base.WriteLine(buffer); Flush(); }
-
 	public override void WriteLine(char[] buffer, int index, int size)
 	{
 		base.WriteLine(buffer, index, size); Flush();
 	}
-
 	public override void WriteLine(decimal value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(double value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(int value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(long value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(object value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(float value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(string value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(string format, object arg0)
 	{
 		base.WriteLine(format, arg0); Flush();
 	}
-
 	public override void WriteLine(string format, object arg0, object arg1)
 	{
 		base.WriteLine(format, arg0, arg1); Flush();
 	}
-
 	public override void WriteLine(string format, object arg0, object arg1, object arg2)
 	{
 		base.WriteLine(format, arg0, arg1, arg2); Flush();
 	}
-
 	public override void WriteLine(string format, params object[] arg)
 	{
 		base.WriteLine(format, arg); Flush();
 	}
-
 	public override void WriteLine(uint value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(ulong value) { base.WriteLine(value); Flush(); }
-
 	public override void WriteLine(ReadOnlySpan<char> buffer) { base.WriteLine(buffer); Flush(); }
-
 	public override void WriteLine(StringBuilder value) { base.WriteLine(value); Flush(); }
 }

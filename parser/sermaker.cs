@@ -22,7 +22,7 @@ public partial class SynGram<K, N>
 		public N name;
 		public Conx lex = Conx.Z; // save main lex at this index to synt.info, no save: 0
 		public EX<AltClash, Altx> clash = AltClash.reject; // reject: -1, left: -2, right: -3
-												   // solve and index as same as latest one: actual alt index
+														   // solve and index as same as latest one: actual alt index
 		public bool rec; // whether recover this alt for error, after main lex if any
 		public AltSynt synt = AltSynt.ser;
 		public N asName; // as name: not default, same as name: default
@@ -110,10 +110,10 @@ public partial class SerMaker<K, N>
 			return;
 		for (bool loop = true; !(loop = !loop);)
 			foreach (var (p, nx) in prods.Each()) {
-				var nf = firsts[nx].first.Use(keys.to);
+				var nf = firsts[nx].first.Use(keys.via);
 				foreach (var a in p) {
 					foreach (var c in a) {
-						var (ce, cf) = c.K ? (false, KordXs.One(keys.to, c.kx))
+						var (ce, cf) = c.K ? (false, KordXs.One(keys.via, c.kx))
 							: firsts[c.nx];
 						loop |= nf.Or(cf);
 						if (!ce)
@@ -129,7 +129,7 @@ public partial class SerMaker<K, N>
 			fs.tail.empty = true;
 			for (var want = a.to; want > 1; want--)
 				if (a[want].K)
-					fs[want] = (false, KordXs.One(keys.to, a[want].kx));
+					fs[want] = (false, KordXs.One(keys.via, a[want].kx));
 				else {
 					var (e, f) = firsts[a[want].nx];
 					fs[want] = !e ? (e, f) : (fs[want + 1].empty, f.NewOr(fs[want + 1].first, true));
@@ -158,8 +158,8 @@ public partial class SerMaker<K, N>
 		internal Formx shift; // shift to form index if shifts not null
 		public AltXs redus; // alt index, no reduce: null
 		public AltXs shifts; // alt index, no shift: null
-		public override readonly int GetHashCode() => HashCode.Combine(
-			shifts.bits?[0] ?? 0, shifts.bits?[^1] ?? 0, redus.bits?[0] ?? 0, redus.bits?[^1] ?? 0);
+		public override readonly int GetHashCode() =>
+			HashCode.Combine(shifts.GetHashCode(), redus.GetHashCode());
 		public override readonly bool Equals(object o) =>
 			o is Clash c && redus.Same(c.redus) && shifts.Same(c.shifts);
 	}
@@ -242,7 +242,7 @@ public partial class SerMaker<K, N>
 			}
 			if (a[want].K) {
 				f.clashs[a[want].kx].shift = go;
-				f.clashs[a[want].kx].shifts.Use(alts.to).Or(a.index);
+				f.clashs[a[want].kx].shifts.Use(alts.via).Or(a.index);
 			}
 			else
 				f.goNs[a[want].nx] = go;
@@ -256,7 +256,7 @@ public partial class SerMaker<K, N>
 		if (forms.any)
 			return;
 		Items init = [];
-		AddItem(init, alts.head, Conx.l, KordXs.One(keys.to, Kordx.l), default, 1);
+		AddItem(init, alts.head, Conx.l, KordXs.One(keys.via, Kordx.l), default, 1);
 		AddForm(Closure(init));
 		foreach (var (f, x) in forms.Each()) {
 			if (x >= 32767) throw new("too many forms");
@@ -266,7 +266,7 @@ public partial class SerMaker<K, N>
 			foreach (var (a, want, heads, _) in f.Is)
 				if (want > a.to) // alt could be reduced
 					foreach (var head in heads)
-						f.clashs[head].redus.Use(alts.to).Or(a.index);
+						f.clashs[head].redus.Use(alts.via).Or(a.index);
 		if (dump)
 			Dump(forms);
 	}
@@ -309,7 +309,7 @@ public partial class SerMaker<K, N>
 						}
 					}
 					f.goKs[kx] = go;
-					clashs[c] = (KordXs.One(keys.to, kx), go);
+					clashs[c] = (KordXs.One(keys.via, kx), go);
 				}
 		// solved
 		var solvez = 0;
@@ -399,7 +399,7 @@ public partial class SerMaker<K, N>
 		StrMake err = new();
 		foreach (var (e, x) in es.Each())
 			err += x > ErrZ ? ErrEtc : err - ErrMore + err.F(Err, e.a, e.b, e.c);
-		if (err.Size > 0)
+		if (err.size > 0)
 			F.err = err;
 		else if (accept)
 			F.err = ErrEor;
