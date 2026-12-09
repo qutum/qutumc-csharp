@@ -58,7 +58,7 @@ public abstract class LerArr<L, Ls> : Lexer<L> where Ls : IArr<X<L>, L, X0>, new
 	protected Ls lexs;
 
 	public virtual void Dispose() { loc = X<L>.No; lexs = []; }
-	protected void Add(L lex) => lexs = (Ls)lexs._Add(lex);
+	protected void Add(L lex) => lexs = (Ls)lexs.Ad(lex);
 
 	public abstract bool Next();
 	public X<L> Loc() => loc;

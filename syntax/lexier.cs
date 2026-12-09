@@ -54,39 +54,20 @@ using One = ByteSet.One;
 	TIL		~
 */
 
-public static class LexIs
+public static partial class LexIn
 {
-	extension(K aim)
-	{
-		public IEnumerable<K> GroupEach(bool kinds = false)
-		{
-			HashSet<K> ks = kinds ? [] : null;
-			foreach (var key in Enum.GetValues<K>())
-				if (key.InGroupAll(aim)) {
-					yield return key;
-					if (kinds && key.InKind() is var k and > 0)
-						ks.Add((K)k);
-				}
-			if (kinds)
-				foreach (var k in ks)
-					yield return k;
-		}
-		public bool IsGroup() => (byte)aim == 0;
-		public bool IsKind() => (ushort)aim is > 0 and < 16;
-		public bool IsSingle() => (ushort)aim is >= 16 and <= 255;
-	}
-
 	extension(K key)
 	{
+		public bool IsGroup() => (byte)key == 0;
+		public bool IsKind() => (ushort)key is > 0 and < 16;
+		public bool IsSingle() => (ushort)key is >= 16 and <= 255;
 		public bool InGroup(K aim) => (int)(key & aim) != 0;
 		public bool InGroupAll(K aim) => (int)(key & aim) == (int)aim;
 		public byte InKind() => (byte)((ushort)key >> 8);
 		public bool InKind(K aim) => (byte)((int)key >> ((int)key >> 24)) == (byte)aim;
-
-		public bool Is(K aim) =>
+		public bool In(K aim) =>
 			aim.IsGroup() ? key.InGroup(aim) : aim.IsKind() ? key.InKind(aim) : key == aim;
-
-		// key ordinal byte for single or which kind
+		/// <summary>key ordinal byte for single or which kind</summary>
 		public Kord Ordin() => (Kord)(byte)((int)key >> ((int)key >> 24));
 	}
 }
@@ -679,4 +660,22 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 
 	static readonly float[] Pows = [.. Enumerable.Range(0, 129)
 		.Select(x => BitConverter.Int32BitsToSingle(x + 127 << 23))];
+}
+
+public partial class LexIn
+{
+	public static IEnumerable<K> GroupEach(this K aim, bool kinds = false)
+	{
+		BitSet<int> ks = default;
+		if (kinds) ks.Use(15);
+		foreach (var key in Enum.GetValues<K>())
+			if (key.InGroupAll(aim)) {
+				yield return key;
+				if (kinds && key.InKind() is var k and > 0)
+					ks.Or(k);
+			}
+		if (kinds)
+			foreach (var k in ks)
+				yield return (K)k;
+	}
 }

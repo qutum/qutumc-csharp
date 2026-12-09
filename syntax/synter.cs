@@ -86,7 +86,7 @@ public partial class Synter : Synter<K, N, Synt, Lexier>
 				[K.LSB, .., N.exp, K.RSB].clash.recover.synt.label("square bracket") // main lex for recovery
 		;
 		// make
-		var m = new SerMaker<K, N>(gram, LexIs.Ordin, NameOrd);
+		var m = new SerMaker<K, N>(gram, LexIn.Ordin, NameOrd);
 		New = m.Make(out var _);
 #if DEBUG
 		mer = m;

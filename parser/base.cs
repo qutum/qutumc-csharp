@@ -156,7 +156,7 @@ public interface IArr<X, T, On> : IJot<X>, IEnum<T>
 	/// <summary>read or write on <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
 	ref T Tail(X x);
 
-	IArr<X, T, On> _Add(T d);
+	IArr<X, T, On> Ad(T d);
 
 	/// <summary>copy to 0 based span</summary>
 	IArr<X, T, On> CopyTo(Span<T> s);
@@ -211,27 +211,32 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	/// <summary>array with an actual one and jot</summary>
 	public Arr(T[] s, Jot<X> j) { this.s = s; this.j = j; _ = Span; }
 
-	internal Arr<X, T, On> _Add(T d)
+	/// <summary>add a data after tail, resize the actual array if required; implicit 'ref this'</summary>
+	public Arr<X, T, On> Ad(T d)
 	{
-		_More(1); s[+j.to] = d;
+		More(default(X) + 1); s[+j.to] = d;
 		return this;
 	}
-	IArr<X, T, On> IArr<X, T, On>._Add(T d) => _Add(d);
-	internal Arr<X, T, On> _More(int z)
+	IArr<X, T, On> IArr<X, T, On>.Ad(T d) => Ad(d);
+	/// <summary>extend jot for more data after tail; implicit 'ref this'</summary>
+	public Arr<X, T, On> More(X z)
 	{
-		if (z <= 0) return this;
-		if (+(j.via += z) > s.Length)
+		if (+z <= 0) return this;
+		if (+(j.via += +z) > s.Length)
 			Array.Resize(ref s, Math.Max(+j.via, s.Length + s.Length >> 2) + 4095 & ~4095);
 		return this;
 	}
-	internal Arr<X, T, On> _Less(int z)
+	/// <summary>shrink jot for less data before tail; implicit 'ref this'</summary>
+	public Arr<X, T, On> Less(X z)
 	{
-		if (z <= 0) return this;
-		X v = j.via + -z; if (+v < +j.on) throw new ArithmeticException();
+		if (+z <= 0) return this;
+		X v = j.via + -+z; if (+v < +j.on) throw new ArithmeticException();
 		j.via = v; return this;
 	}
-	internal Arr<X, T, On> _Drop(X x) => _Drop((x, x, ..));
-	internal Arr<X, T, On> _Drop(Jot<X> j)
+	/// <summary>drop a data, move data else; implicit 'ref this'</summary>
+	public Arr<X, T, On> Drop(X x) => Drop((x, x, ..));
+	/// <summary>drop jot of data, move data else; implicit 'ref this'</summary>
+	public Arr<X, T, On> Drop(Jot<X> j)
 	{
 		if (j.nil) return this;
 		j = (Jot<X>)this.j.At(j - On.J<X>());
@@ -239,7 +244,8 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 		this.j.via += -+j.size;
 		return this;
 	}
-	internal Arr<X, T, On> _Clear()
+	/// <summary>drop all data, zero jot; implicit 'ref this'</summary>
+	public Arr<X, T, On> Clear()
 	{
 		if (s.Length <= 1024) Array.Clear(s); else s = empty;
 		j = On.J<X>(); return this;
@@ -338,26 +344,28 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 		if (+j.size > s.Length) throw new ArgumentException("jot size");
 	}
 
-	internal Buf<X, T, On> _Add(T d)
+	/// <summary>add a data after tail; on may changes for fixed length tails; implicit 'ref this'</summary>
+	public Buf<X, T, On> Ad(T d)
 	{
 		s[+j.via & s.Length - 1] = d; j.via += 1;
 		if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
 		return this;
 	}
-	IArr<X, T, On> IArr<X, T, On>._Add(T d) => _Add(d);
-	internal Buf<X, T, On> _More(int z)
+	IArr<X, T, On> IArr<X, T, On>.Ad(T d) => Ad(d);
+	public Buf<X, T, On> More(X z)
 	{
-		if (z <= 0) return this;
-		j.via = checked(j.via + z); if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
+		if (+z <= 0) return this;
+		j.via = checked(j.via + +z); if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
 		return this;
 	}
-	internal Buf<X, T, On> _Less(int z)
+	public Buf<X, T, On> Less(X z)
 	{
-		if (z <= 0) return this;
-		X v = j.via + -z; if (+v < On.I) throw new ArithmeticException();
+		if (+z <= 0) return this;
+		X v = j.via + -+z; if (+v < On.I) throw new ArithmeticException();
 		j.via = v; if (+v < +j.on) j.on = v; return this;
 	}
-	internal Buf<X, T, On> _Clear()
+	/// <summary>drop all data, zero jot; implicit 'ref this'</summary>
+	public Buf<X, T, On> Clear()
 	{
 		Array.Clear(s); j = On.J<X>(); return this;
 	}
@@ -389,54 +397,6 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 	}
 }
 
-public static partial class Extension
-{
-	/// <summary>add a data after tail, resize the actual array if required; use 'ref this'</summary>
-	public static Arr<X, T, On> Ad<X, T, On>(ref this Arr<X, T, On> s, T d) // not 'Add' to deny [..data] to call each Add
-		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
-		=> s._Add(d);
-	/// <summary>extend jot for more data after tail; use 'ref this'</summary>
-	public static Arr<X, T, On> More<X, T, On>(ref this Arr<X, T, On> s, X z)
-		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
-		=> s._More(+z);
-	/// <summary>shrink jot for less data before tail; use 'ref this'</summary>
-	public static Arr<X, T, On> Less<X, T, On>(ref this Arr<X, T, On> s, X z)
-		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
-		=> s._Less(+z);
-	/// <summary>drop a data, move data else; use 'ref this'</summary>
-	public static Arr<X, T, On> Drop<X, T, On>(ref this Arr<X, T, On> s, X x)
-		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
-		=> s._Drop(x);
-	/// <summary>drop a jot of data, move data else; use 'ref this'</summary>
-	public static Arr<X, T, On> Drop<X, T, On>(ref this Arr<X, T, On> s, Jot<X> j)
-		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
-		=> s._Drop(j);
-	/// <summary>drop all data, zero jot; use 'ref this'</summary>
-	public static Arr<X, T, On> Clear<X, T, On>(ref this Arr<X, T, On> s)
-		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
-		=> s._Clear();
-	//BUG: C#14 'extension(ref)': a.Ad() ok, but b.a.Ad() fail; 'static (ref this)' above no bug
-	//extension<X, T>(ref Arr<X, T, On> s)
-	//	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : ConstOn
-	//{
-	//	public Arr<X, T, On> Ad(T d) => s = s._Add(d); // not 'Add' to deny [..data] to call each Add
-	//	public Arr<X, T, On> More(X z) => s = s._More(+z);
-	//	public Arr<X, T, On> Less(X z) => s = s._Less(+z);
-	//	public Arr<X, T, On> Drop(X x) => s = s._Drop(x);
-	//	public Arr<X, T, On> Drop(Jot<X> j) => s = s._Drop(j);
-	//	public Arr<X, T, On> Clear() => s = s._Clear();
-	//}
-
-	/// <summary>add a data after tail, resize the actual array if required; use 'ref this'</summary>
-	public static Buf<X, T, On> Ad<X, T, On>(ref this Buf<X, T, On> s, T d) // not 'Add' to deny [..data] to call each Add
-		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
-		=> s._Add(d);
-	/// <summary>drop all data, zero jot; use 'ref this'</summary>
-	public static Buf<X, T, On> Clear<X, T, On>(ref this Buf<X, T, On> s)
-		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
-		=> s._Clear();
-}
-
 /// <summary>array jot at typed index (or int); no need 'ref this' vs <see cref="Arr{X, T, On}"/>;
 /// X: typed index; On: which based</summary>
 public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T, On>
@@ -462,7 +422,7 @@ public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T,
 
 	/// <summary>add a data after tail, resize the actual array if required</summary>
 	public L Ad(T d) { s.Ad(d); return (L)this; } // not 'Add' to deny [..data] to call each Add
-	IArr<X, T, On> IArr<X, T, On>._Add(T d) => Ad(d);
+	IArr<X, T, On> IArr<X, T, On>.Ad(T d) => Ad(d);
 	/// <summary>extend jot for more data after tail</summary>
 	public L More(X z) { s.More(z); return (L)this; }
 	/// <summary>shrink jot for less data before tail</summary>
