@@ -6,10 +6,6 @@
 //
 namespace qutum.syntax;
 
-using K = Lek;
-using N = Syn;
-using Nord = ushort;
-
 public enum Syn : Nord
 {
 	__ = default,
@@ -24,10 +20,7 @@ public enum Syn : Nord
 
 public partial class Synter
 {
-	static Synter()
-	{
-		// syntax grammar
-		var gram = new SynGram<K, N>()
+	static SynGram<K, N> Grammer => new SynGram<K, N>()
 		.n(N.qutum)._[N.Block].synt
 		.n(N.Block)._[N.block]._[[]]
 		.n(N.block)._[N.sen, N.with, N.Block].syntRight.label("block")
@@ -44,7 +37,7 @@ public partial class Synter
 				[K.INDJ, N.jbin, .., K.EOL, N.block, K.DED].recover.synt.label("junction")
 				[K.INDJ, K.LSB, .., N.jsqu, K.DED].synt
 				[K.INDJ, N.jpost, K.EOL, N.Block, K.DED].synt
-		.n(N.jbin).__.Alts(K.Bin)
+		.n(N.jbin).__.GroupEach(K.Bin)
 		.n(N.Jsqu).__[N.exp, K.RSB, K.EOL].recover.label("bracket junction")
 		.n(N.jpost)._[K.POST, ..].synt._[K.POST, .., N.jpost].syntRight
 
@@ -78,5 +71,4 @@ public partial class Synter
 		.n(N.squ)
 				[K.LSB, .., N.exp, K.RSB].clash.recover.synt.label("square bracket") // main lex for recovery
 		;
-	}
 }

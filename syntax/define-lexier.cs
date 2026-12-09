@@ -4,20 +4,22 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
+global using qutum.parser;
+global using System;
+global using System.Collections.Generic;
+global using System.Linq;
+global using System.Text;
 global using Bytex = qutum.parser.X<byte>;
 global using JotBx = qutum.parser.Jot<qutum.parser.X<byte>>;
+global using K = qutum.syntax.Lek;
+global using Kord = char;
 global using Lexix = qutum.parser.X<qutum.parser.Lexi<qutum.syntax.Lek>>;
-using qutum.parser;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+global using N = qutum.syntax.Syn;
+global using Nord = ushort;
 
 namespace qutum.syntax;
 
 using B = ByteSet;
-using K = Lek;
-using Kord = char;
 using One = ByteSet.One;
 
 /*	EXC		!	NOT
@@ -131,7 +133,7 @@ public enum Lek : int
 // lexic parser
 public partial class Lexier
 {
-	static readonly LexGram<K> Grammar = new LexGram<K>()
+	static LexGram<K> Grammar => new LexGram<K>()
 		.k(K.INP).w[","].k(K.QUO).w["="]
 
 		.k(K.OR).w["|"].k(K.XOR).w["!="].k(K.AND).w["&"].k(K.NOT).w["!"]

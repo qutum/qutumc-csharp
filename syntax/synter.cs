@@ -10,12 +10,12 @@ public class Synt : Synt<N, Synt, Lexi<K>>
 {
 }
 
-public partial class Synter : Synter<K, N, Synt, Lexier>
+public sealed partial class Synter : Synter<K, N, Synt, Lexier>
 {
 	static Synter()
 	{
 		// make
-		var m = new SerMaker<K, N>(gram, LexIn.Ordin, NameOrd);
+		var m = new SerMaker<K, N>(Grammer, LexIn.Ordin, NameOrd);
 		New = m.Make(out var _);
 #if DEBUG
 		mer = m;
@@ -48,9 +48,9 @@ public partial class Synter : Synter<K, N, Synt, Lexier>
 	}
 }
 
-file static class Extension
+internal static class Extension
 {
-	public static SynGram<K, N> Alts(this SynGram<K, N> gram, K group)
+	public static SynGram<K, N> GroupEach(this SynGram<K, N> gram, K group)
 	{
 		foreach (var k in group.GroupEach(true))
 			if (k.IsKind() || k.IsSingle())
