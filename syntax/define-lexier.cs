@@ -1,0 +1,194 @@
+//
+// Qutum 10 Compiler
+// Copyright 2008-2027 Qianyan Cai
+// Under the terms of the GNU General Public License version 3
+// http://qutum.com  http://qutum.cn
+//
+global using Bytex = qutum.parser.X<byte>;
+global using JotBx = qutum.parser.Jot<qutum.parser.X<byte>>;
+global using Lexix = qutum.parser.X<qutum.parser.Lexi<qutum.syntax.Lek>>;
+using qutum.parser;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+
+namespace qutum.syntax;
+
+using B = ByteSet;
+using K = Lek;
+using Kord = char;
+using One = ByteSet.One;
+
+/*	EXC		!	NOT
+	QUO		"	STR?
+	NUM		#	COM (HASH)
+	DOL		$
+	PER		%	MOD
+	AMP		&	AND
+	APO		'	STR?
+	LP		(	LP
+	RP		)	RP
+	AST		*	MUL
+	PLUS	+	ADD,POSI
+	COM		,	INP
+	HYP		-	SUB,NEGA
+	DOT		.	RUN
+	SLA		/	DIV
+	COL		:
+	SCOL	;
+	LT		<	LT
+	EQ		=	quote
+	GT		>	GT
+	QUE		?
+	AT		@
+	LSB		[	LSB
+	BSLA	\	byte block
+	RSB		]	RSB
+	HAT		^
+	UND		_	NAME
+	BAPO	`	PATH
+	LCB		{	LCB
+	VER		|	OR
+	RCB		}	RCB
+	TIL		~
+*/
+
+public static partial class LexIn
+{
+	extension(K key)
+	{
+		public bool IsGroup() => (byte)key == 0;
+		public bool IsKind() => (ushort)key is > 0 and < 16;
+		public bool IsSingle() => (ushort)key is >= 16 and <= 255;
+		public bool InGroup(K aim) => (int)(key & aim) != 0;
+		public bool InGroupAll(K aim) => (int)(key & aim) == (int)aim;
+		public byte InKind() => (byte)((ushort)key >> 8);
+		public bool InKind(K aim) => (byte)((int)key >> ((int)key >> 24)) == (byte)aim;
+		public bool In(K aim) =>
+			aim.IsGroup() ? key.InGroup(aim) : aim.IsKind() ? key.InKind(aim) : key == aim;
+		/// <summary>key ordinal byte for single or which kind</summary>
+		public Kord Ordin() => (Kord)(byte)((int)key >> ((int)key >> 24));
+	}
+}
+
+// lexemes
+public enum Lek : int
+{
+	// 0 for end of read
+	// kinds, 255<<8
+	LIT = 1, // literals
+	BIN1,
+	BIN2,
+	BIN3,  // logical binary operators
+	BIN4,  // comparison binary operators
+	BIN53, // arithmetic binary operators
+	BIN57, // arithmetic binary operators
+	BIN67, // bitwise binary operators
+	BIN7,
+	PRE,   // prefix operators
+	POST,  // postfix operators
+	POSTD, // dense postfix operators
+
+	// singles
+	QUO = 16,
+	// singles in proem, phrase, binary groups
+	INP = Bin | QUO + 1 & 255, ORB, XORB,
+	LP = Proem | XORB + 1 & 255, LCB, LSB = Junct | LCB + 1,
+	RP = Phr | LSB + 1 & 255, RCB, RSB,
+	// singles of blank group
+	EOL = Blank | RSB + 1 & 255, IND, INDR, DED, DEDR, INDJ,
+	SP, COM, COMB, PATH, DEC, HEX,
+
+	// inside one kind
+	// literal
+	STR = Phr | Kind | LIT << 8 | 1, STRB, NAME, INT, FLOAT,
+	// logical
+	OR = Bin | Kind | BIN3 << 8 | 1, XOR, AND,
+	// comparison
+	EQ = Bin | Kind | BIN4 << 8 | 1, UEQ, LEQ, GEQ, LT, GT,
+	// arithmetic
+	ADD = Bin | Kind | BIN53 << 8 | 1, SUB,
+	MUL = Bin | Kind | BIN57 << 8 | 1, DIV, MOD, DIVF, MODF,
+	// bitwise
+	SHL = Bin | Kind | BIN67 << 8 | 1, SHR, ANDB,
+	// prefix: logical, arithmetic, bitwise
+	NOT = Proem | Kind | PRE << 8 | 1, POSI, NEGA, NOTB,
+	// postfix
+	RUN = Phr | Junct | Kind | POST << 8 | 1,
+	// dense postfix
+	RUND = POSTD << 8 | POST << 8 ^ RUN,
+
+	// multi groups, 255<<16
+	Proem  /**/= 0x_01_0000, // proem
+	Phr    /**/= 0x_02_0000, // phrase
+	Junct  /**/= 0x_04_0000, // junct
+	Bin    /**/= 0x_08_0000 | Junct, // binary, also junct
+	Blank  /**/= 0x_80_0000, // blank
+	Kind   /**/= 0x800_0000, // inside one kind, 8<<24
+}
+
+// lexic parser
+public partial class Lexier
+{
+	static readonly LexGram<K> Grammar = new LexGram<K>()
+		.k(K.INP).w[","].k(K.QUO).w["="]
+
+		.k(K.OR).w["|"].k(K.XOR).w["!="].k(K.AND).w["&"].k(K.NOT).w["!"]
+
+		.k(K.EQ).w["=="].k(K.UEQ).w["/="]
+		.k(K.LEQ).w["<="].k(K.GEQ).w[">="].k(K.LT).w["<"].k(K.GT).w[">"]
+
+		.k(K.ADD).w["+"].k(K.SUB).w["-"]
+		.k(K.MUL).w["*"].k(K.DIV).w["/"].k(K.MOD).w["%"]
+		.k(K.DIVF).w["//"].k(K.MODF).w["%%"]
+
+		.k(K.ORB).w["||"].k(K.XORB).w["++"].k(K.ANDB).w["&&"].k(K.NOTB).w["--"]
+		.k(K.SHL).w["<<"].k(K.SHR).w[">>"]
+
+		.k(K.LP).w["("].k(K.LSB).w["["].k(K.LCB).w["{"]
+		.k(K.RP).w[")"].k(K.RSB).w["]"].k(K.RCB).w["}"]
+
+		.k(K.EOL).w["\n"]["\r\n"]
+		.k(K.SP).w[(One)" \t"] // [\s\t]  |+\s+|+\t+
+				.w[[]][" ", ..].loop["\t", ..].loop
+
+		.k(K.COM).w["##"] // ##  |[\A^\n]+
+				.w[[]][B.All - "\n", ..]
+		.k(K.COMB).w["\\", .., "#"] // \\+#  +#\\+|+#|+[\A^#]+
+				.w["#", "\\", ..].loop["#"].loop[B.All - "#", ..].loop
+
+		.k(K.STRB).w["\\", .., "\""] // \\+"  +"\\+|+"|+[\A^"]+
+				.w["\"", "\\", ..].loop["\""].loop[B.All - "\"", ..].loop
+		.k(K.STR).w["\""] // "  *"|\n|\r\n|+[\L^"\\]+|+\\[0tnr".`\\]|+\\x\x\x|+\\u\x\x\x\x
+				.redo[(One)"\"\n"]["\r\n"]
+					[B.Line - "\"\\", ..].loop
+					["\\", (One)"0tnr\".`\\"].loop
+					["\\x", B.Hex, B.Hex].loop["\\u", B.Hex, B.Hex, B.Hex, B.Hex].loop
+
+		.k(K.PATH).w["`"][".`"] // .?`  *`|\n|\r\n|+.|+[\L^.`\\]+|+\\[0tnr".`\\]|+\\x\x\x|+\\u\x\x\x\x
+				.redo[(One)"`\n"]["\r\n"]["."].loop
+					[B.Line - ".`\\", ..].loop
+					["\\", (One)"0tnr\".`\\"].loop
+					["\\x", B.Hex, B.Hex].loop["\\u", B.Hex, B.Hex, B.Hex, B.Hex].loop
+
+		.k(K.NAME).w[B.Alpha + "_"][B.Alpha + "_", B.Word, ..] // [\a_]\w*
+		.k(K.RUN).w["."] // .|.[\a_]\w*
+					[".", B.Alpha + "_"][".", B.Alpha + "_", B.Word, ..]
+
+		.k(K.HEX).w["0x"]["0X"] // 0[xX]  _*\x+  |+_*\x+  |.\x+  |+_+\x+  |[pP][\+\-]?\d+|[xX][\+\-]?\x+
+				.w[B.Hex]["_", .., B.Hex]
+				.w[[]][B.Hex, ..].loop["_", .., B.Hex, ..].loop
+				.w[[]][".", B.Hex, ..]
+				.w[[]]["_", .., B.Hex, ..].loop
+				.w[[]][(One)"pP", B.Dec, ..][(One)"pP", (One)"+-", B.Dec, ..]
+					[(One)"xX", B.Hex, ..][(One)"xX", (One)"+-", B.Hex, ..]
+		.k(K.DEC) // 0|[1-9]  |+_*\d+  |.\d+  |+_+\d+  |[eE][\+\-]?\d+  |[fF]
+				.w["0"][B.Dec - "0"]
+				.w[[]][B.Dec, ..].loop["_", .., B.Dec, ..].loop
+				.w[[]][".", B.Dec, ..]
+				.w[[]]["_", .., B.Dec, ..].loop
+				.w[[]][(One)"eE", B.Dec, ..][(One)"eE", (One)"+-", B.Dec, ..]
+				.w[[]][(One)"fF"]
+	;
+}
