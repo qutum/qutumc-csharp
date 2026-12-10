@@ -156,7 +156,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	public override void Dispose()
 	{
 		base.Dispose();
-		lexs = new(bufz); Add(new() { key = K.EOL }); // eol at start of read
+		lexs = new(bufz); Add(new() { key = K.EOL }); // eol at start of read, here size == 1
 		loc = Lexix.Z;
 		bs.Clear(); crlf = false; indent = 0; path.Clear();
 	}
@@ -183,7 +183,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	}
 	protected override void Eor(Bytex via)
 	{
-		if (lexs.to == 0 || lexs[lexs.to].key != K.EOL)
+		if (lexs.size == 1 || lexs[lexs.to].key != K.EOL)
 			Lexi(K.EOL, (via, via), null); // eol at end of read
 		Lexi(default, (via, via), null);
 	}
@@ -199,7 +199,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	protected override void Wad(K k, int wad, ref bool end, JotBx j)
 	{
 		object d = null;
-		if (lj.via.no) {
+		if (lj.via == Bytex._l) {
 			bs.Less(bs.via); path.Clear();
 		}
 		lj.via = j.via;

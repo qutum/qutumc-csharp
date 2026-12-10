@@ -124,7 +124,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	{
 		base.Dispose();
 		read?.Dispose(); read = null;
-		bs.Clear(); wj = default; lj = (Bytex.No, Bytex.No); errs?.Clear();
+		bs.Clear(); wj = default; lj = (Bytex._l, Bytex._l); errs?.Clear();
 	}
 
 	public override bool Next()
@@ -132,7 +132,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 		if (loc.IncLess(lexs.via)) return true;
 		var u = begin;
 	Wad: wj.on = wj.via;
-		if (lj.on.no) lj.on = wj.on;
+		if (lj.on == Bytex._l) lj.on = wj.on;
 	Next: if (wj.via >= bs.via)
 			if (read.Next())
 				bs.Ad(read.Lex());
@@ -153,8 +153,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 		}
 	Go: var go = u.go;
 		if (u.how.X(out var x)) { // failed to greedy
-			if (x == Bytex.Z)
-				x = BuildBack(u);
+			if (x.no) x = BuildBack(u);
 			wj.via -= x; u = u.go; go = u.go; // backward bytes directly
 		}
 		bool end;
@@ -168,7 +167,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 			WadErr(u.key, u.wad, end, wj.via < bs.via ? bs[wj.via] : -1, wj);
 			wj.via++; // shift a byte
 		}
-		if (end) lj = (Bytex.No, Bytex.No);
+		if (end) lj = (Bytex._l, Bytex._l);
 		if (go == begin && loc < lexs.via)
 			return true;
 		u = go;

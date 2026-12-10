@@ -96,7 +96,7 @@ public class TestSynter : IDisposable
 		}
 		ser = new(name => name[0], new(As, Fs, [])) { dump = 3 };
 	}
-	const int _ = -1;
+	static readonly int _ = +Formx.Z;
 	static readonly int r1 = R(1), r2 = R(2), r3 = R(3), r4 = R(4), r5 = R(5), r6 = R(6);
 	static int R(int alt) => +SerForm.Redu((Altx)alt);
 

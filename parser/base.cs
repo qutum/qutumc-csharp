@@ -12,16 +12,16 @@ public readonly partial struct X<_> : IUnaryPlusOperators<X<_>, int>,
 	IComparisonOperators<X<_>, X<_>, bool>, IComparable<X<_>>
 {
 	readonly int x;
-	/// <summary>!= -1</summary>
-	public readonly bool yes => x != -1;
-	/// <summary>== -1</summary>
-	public readonly bool no => x == -1;
+	/// <summary>!= 0</summary>
+	public readonly bool yes => x != 0;
+	/// <summary>== 0</summary>
+	public readonly bool no => x == 0;
 	/// <summary>0</summary>
 	public static readonly X<_> Z = default;
 	/// <summary>1</summary>
 	public static readonly X<_> l = Z + 1;
 	/// <summary>-1</summary>
-	public static readonly X<_> No = Z - 1;
+	public static readonly X<_> _l = Z - 1;
 
 	/// <summary>int index to this index</summary>
 	public X(int x) => this.x = x;

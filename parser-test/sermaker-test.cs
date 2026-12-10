@@ -39,14 +39,17 @@ public class TestSerMaker : IDisposable
 		var via = tests.First().Key.redus.via;
 		foreach (var (keys, redus, shifts) in aims) {
 			IsTrue(tests.TryGetValue(new() {
-				redus = new AltXs().Use(via).Or(redus.Select(a => (Altx)(a ^ a >> 15))),
+				redus = new AltXs().Use(via).Or(redus.Select(a => (Altx)(a ^ a >> 31))),
 				shifts = shifts == null ? default
-					: new AltXs().Use(via).Or(shifts.Select(a => (Altx)(a ^ a >> 15))),
+					: new AltXs().Use(via).Or(shifts.Select(a => (Altx)(a ^ a >> 31))),
 			}, out var t));
 			IsTrue(keys.SetEquals(mer.KeySet(t.keys)));
-			AreEqual(shifts?.Min() < 0 ? 0
-				: redus.Min() is var min and < 0 ? +SerForm.Redu((Altx)~min) : -1,
-				int.Min(+t.go, 0));
+			if (shifts?.Min() < 0)
+				IsTrue(t.go > Formx.Z);
+			else if (redus.Min() is var min and < 0)
+				AreEqual(SerForm.Redu((Altx)~min), t.go);
+			else
+				AreEqual(Formx.Z, t.go);
 		}
 	}
 

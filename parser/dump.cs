@@ -220,7 +220,7 @@ public partial class Synter<K, L, N, T, Ler>
 			if (f.other.yes)
 				_ = s - '\n' + "  redu " + (r = SerForm.Redu(f.other)) + " " + alts[r];
 			foreach (var (g, k) in f.goKs.Yes())
-				_ = s - '\n' + Dumper(k) + (g > Formx.No ? s + " shift " + g
+				_ = s - '\n' + Dumper(k) + (g > Formx.Z ? s + " shift " + g
 						: s + " redu " + (r = SerForm.Redu(g)) + " " + alts[r]);
 			foreach (var (g, n) in f.goNs.Yes())
 				_ = s - '\n' + Dumper(n) + " go " + g;
@@ -270,7 +270,7 @@ public partial class SynGram<K, N>
 					AltSynt.make => "+",
 					_ => throw new()
 				}
-				+ (lex != Conx.Z ? s + '.' + lex : s) + ' ' + label;
+				+ (lex.yes ? s + '.' + lex : s) + ' ' + label;
 		}
 	}
 }
@@ -326,7 +326,7 @@ public partial class SerMaker<K, N>
 				foreach (var a in c.redus)
 					env.WriteLine($"{(a == SerForm.Redu(go) ? "REDU" : "redu")} {a}  {alts[a]}");
 				foreach (var a in c.shifts)
-					env.WriteLine($"{(go > Formx.No ? "SHIFT" : "shift")} {a}  {alts[a]}");
+					env.WriteLine($"{(go > Formx.Z ? "SHIFT" : "shift")} {a}  {alts[a]}");
 			}
 		}
 	}

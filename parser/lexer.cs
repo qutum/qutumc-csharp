@@ -22,9 +22,9 @@ public interface Lexer<L> : IDisposable
 public class LerStr(string read) : Lexer<char>
 {
 	protected string read = read;
-	protected X<char> loc = X<char>.No;
+	protected X<char> loc = X<char>._l;
 
-	void IDisposable.Dispose() { read = null; loc = X<char>.No; }
+	void IDisposable.Dispose() { read = null; loc = X<char>._l; }
 
 	public bool Next() => loc.IncLess(new(read.Length));
 	public X<char> Loc() => loc;
@@ -39,9 +39,9 @@ public class LerStr(string read) : Lexer<char>
 public class LerByte(byte[] read) : Lexer<byte>
 {
 	protected byte[] read = read;
-	protected Bytex loc = Bytex.No;
+	protected Bytex loc = Bytex._l;
 
-	void IDisposable.Dispose() { read = null; loc = Bytex.No; }
+	void IDisposable.Dispose() { read = null; loc = Bytex._l; }
 
 	public bool Next() => loc.IncLess(new(read.Length));
 	public Bytex Loc() => loc;
@@ -57,7 +57,7 @@ public abstract class LerArr<L, Ls> : Lexer<L> where Ls : IArr<X<L>, L, X0>, new
 	protected X<L> loc; // lexs size, current loc
 	protected Ls lexs;
 
-	public virtual void Dispose() { loc = X<L>.No; lexs = []; }
+	public virtual void Dispose() { loc = X<L>._l; lexs = []; }
 	protected void Add(L lex) => lexs = (Ls)lexs.Ad(lex);
 
 	public abstract bool Next();

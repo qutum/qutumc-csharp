@@ -34,7 +34,7 @@ public partial class SynGram<K, N>
 		public readonly Nordx nx;
 		public readonly K k;
 		public readonly N n;
-		public readonly bool K => kx != Kordx.Z;
+		public readonly bool K => kx.yes;
 
 		public Con(Kordx x, K k) => (kx, nx, this.k) = (x, Nordx.Z, k);
 		public Con(Nordx x, N n) => (kx, nx, this.n) = (Kordx.Z, x, n);
@@ -53,7 +53,7 @@ public partial class SynGram<K, N>
 			p.Ad(a);
 			foreach (var c in cons)
 				if (c is Range)
-					a.lex = a.lex == Conx.Z ? a.to : throw new($"{p.name}.{p.size} lex {a.lex}");
+					a.lex = a.lex.no ? a.to : throw new($"{p.name}.{p.size} lex {a.lex}");
 				else if (c is K k)
 					a.Ad(new(Kordx.l, k));
 				else if (c is N n)
@@ -203,7 +203,6 @@ public partial class SerMaker<K, N>
 			goNs = new(names.size), goKs = new(keys.size),
 		};
 		forms.Ad(F);
-		F.goKs.Span.Fill(Formx.No); F.goNs.Span.Fill(Formx.No);
 		return F.index;
 	}
 
@@ -282,7 +281,7 @@ public partial class SerMaker<K, N>
 			foreach (var (c, kx) in f.clashs.Each())
 				// shift without clash
 				if (c.redus.nil)
-					f.goKs[kx] = c.shifts.nil ? Formx.No : c.shift;
+					f.goKs[kx] = c.shifts.nil ? Formx.Z : c.shift;
 				// reduce without clash
 				else if (c.shifts.nil && c.redus.Max() is Altx r && r == c.redus.Min()) // one redu
 					f.goKs[kx] = SerForm.Redu(r);
@@ -293,7 +292,7 @@ public partial class SerMaker<K, N>
 				}
 				// try to solve
 				else {
-					var go = Formx.No;
+					var go = Formx.Z;
 					if (c.redus.All(a => !alts[a].clash.Is(AltClash.reject))) {
 						Altx A(Altx a) => alts[a].clash.X(out var x) ? x : a;
 						r = c.redus.Max(); var ra = A(r);
@@ -360,7 +359,7 @@ public partial class SerMaker<K, N>
 	void Error(Form f, SerForm F)
 	{
 		bool accept = false;
-		if (F.goKs.Full().Select(go => go.fx).Where(x => x < Formx.No).May().Max() is Formx other)
+		if (F.goKs.Full().Select(go => go.fx).Where(x => x < Formx.Z).May().Max() is Formx other)
 			if (other == SerForm.Redu(Altx.l))
 				accept = true;
 			else // for error and recovery, form with any reduce will always reduce on error keys
