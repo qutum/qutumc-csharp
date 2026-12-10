@@ -18,7 +18,8 @@ public readonly partial struct EX<TE, TX>
 
 	public bool E(out TE e) { var ok = d < 0; e = ok ? (TE)(object)d : default; return ok; }
 	public bool X(out TX x) { var ok = d >= 0; x = ok ? default(TX) + d : default; return ok; }
-	public bool Is(TE e) => d < 0 && d == (int)(ValueType)e;
+	public bool Is(TE e) => d == (int)(ValueType)e;
+	public bool Is(TX x) => d == +x;
 
 	public static explicit operator TE(EX<TE, TX> ex) => (TE)(object)ex.d;
 	public static explicit operator TX(EX<TE, TX> ex) => default(TX) + ex.d;
@@ -241,14 +242,8 @@ public struct BitSet<X> : IJot<X>, IEnum<X>
 	readonly int len => bits?.Length ?? 0;
 	public override readonly int GetHashCode() => HashCode.Combine(bits?[0] ?? 0, bits?[^1] ?? 0);
 
-	public BitSet<X> Use(X via)
-	{
-		bits ??= new ulong[(+via + 63) >> 6]; return this;
-	}
-	public readonly BitSet<X> Or(X x)
-	{
-		bits[+x >> 6] |= 1UL << (+x & 63); return this;
-	}
+	public BitSet<X> Use(X via) { bits ??= new ulong[(+via + 63) >> 6]; return this; }
+	public readonly BitSet<X> Or(X x) { bits[+x >> 6] |= 1UL << (+x & 63); return this; }
 	public readonly bool Or(BitSet<X> s)
 	{
 		if (bits == s.bits) return false;
@@ -265,15 +260,15 @@ public struct BitSet<X> : IJot<X>, IEnum<X>
 	}
 	public readonly BitSet<X> NewOr(BitSet<X> s, bool may = false)
 	{
-		var p = bits; var q = s.bits; int y = len, z = s.len;
-		if (may ? p == q || z == 0 : y == 0 && z == 0)
+		var p = bits; var q = s.bits; int m = len, n = s.len;
+		if (may ? p == q || n == 0 : m == 0 && n == 0)
 			return this;
-		if (y > z)
-			(p, q, y, z) = (q, p, z, y);
-		BitSet<X> copy = new() { bits = new ulong[z] };
-		for (var x = 0; x < y; x++)
+		if (m > n)
+			(p, q, m, n) = (q, p, n, m);
+		BitSet<X> copy = new() { bits = new ulong[n] };
+		for (var x = 0; x < m; x++)
 			copy.bits[x] = p[x] | q[x];
-		for (var x = y; x < z; x++)
+		for (var x = m; x < n; x++)
 			copy.bits[x] = q[x];
 		return copy;
 	}

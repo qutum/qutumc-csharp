@@ -77,7 +77,7 @@ public partial class Lexier<K, Ls>
 		if (u.id == 0)
 			env.WriteLine($"{nameof(Lexier<,>)}.{nameof(Unit)}:");
 		env.WriteLine($"{u.id}: {u.Kw} " +
-			$"{(u.mode >= 0 ? "back" : u.mode == -1 ? "ok" : "err")}:{u.go.id} < {pre}");
+			$"{(u.how.X(out var x) ? "back" + x : u.how.Is(UnitHow.match) ? "ok" : "err")}:{u.go.id} < {pre}");
 		if (!us.ContainsKey(u.go))
 			us[u.go] = true; // not dumped yet
 		if (u.next == null)

@@ -95,8 +95,8 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 		internal Unit[] next; // [next unit of byte], byte >= 128: [128]
 		internal Unit go; // when next==null or next[byte]==null or backward
 						  // go.next != null, go to begin: eor or error
-		internal int mode; // match: -1, mismatch to error: -3, mismatch to backward bytes: >=0
-						   // no backward cross wads nor duplicate bytes
+		internal EX<UnitHow, Bytex> how; // match: -1, mismatch to error: -3, mismatch to backward bytes: >=0
+										 // no backward cross wads nor duplicate bytes
 
 		internal Unit(Lexier<K, Ls> l) => id = l.uid++;
 		internal string Kw => field ??= Kw(key, wad);
@@ -152,13 +152,13 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 				goto Next;
 		}
 	Go: var go = u.go;
-		if (u.mode >= 0) { // failed to greedy
-			if (u.mode == 0)
-				BuildBack(u);
-			wj.via -= u.mode; u = u.go; go = u.go; // backward bytes directly
+		if (u.how.X(out var x)) { // failed to greedy
+			if (x == Bytex.Z)
+				x = BuildBack(u);
+			wj.via -= x; u = u.go; go = u.go; // backward bytes directly
 		}
 		bool end;
-		if (u.mode == -1) { // match a wad 
+		if (u.how.Is(UnitHow.match)) { // match a wad 
 			end = go == begin;
 			Wad(u.key, u.wad, ref end, wj);
 			if (end) go = begin;
@@ -175,13 +175,14 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 		goto Wad;
 	}
 
-	private static void BuildBack(Unit u)
+	private static Bytex BuildBack(Unit u)
 	{
-		var go = u.go;
-		if (go.mode < 0) u.mode = 1;
-		else {
-			BuildBack(go); u.mode = go.mode + 1; u.go = go.go;
-		}
+		var go = u.go; Bytex x;
+		if (go.how.E(out _))
+			u.how = x = Bytex.l;
+		else
+			(u.how, u.go) = (x = BuildBack(go) + 1, go.go);
+		return x;
 	}
 
 	protected void BackByte(Bytex via)
@@ -253,12 +254,12 @@ public partial class Lexier<K, Ls>
 						if (wx == 1) throw new($"Empty altern in first wad {Kw(k, 1)}");
 						else if (wad.size == 1) throw new($"No byte in {Kw(k, wx)}");
 						else if (wad.redo) throw new($"Redo empty {Kw(k, wx)}.1");
-						else { first.go = firsts[wx + 1]; first.mode = -1; }
+						else { first.go = firsts[wx + 1]; first.how = UnitHow.match; }
 					else if (wad.redo) // shift read then redo wad like the begin
 						if (wx == 1) throw new($"Redo first wad {Kw(k, 1)}");
-						else { first.go = first; first.mode = -3; }
+						else { first.go = first; first.how = UnitHow.mismatch; }
 					else // no backward cross wads
-						{ first.go = begin; first.mode = -3; }
+						{ first.go = begin; first.how = UnitHow.mismatch; }
 				}
 				// build wad
 				foreach (var (wad, wx) in prod.Each()) {
@@ -304,18 +305,18 @@ public partial class Lexier<K, Ls>
 		void Byte(ByteSet.One bs, ref Unit u, K k, int wad, bool end, Unit ok, Unit dup)
 		{
 			// buid next
-			var go = u; var mode = 0; // mismatch to backward
+			var go = u; UnitHow how = default; // mismatch to backward
 			if (end) // is last byte of alt
-				{ go = ok; mode = -1; } // match wad
+				(go, how) = (ok, UnitHow.match); // match wad
 			else if (dup != null) // inside duplicate bytes
-				{ go = dup; mode = -3; } // mismatch to error
-			var next = Next(k, wad, u, bs.Span, go, mode, false);
+				(go, how) = (dup, UnitHow.mismatch); // mismatch to error
+			var next = Next(k, wad, u, bs.Span, go, how, false);
 			if (dup != null)
-				Next(k, wad, next, bs.Span, go, mode, true);
+				Next(k, wad, next, bs.Span, go, how, true);
 			u = next;
 		}
 
-		Unit Next(K key, int wad, Unit u, ReadOnlySpan<char> bs, Unit go, int mode, bool dup)
+		Unit Next(K key, int wad, Unit u, ReadOnlySpan<char> bs, Unit go, UnitHow how, bool dup)
 		{
 			Unit n = u.next?[bs[0]];
 			if (u.next == null)
@@ -328,10 +329,10 @@ public partial class Lexier<K, Ls>
 							+ " must be the same or distinct");
 			if (n == null) {
 				n = dup ? u // duplicate bytes
-					: new Unit(ler) { key = key, wad = wad, prez = bs.Length, go = go, mode = mode };
+					: new Unit(ler) { key = key, wad = wad, prez = bs.Length, go = go, how = how };
 				for (int x = 0; x < bs.Length; x++)
 					u.next[bs[x]] = n;
-				if (dup && u.mode == -1 && mode == -3)
+				if (dup && u.how.Is(UnitHow.match) && how == UnitHow.mismatch)
 					throw new($"{Kw(key, wad)} and {u.Kw} clash over byte dup");
 			}
 			else if (n.prez != bs.Length) // all already nexts must be the same
@@ -340,23 +341,27 @@ public partial class Lexier<K, Ls>
 			else if (dup != (n == u)) // already exist next must not clash
 				throw new($"{Kw(key, wad)} and {n.Kw} clash over dup byte");
 			else if (!dup)
-				Mode(key, wad, n, go, mode); // check mode for already exist next
+				How(key, wad, n, go, how); // check for already exist next
 			return n;
 		}
 
-		static void Mode(K key, int wad, Unit u, Unit go, int mode)
+		static void How(K key, int wad, Unit u, Unit go, UnitHow how)
 		{
-			if (u.mode + mode == -2) // both match
+			// both match
+			if (u.how.Is(UnitHow.match) && how == UnitHow.match)
 				throw new($"{Kw(key, wad)} and {u.Kw} clash over match");
-			if (u.mode + mode == -6 && u.go != go) // both error
+			// both error
+			if (u.how.Is(UnitHow.mismatch) && how == UnitHow.mismatch && u.go != go)
 				throw new($"{Kw(key, wad)} and {u.Kw} clash over error");
-			if (u.mode + mode == -3) // error and backward
+			// error and backward
+			if (u.how.Is(UnitHow.mismatch) && how == default || u.how.Is(Bytex.Z) && how == UnitHow.mismatch)
 				throw new($"{Kw(key, wad)} and {u.Kw} clash over duplicate");
-			if (u.mode == 0 && mode != 0) {
-				u.key = key; u.wad = wad; u.go = go; u.mode = mode;
+			// ok
+			if (u.how.Is(Bytex.Z) && how != default) {
+				u.key = key; u.wad = wad; u.go = go; u.how = how;
 			}
-			else if (u.mode == -3 && mode == -1) {
-				u.go = go; u.mode = mode;
+			else if (u.how.Is(UnitHow.mismatch) && how == UnitHow.match) {
+				u.go = go; u.how = how;
 			}
 		}
 	}

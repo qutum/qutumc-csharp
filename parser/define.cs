@@ -44,6 +44,11 @@ global using Stax = qutum.parser.X<qutum.parser.Stack<char, qutum.parser.SyntStr
 
 namespace qutum.parser;
 
+internal enum UnitHow : int
+{
+	match = -1, mismatch = -3,
+}
+
 /// <summary>make synt for alt</summary>
 public enum AltSynt : sbyte
 {
