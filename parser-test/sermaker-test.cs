@@ -32,7 +32,7 @@ public class TestSerMaker : IDisposable
 		AreEqual(first, string.Join(" ", test.first.Order()));
 	}
 
-	void ClashEq(params (HashSet<char>, int[] redus, int[] shifts)[] aims)
+	void ClashEq(params ReadOnlySpan<(HashSet<char>, int[] redus, int[] shifts)> aims)
 	{
 		var tests = mer.Clashs();
 		HasCount(tests.Count, aims);

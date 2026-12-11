@@ -59,7 +59,7 @@ public partial class LexGram<K> where K : struct
 	public LexGram<K> redo { get { prods.tail.Ad(new() { redo = true }); return this; } }
 	// add a altern to latest wad
 	// string : byte sequence, ByteSet.One : one byte set, .. : duplicate
-	public LexGram<K> this[params object[] cons] {
+	public LexGram<K> this[params ReadOnlySpan<object> cons] {
 		get {
 			Alt a = [];
 			prods.tail.tail.Ad(a);

@@ -18,11 +18,39 @@ public readonly partial struct EX<TE, TX>
 
 	public bool E(out TE e) { var ok = d < 0; e = ok ? (TE)(object)d : default; return ok; }
 	public bool X(out TX x) { var ok = d >= 0; x = ok ? default(TX) + d : default; return ok; }
+	public bool E(out TE e, out TX x) => d < 0 ? (e = (TE)(object)d, x = default, ok: true).ok
+												: (x = default(TX) + d, e = default, ok: false).ok;
+	public bool X(out TX x, out TE e) => d >= 0 ? (x = default(TX) + d, e = default, ok: true).ok
+												: (e = (TE)(object)d, x = default, ok: false).ok;
 	public bool Is(TE e) => d == (int)(ValueType)e;
 	public bool Is(TX x) => d == +x;
-
 	public static explicit operator TE(EX<TE, TX> ex) => (TE)(object)ex.d;
 	public static explicit operator TX(EX<TE, TX> ex) => default(TX) + ex.d;
+}
+
+public readonly partial struct XX<A, B>
+	where A : IUnaryPlusOperators<A, int>, IAdditionOperators<A, int, A>
+	where B : IUnaryPlusOperators<B, int>, IAdditionOperators<B, int, B>
+{
+	readonly int d;
+
+	private XX(A a) => d = +a;
+	private XX(B b) => d = -+b;
+	public static implicit operator XX<A, B>(A a) => new(a);
+	public static implicit operator XX<A, B>(B b) => new(b);
+
+	public bool yes => d != 0;
+	public bool no => d == 0;
+	public bool X(out A a) { var ok = d > 0; a = ok ? default(A) + d : default; return ok; }
+	public bool X(out B b) { var ok = d < 0; b = ok ? default(B) + -d : default; return ok; }
+	public bool X(out A a, out B b) => d > 0 ? (a = default(A) + d, b = default, ok: true).ok
+												: (b = default(B) + -d, a = default, ok: false).ok;
+	public bool X(out B b, out A a) => d < 0 ? (b = default(B) + -d, a = default, ok: true).ok
+												: (a = default(A) + d, b = default, ok: false).ok;
+	public bool Is(A a) => d == +a;
+	public bool Is(B b) => d == -+b;
+	public static explicit operator A(XX<A, B> xx) => default(A) + xx.d;
+	public static explicit operator B(XX<A, B> xx) => default(B) + -xx.d;
 }
 
 public static partial class Extension
@@ -321,7 +349,7 @@ public readonly struct StrMake
 		return s;
 	}
 	public static StrMake operator -(StrMake s, object d) => s.s.Length > 0 ? s + d : s;
-	public StrMake F(string format, params object[] args)
+	public StrMake F(string format, params ReadOnlySpan<object> args)
 	{
 		s.AppendFormat(format, args); return this;
 	}
@@ -464,7 +492,7 @@ public class IndWriter(TextWriter output) : StringWriter, IDisposable
 	{
 		base.WriteLine(format, arg0, arg1, arg2); Flush();
 	}
-	public override void WriteLine(string format, params object[] arg)
+	public override void WriteLine(string format, params ReadOnlySpan<object> arg)
 	{
 		base.WriteLine(format, arg); Flush();
 	}

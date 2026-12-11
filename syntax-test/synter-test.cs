@@ -61,7 +61,7 @@ public readonly struct Ser(Synt t, Synter s)
 		}), s.dumper(t.info));
 		return this;
 	}
-	public Ser D(params object[] Ds)
+	public Ser D(params ReadOnlySpan<object> Ds)
 	{
 		var ds = new Arr<int, Lexi<K>, X0>(Ds.Length, default);
 		foreach (var d in Ds)

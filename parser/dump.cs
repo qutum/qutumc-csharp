@@ -76,8 +76,8 @@ public partial class Lexier<K, Ls>
 		us[u] = false; // dumped
 		if (u.id == 0)
 			env.WriteLine($"{nameof(Lexier<,>)}.{nameof(Unit)}:");
-		env.WriteLine($"{u.id}: {u.Kw} " +
-			$"{(u.how.X(out var x) ? "back" + x : u.how.Is(UnitHow.match) ? "ok" : "err")}:{u.go.id} < {pre}");
+		env.WriteLine($"{u.id}: {u.Kw} " + $"{(
+			u.how.X(out var x) ? "back" + x : u.how.Is(UnitHow.match) ? "ok" : "err")}:{u.go.id} < {pre}");
 		if (!us.ContainsKey(u.go))
 			us[u.go] = true; // not dumped yet
 		if (u.next == null)
@@ -261,16 +261,15 @@ public partial class SynGram<K, N>
 					AltClash.left => "<",
 					AltClash.right => ">",
 					_ => throw new()
-				} : "^")
-				+ (rec ? "!!" : "") + synt switch {
+				} : "^") + (rec ? "!!" : "")
+				+ synt switch {
 					AltSynt.ser => "",
 					AltSynt.omit => "-",
 					AltSynt.left => "(",
 					AltSynt.right => ")",
 					AltSynt.make => "+",
 					_ => throw new()
-				}
-				+ (lex.yes ? s + '.' + lex : s) + ' ' + label;
+				} + (lex.yes ? s + '.' + lex : s) + ' ' + label;
 		}
 	}
 }
@@ -283,7 +282,7 @@ public partial class SerMaker<K, N>
 	{
 		StrMake s = default;
 		if (d is SynGram<K, N>.Con con)
-			d = con.K ? con.k : con.n;
+			d = con.K(out _) ? con.k : con.n;
 		if (d is K key)
 			return key.Equals(default(K)) ? "eor" : ByteSet.Esc(key);
 		if (d is (IEnumerable<K> keys2, StrMake s2))

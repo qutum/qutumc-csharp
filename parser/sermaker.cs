@@ -30,14 +30,16 @@ public partial class SynGram<K, N>
 	}
 	public readonly struct Con
 	{
-		public readonly Kordx kx;
-		public readonly Nordx nx;
+		public readonly XX<Kordx, Nordx> x;
 		public readonly K k;
 		public readonly N n;
-		public readonly bool K => kx.yes;
+		public readonly bool K(out Kordx kx) => x.X(out kx);
+		public readonly bool N(out Nordx nx) => x.X(out nx);
+		public readonly bool K(out Kordx kx, out Nordx nx) => x.X(out kx, out nx);
+		public readonly bool N(out Nordx nx, out Kordx kx) => x.X(out nx, out kx);
 
-		public Con(Kordx x, K k) => (kx, nx, this.k) = (x, Nordx.Z, k);
-		public Con(Nordx x, N n) => (kx, nx, this.n) = (Kordx.Z, x, n);
+		public Con(Kordx x, K k) => (this.x, this.k) = (x, k);
+		public Con(Nordx x, N n) => (this.x, this.n) = (x, n);
 	}
 
 	public SynGram<K, N> n(N name, string label = null, bool labelYes = true)
@@ -46,7 +48,7 @@ public partial class SynGram<K, N>
 	}
 
 	// K : lexic key, N : syntax name, .. : latest is main lex
-	public SynGram<K, N> this[params object[] cons] {
+	public SynGram<K, N> this[params ReadOnlySpan<object> cons] {
 		get {
 			var p = prods.tail;
 			Alt a = new() { name = p.name, label = p.labelYes ? p.label : null };
@@ -113,8 +115,8 @@ public partial class SerMaker<K, N>
 				var nf = firsts[nx].first.Use(keys.via);
 				foreach (var a in p) {
 					foreach (var c in a) {
-						var (ce, cf) = c.K ? (false, KordXs.One(keys.via, c.kx))
-							: firsts[c.nx];
+						var (ce, cf) = c.K(out var ckx, out var cnx) ? (false, KordXs.One(keys.via, ckx))
+							: firsts[cnx];
 						loop |= nf.Or(cf);
 						if (!ce)
 							goto A;
@@ -128,10 +130,10 @@ public partial class SerMaker<K, N>
 			var fs = firstAs[x] = new(a.size + 1);
 			fs.tail.empty = true;
 			for (var want = a.to; want > 1; want--)
-				if (a[want].K)
-					fs[want] = (false, KordXs.One(keys.via, a[want].kx));
+				if (a[want].K(out var kx, out var nx))
+					fs[want] = (false, KordXs.One(keys.via, kx));
 				else {
-					var (e, f) = firsts[a[want].nx];
+					var (e, f) = firsts[nx];
 					fs[want] = !e ? (e, f) : (fs[want + 1].empty, f.NewOr(fs[want + 1].first, true));
 				}
 		}
@@ -212,10 +214,10 @@ public partial class SerMaker<K, N>
 		void Item(Itemx x)
 		{
 			var (a, want, heads, clo) = Is[x];
-			if (want > a.to || a[want].K)
+			if (want > a.to || a[want].K(out _, out var nx))
 				return;
 			var (e, f) = firstAs[a.index][want + 1];
-			foreach (var A in prods[a[want].nx])
+			foreach (var A in prods[nx])
 				if (AddItem(Is, A, Conx.l, f, e ? heads : default, clo + 1) is var y && y > Itemx.Z)
 					addHeads.Ad(y);
 		}
@@ -239,12 +241,12 @@ public partial class SerMaker<K, N>
 				}
 				addGos.Add(a[want], go = AddForm(Closure(js)));
 			}
-			if (a[want].K) {
-				f.clashs[a[want].kx].shift = go;
-				f.clashs[a[want].kx].shifts.Use(alts.via).Or(a.index);
+			if (a[want].N(out var nx, out var kx))
+				f.goNs[nx] = go;
+			else  {
+				f.clashs[kx].shift = go;
+				f.clashs[kx].shifts.Use(alts.via).Or(a.index);
 			}
-			else
-				f.goNs[a[want].nx] = go;
 		}
 		addGos.Clear();
 	}
@@ -389,7 +391,7 @@ public partial class SerMaker<K, N>
 			if (clo < (cloMax = int.Max(cloMax, clo))) continue;
 			// label or name wants name or key, no duplicate
 			var e = (alts[ax].label ?? prods[Name(alts[ax].name)].label ?? alts[ax].name.ToString(),
-				con.K ? Dumper(con) : prods[con.nx].label ?? con.n.ToString(),
+				con.K(out _, out var nx) ? Dumper(con) : prods[nx].label ?? con.n.ToString(),
 				debug ? (lab ? "l" : "", clo, bias, ax) : default);
 			if (es.Span.IndexOf(e) < 0)
 				es.Ad(e);
@@ -439,7 +441,7 @@ public partial class SerMaker<K, N>
 				if (a.nil && ax == 1)
 					throw new($"initial {p.name}.{pax} emppty");
 				foreach (var c in a)
-					if (c.K) {
+					if (c.K(out _)) {
 						if ((ko = keyOrd(c.k)) == default)
 							throw new($"end of read in {p.name}.{pax}");
 						else if (!ks.TryGetValue(ko, out var kk))
@@ -461,14 +463,14 @@ public partial class SerMaker<K, N>
 				if (a.rec && ax == 1)
 					throw new($"initial {p.name}.{pax} recovery");
 				if (a.rec)
-					if (a.any && a.tail.K)
+					if (a.any && a.tail.K(out _))
 						recs.Add(keyOrd(a.tail.k));
 					else
 						throw new($"{p.name}.{pax} no final lexic key");
 				// synt
-				if (a.synt == AltSynt.left && (a.nil || a.head.K))
+				if (a.synt == AltSynt.left && (a.nil || a.head.K(out _)))
 					throw new($"{p.name}.{pax} leftmost not name");
-				if (a.synt == AltSynt.right && (a.nil || a.tail.K))
+				if (a.synt == AltSynt.right && (a.nil || a.tail.K(out _)))
 					throw new($"{p.name}.{pax} rightmost not name");
 				alts[a.index = ax++] = a;
 				if (np != p)
@@ -489,7 +491,7 @@ public partial class SerMaker<K, N>
 		// others
 		foreach (var a in alts)
 			foreach (var (c, x) in a.Each())
-				a[x] = c.K ? new(Key(c.k), c.k) : new(Name(c.n), c.n);
+				a[x] = c.K(out _) ? new(Key(c.k), c.k) : new(Name(c.n), c.n);
 		firsts = new(names.size);
 		firstAs = new(alts.size);
 	}
