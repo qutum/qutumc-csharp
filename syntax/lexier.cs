@@ -7,7 +7,7 @@
 namespace qutum.syntax;
 
 // lexic parser
-public sealed partial class Lexier : LerArr<Lexi<K>, List<Lexix, Lexi<K>>>
+public sealed partial class Lexier : LerArr<Lexi<K>, List0<Lexix, Lexi<K>>>
 {
 	public const int IndMin = 2, IndrMin = 6;
 	public List1<int, Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err

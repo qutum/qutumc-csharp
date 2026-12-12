@@ -427,21 +427,21 @@ public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T,
 	IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
 }
 /// <inheritdoc/>
-public class List<X, T> : List<X, T, X0, List<X, T>>
+public class List0<X, T> : List<X, T, X0, List0<X, T>>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>empty array</summary>
-	public List() => s = new();
+	public List0() => s = new();
 	/// <summary>new array with an array</summary>
-	public List(Arr<X, T, X0> s) => this.s = s;
+	public List0(Arr<X, T, X0> s) => this.s = s;
 	/// <summary>new array with size, jot is full</summary>
-	public List(X size) => s = new(size);
+	public List0(X size) => s = new(size);
 	/// <summary>new array of data, like [..s], jot is full</summary>
-	public List(IEnumerable<T> ds) => s = new(ds);
+	public List0(IEnumerable<T> ds) => s = new(ds);
 	/// <summary>new array with size and jot</summary>
-	public List(X size, Jot<X> j) => s = new(size, j);
+	public List0(X size, Jot<X> j) => s = new(size, j);
 
-	public override List<X, T> Jot(Jot<X> j) => new(s.Jot(j));
+	public override List0<X, T> Jot(Jot<X> j) => new(s.Jot(j));
 }
 /// <inheritdoc/>
 public class List1<X, T> : List<X, T, X1, List1<X, T>>

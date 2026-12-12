@@ -74,10 +74,11 @@ public partial class Lexier<K, Ls>
 		var usNull = us == null;
 		us ??= [];
 		us[u] = false; // dumped
-		if (u.id == 0)
+		if (u.index == 1)
 			env.WriteLine($"{nameof(Lexier<,>)}.{nameof(Unit)}:");
-		env.WriteLine($"{u.id}: {u.Kw} " + $"{(
-			u.how.X(out var x) ? "back" + x : u.how.Is(UnitHow.match) ? "ok" : "err")}:{u.go.id} < {pre}");
+		env.WriteLine($"{u.index}: {u.Kw} " + $"{(
+			u.how.X(out var x) ? "back" + x : u.how.Is(UnitHow.match) ? "ok" : "err"
+			)}:{u.go.index} < {pre}");
 		if (!us.ContainsKey(u.go))
 			us[u.go] = true; // not dumped yet
 		if (u.next == null)

@@ -88,7 +88,7 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 	// each unit is just before next byte or after latest byte of wad
 	sealed class Unit
 	{
-		internal int id;
+		internal int index;
 		internal K key;
 		internal int wad; // first is 1
 		internal int prez; // count bytes which next[byte] are this unit
@@ -98,12 +98,12 @@ public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
 		internal EX<UnitHow, Bytex> how; // match: -1, mismatch to error: -3, mismatch to backward bytes: >=0
 										 // no backward cross wads nor duplicate bytes
 
-		internal Unit(Lexier<K, Ls> l) => id = l.uid++;
+		internal Unit(Lexier<K, Ls> l) => index = ++l.index;
 		internal string Kw => field ??= Kw(key, wad);
 	}
 
 	readonly Unit begin;
-	int uid;
+	int index;
 	protected Lexer<byte> read;
 	Buf<Bytex, byte, X0> bs = new(AltBytez); // { latest bytes }
 	JotBx wj; // jot of read for current wad
