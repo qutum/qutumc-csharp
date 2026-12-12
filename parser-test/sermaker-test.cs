@@ -45,11 +45,11 @@ public class TestSerMaker : IDisposable
 			}, out var t));
 			IsTrue(keys.SetEquals(mer.KeySet(t.keys)));
 			if (shifts?.Min() < 0)
-				IsTrue(t.go > Formx.Z);
+				IsTrue(t.go.X(out Formx _));
 			else if (redus.Min() is var min and < 0)
-				AreEqual(SerForm.Redu((Altx)~min), t.go);
+				AreEqual((Altx)~min, t.go);
 			else
-				AreEqual(Formx.Z, t.go);
+				AreEqual(default, t.go);
 		}
 	}
 

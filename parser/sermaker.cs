@@ -14,7 +14,7 @@ public partial class SynGram<K, N>
 	{
 		public N name;
 		public string label;
-		public bool labelYes;
+		public bool labeled;
 	}
 	public partial class Alt : List1<Conx, Con>
 	{
@@ -42,16 +42,16 @@ public partial class SynGram<K, N>
 		public Con(Nordx x, N n) => (this.x, this.n) = (x, n);
 	}
 
-	public SynGram<K, N> n(N name, string label = null, bool labelYes = true)
+	public SynGram<K, N> n(N name, string label = null, bool labeled = true)
 	{
-		prods.Ad(new() { name = name, label = label, labelYes = labelYes }); return this;
+		prods.Ad(new() { name = name, label = label, labeled = labeled }); return this;
 	}
 
 	// K : lexic key, N : syntax name, .. : latest is main lex
 	public SynGram<K, N> this[params ReadOnlySpan<object> cons] {
 		get {
 			var p = prods.tail;
-			Alt a = new() { name = p.name, label = p.labelYes ? p.label : null };
+			Alt a = new() { name = p.name, label = p.labeled ? p.label : null };
 			p.Ad(a);
 			foreach (var c in cons)
 				if (c is Range)
@@ -170,8 +170,8 @@ public partial class SerMaker<K, N>
 		internal Formx index;
 		internal Items Is;
 		internal Arr<Kordx, Clash, X1> clashs; // at key ordinal index
-		internal Arr<Kordx, Formx, X1> goKs; // solved, at key ordinal index, error: -1
-		internal Arr<Nordx, Formx, X1> goNs; // form index, at name ordinal index, error: -1
+		internal Arr<Kordx, XX<Formx, Altx>, X1> goKs; // solved, at key ordinal index, error: -1
+		internal Arr<Nordx, XX<Formx, Altx>, X1> goNs; // form index, at name ordinal index, error: -1
 	}
 
 	readonly List1<Formx, Form> forms = []; // may add inside foreach
@@ -243,7 +243,7 @@ public partial class SerMaker<K, N>
 			}
 			if (a[want].N(out var nx, out var kx))
 				f.goNs[nx] = go;
-			else  {
+			else {
 				f.clashs[kx].shift = go;
 				f.clashs[kx].shifts.Use(alts.via).Or(a.index);
 			}
@@ -276,17 +276,18 @@ public partial class SerMaker<K, N>
 	// left: shift or reduce the latest index alt, reduce the same index (left associative)
 	// right: shift or reduce the latest index alt, shift the same index (right associative)
 	// all clashing alts not be rejected
-	public Dictionary<Clash, (KordXs keys, Formx go)> Clashs(bool detail = true)
+	public Dictionary<Clash, (KordXs keys, XX<Formx, Altx> go)> Clashs(bool detail = true)
 	{
-		Dictionary<Clash, (KordXs keys, Formx go)> clashs = [];
+		Dictionary<Clash, (KordXs keys, XX<Formx, Altx> go)> clashs = [];
 		foreach (var f in forms)
 			foreach (var (c, kx) in f.clashs.Each())
 				// shift without clash
-				if (c.redus.nil)
-					f.goKs[kx] = c.shifts.nil ? Formx.Z : c.shift;
-				// reduce without clash
+				if (c.redus.nil) {
+					if (c.shifts.any)
+						f.goKs[kx] = c.shift;
+				} // reduce without clash
 				else if (c.shifts.nil && c.redus.Max() is Altx r && r == c.redus.Min()) // one redu
-					f.goKs[kx] = SerForm.Redu(r);
+					f.goKs[kx] = r;
 				// already solved
 				else if (clashs.TryGetValue(c, out var ok)) {
 					f.goKs[kx] = ok.go;
@@ -294,19 +295,19 @@ public partial class SerMaker<K, N>
 				}
 				// try to solve
 				else {
-					var go = Formx.Z;
+					XX<Formx, Altx> go = default;
 					if (c.redus.All(a => !alts[a].clash.Is(AltClash.reject))) {
 						Altx A(Altx a) => alts[a].clash.X(out var x) ? x : a;
 						r = c.redus.Max(); var ra = A(r);
 						if (c.shifts.nil)
-							go = SerForm.Redu(r); // reduce
+							go = ra; // reduce
 						else {
 							Altx ia = A(c.shifts.Max()); var ic = alts[ia].clash;
 							if (!ic.Is(AltClash.reject))
 								if (ia > ra || ia == ra && ic.Is(AltClash.right))
 									go = c.shift; // shift
 								else
-									go = SerForm.Redu(r); // reduce
+									go = r; // reduce
 						}
 					}
 					f.goKs[kx] = go;
@@ -324,7 +325,7 @@ public partial class SerMaker<K, N>
 	}
 
 	// phase all and final: make all data for synter
-	public SynterNew<N> Make(out Dictionary<Clash, (KordXs keys, Formx go)> clashs)
+	public SynterNew<N> Make(out Dictionary<Clash, (KordXs keys, XX<Formx, Altx> go)> clashs)
 	{
 		Firsts();
 		Forms();
@@ -346,8 +347,8 @@ public partial class SerMaker<K, N>
 		Arr<Formx, SerForm, X1> Fs = new(forms.size);
 		foreach (var f in forms) {
 			var F = Fs[f.index] = new();
-			F.goKs = OrdFormx<Kord>.Compact(f.goKs, keyOs);
-			F.goNs = OrdFormx<Nord>.Compact(f.goNs, nameOs);
+			F.goKs = SerGos<Kord>.Compact(f.goKs, keyOs);
+			F.goNs = SerGos<Nord>.Compact(f.goNs, nameOs);
 			Error(f, F);
 		}
 		return new(As, Fs, recKs);
@@ -361,8 +362,12 @@ public partial class SerMaker<K, N>
 	void Error(Form f, SerForm F)
 	{
 		bool accept = false;
-		if (F.goKs.Full().Select(go => go.fx).Where(x => x < Formx.Z).May().Max() is Formx other)
-			if (other == SerForm.Redu(Altx.l))
+		Altx other = alts.via;
+		foreach (var (x, _) in F.goKs.Full())
+			if (x.X(out Altx o) && o < other)
+				other = o;
+		if (other < alts.via)
+			if (other == Altx.l)
 				accept = true;
 			else // for error and recovery, form with any reduce will always reduce on error keys
 				F.other = other;

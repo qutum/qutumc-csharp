@@ -89,16 +89,15 @@ public class TestSynter : IDisposable
 		Arr<Formx, SerForm, X1> Fs = new(forms.size);
 		foreach (var (f, fx) in forms.Each()) {
 			var F = Fs[fx] = new();
-			(F.goKs.O = keys[..]).Sort(F.goKs.F = [.. f.goKs.Select(x => (Formx)x)]);
-			F.goNs.F = [];
+			(F.goKs.O = keys[..]).Sort(F.goKs.G = [.. f.goKs.Select(Go)]);
+			F.goNs.G = [];
 			if (f.goNs != null)
-				(F.goNs.O = names[..]).Sort(F.goNs.F = [.. f.goNs.Select(x => (Formx)x)]);
+				(F.goNs.O = names[..]).Sort(F.goNs.G = [.. f.goNs.Select(Go)]);
 		}
 		ser = new(name => name[0], new(As, Fs, [])) { dump = 3 };
 	}
-	static readonly int _ = +Formx.Z;
-	static readonly int r1 = R(1), r2 = R(2), r3 = R(3), r4 = R(4), r5 = R(5), r6 = R(6);
-	static int R(int alt) => +SerForm.Redu((Altx)alt);
+	static XX<Formx, Altx> Go(int x) => x > 0 ? (Formx)x : x < 0 ? (Altx)~x : default;
+	const int _ = 0;
 
 	public void True(string read) => IsTrue(Begin(read).Check());
 	public void False(string read) => IsFalse(Begin(read).Check());
@@ -116,11 +115,11 @@ public class TestSynter : IDisposable
 		NewSer("S=E E=T+E E=T T=a",
 			['a', 'b', '+', '\0'], ['E', 'T'], new([ default,
 			( [ 5, 5,  _,  _ ], [ 2, 3 ] ),
-			( [ _, _,  _, r1 ],     null ),
-			( [ _, _,  4, r3 ],     null ),
+			( [ _, _,  _, ~1 ],     null ),
+			( [ _, _,  4, ~3 ],     null ),
 			( [ 5, 5,  _,  _ ], [ 6, 3 ] ),
-			( [ _, _, r4, r4 ],     null ),
-			( [ _, _,  _, r2 ],     null ),
+			( [ _, _, ~4, ~4 ],     null ),
+			( [ _, _,  _, ~2 ],     null ),
 		]));
 		DoTigerF325();
 	}
@@ -144,15 +143,15 @@ public class TestSynter : IDisposable
 		NewSer("Z=S S=V=E S-E E-V V=a V=*E",
 			['a', 'b', '*', '=', '\0'], ['S', 'E', 'V'], new([ default,
 			( [ 8, 8, 6,  _,  _ ], [ 2, 5, 3 ] ),
-			( [ _, _, _,  _, r1 ],        null ),
-			( [ _, _, _,  4, r4 ],        null ),
+			( [ _, _, _,  _, ~1 ],        null ),
+			( [ _, _, _,  4, ~4 ],        null ),
 			( [ 8, 8, 6,  _,  _ ], [ _, 9, 7 ] ),
-			( [ _, _, _,  _, r3 ],        null ),
+			( [ _, _, _,  _, ~3 ],        null ),
 			( [ 8, 8, 6,  _,  _ ], [ _,10, 7 ] ),
-			( [ _, _, _, r4, r4 ],        null ),
-			( [ _, _, _, r5, r5 ],        null ),
-			( [ _, _, _,  _, r2 ],        null ),
-			( [ _, _, _, r6, r6 ],        null ),
+			( [ _, _, _, ~4, ~4 ],        null ),
+			( [ _, _, _, ~5, ~5 ],        null ),
+			( [ _, _, _,  _, ~2 ],        null ),
+			( [ _, _, _, ~6, ~6 ],        null ),
 		]));
 		DoTigerT328();
 	}
@@ -180,14 +179,14 @@ public class TestSynter : IDisposable
 		NewSer("Z=S S=(L) S=a L-S L=L,S",
 			['(', ')', 'a', 'b', ',', '\0'], ['S', 'L'], new([ default,
 			( [  3,  _,  2,  2,  _,  _ ], [ 4, _ ] ),
-			( [ r3, r3, r3, r3, r3, r3 ],     null ),
+			( [ ~3, ~3, ~3, ~3, ~3, ~3 ],     null ),
 			( [  3,  _,  2,  2,  _,  _ ], [ 7, 5 ] ),
-			( [  _,  _,  _,  _,  _, r1 ],     null ),
+			( [  _,  _,  _,  _,  _, ~1 ],     null ),
 			( [  _,  6,  _,  _,  8,  _ ],     null ),
-			( [ r2, r2, r2, r2, r2, r2 ],     null ),
-			( [ r4, r4, r4, r4, r4, r4 ],     null ),
+			( [ ~2, ~2, ~2, ~2, ~2, ~2 ],     null ),
+			( [ ~4, ~4, ~4, ~4, ~4, ~4 ],     null ),
 			( [  3,  _,  2,  2,  _,  _ ], [ 9, _ ] ),
-			( [ r5, r5, r5, r5, r5, r5 ],     null ),
+			( [ ~5, ~5, ~5, ~5, ~5, ~5 ],     null ),
 		]));
 		DoTigerT322();
 	}
@@ -224,15 +223,15 @@ public class TestSynter : IDisposable
 		NewSer("Z-E E=E+E E=E*E E-(E) E=a",
 			['a', 'b', '+', '*', '(', ')', '\0'], ['E'], new([ default,
 			( [ 4, 4,  _,  _, 3,  _,  _ ], [ 2 ] ),
-			( [ _, _,  5,  6, _,  _, r1 ],  null ),
+			( [ _, _,  5,  6, _,  _, ~1 ],  null ),
 			( [ 4, 4,  _,  _, 3,  _,  _ ], [ 7 ] ),
-			( [ _, _, r5, r5, _, r5, r5 ],  null ),
+			( [ _, _, ~5, ~5, _, ~5, ~5 ],  null ),
 			( [ 4, 4,  _,  _, 3,  _,  _ ], [ 8 ] ),
 			( [ 4, 4,  _,  _, 3,  _,  _ ], [ 9 ] ),
 			( [ _, _,  5,  6, _, 10,  _ ],  null ),
-			( [ _, _, r2,  6, _, r2, r2 ],  null ),
-			( [ _, _, r3, r3, _, r3, r3 ],  null ),
-			( [ _, _, r4, r4, _, r4, r4 ],  null ),
+			( [ _, _, ~2,  6, _, ~2, ~2 ],  null ),
+			( [ _, _, ~3, ~3, _, ~3, ~3 ],  null ),
+			( [ _, _, ~4, ~4, _, ~4, ~4 ],  null ),
 		])); // no E'->E
 		DoDragon2F449();
 	}
@@ -260,12 +259,12 @@ public class TestSynter : IDisposable
 		NewSer("Z=S S=iSeS S=iS S=a",
 			['i', 'e', 'a', 'b', 'c', '\0'], ['S'], new([ default,
 			( [ 3,  _, 4, 4, 4,  _ ], [ 2 ] ),
-			( [ _,  _, _, _, _, r1 ],  null ),
+			( [ _,  _, _, _, _, ~1 ],  null ),
 			( [ 3,  _, 4, 4, 4,  _ ], [ 5 ] ),
-			( [ _, r4, _, _, _, r4 ],  null ),
-			( [ _,  6, _, _, _, r3 ],  null ),
+			( [ _, ~4, _, _, _, ~4 ],  null ),
+			( [ _,  6, _, _, _, ~3 ],  null ),
 			( [ 3,  _, 4, 4, 4,  _ ], [ 7 ] ),
-			( [ _, r2, _, _, _, r2 ],  null ),
+			( [ _, ~2, _, _, _, ~2 ],  null ),
 		]));
 		DoDragon2F451();
 	}

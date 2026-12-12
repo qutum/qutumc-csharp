@@ -32,28 +32,25 @@ public sealed partial class SerAlt<N>
 public sealed partial class SerForm
 {
 	public Formx index;
-	public OrdFormx<Kord> goKs; // for each key: shift to: form index, reduce: -alt index, error: 0
-	public OrdFormx<Nord> goNs; // for each name: form index, error: 0
-	public Formx other = Formx.Z; // reduce by other key ordinals
+	public SerGos<Kord> goKs; // for each key: shift to: form index, reduce: -alt index, error: 0
+	public SerGos<Nord> goNs; // for each name: form index, error: 0
+	public Altx other; // reduce by other key ordinals
 	public string err; // error info
 	public Arr<int, (Altx alt, Conx want), X1> recs = []; // { recovery alt index and want ... }
-
-	public static Formx Redu(Altx alt) => new(-+alt);
-	public static Altx Redu(Formx form) => new(-+form);
 }
-public partial struct OrdFormx<Ord> where Ord : struct, IBinaryInteger<Ord>
+public partial struct SerGos<Ord> where Ord : struct, IBinaryInteger<Ord>
 {
-	public Formx[] F; // at ordinal or compact index
+	public XX<Formx, Altx>[] G; // at ordinal or compact index
 	public Ord[] O; // compact: { ordinals ... }, normal: null
 
-	public readonly Formx this[Ord o] {
-		get => O == null ? int.CreateTruncating(o) is var y && y < F.Length ? F[y] : Formx.Z
+	public readonly XX<Formx, Altx> this[Ord o] {
+		get => O == null ? int.CreateTruncating(o) is var y && y < G.Length ? G[y] : default
 			: O.Length switch {
-				1 => O[0] == o ? F[0] : Formx.Z,
-				2 => O[0] == o ? F[0] : O[1] == o ? F[1] : Formx.Z,
-				3 => O[0] == o ? F[0] : O[1] == o ? F[1] : O[2] == o ? F[2] : Formx.Z,
-				4 => O[0] == o ? F[0] : O[1] == o ? F[1] : O[2] == o ? F[2] : O[3] == o ? F[3] : Formx.Z,
-				_ => Array.BinarySearch(O, o) is var z and >= 0 ? F[z] : Formx.Z
+				1 => O[0] == o ? G[0] : default,
+				2 => O[0] == o ? G[0] : O[1] == o ? G[1] : default,
+				3 => O[0] == o ? G[0] : O[1] == o ? G[1] : O[2] == o ? G[2] : default,
+				4 => O[0] == o ? G[0] : O[1] == o ? G[1] : O[2] == o ? G[2] : O[3] == o ? G[3] : default,
+				_ => Array.BinarySearch(O, o) is var z and >= 0 ? G[z] : default
 			};
 	}
 }
@@ -150,7 +147,7 @@ public partial class Synter<K, L, N, T, Ler>
 
 	public virtual Synter<K, L, N, T, Ler> Begin(Ler ler) { this.ler = ler; return this; }
 
-	Stack<L, T> stack;
+	readonly Stack<L, T> stack;
 
 	// accept or reject, no synt no error info no recovery
 	public virtual bool Check()
@@ -163,17 +160,17 @@ public partial class Synter<K, L, N, T, Ler>
 	Loop:
 		var form = stack.tail.form;
 		var go = form.goKs[key];
-		if (go > Formx.Z) { // shift
-			stack.Push(forms[go], X<L>._l, null);
+		if (go.X(out Formx shift)) { // shift
+			stack.Push(forms[shift], X<L>._l, null);
 			goto Read;
 		}
-		else if (go < Formx.Z) { // reduce
-			var alt = alts[SerForm.Redu(go)];
+		else if (go.X(out Altx reduce)) { // reduce
+			var alt = alts[reduce];
 			stack.Pops(tail: alt.size);
 			form = stack.tail.form;
 			go = form.goNs[nameOrd(alt.name)];
-			if (go > Formx.Z) {
-				stack.Push(forms[go], X<L>._l, null);
+			if (go.X(out shift)) {
+				stack.Push(forms[shift], X<L>._l, null);
 				if (stack.to < stuck.min) (stuck.min, stuck.loop) = (stack.to, 1);
 				else if (++stuck.loop >= 100) goto Reject; // stack stuck without shift
 				goto Loop;
@@ -200,19 +197,19 @@ public partial class Synter<K, L, N, T, Ler>
 	Loop:
 		var form = stack.tail.form;
 		var go = form.goKs[key];
-		if (go > Formx.Z) { // shift
-			stack.Push(forms[go], ler.Loc(), null);
+		if (go.X(out Formx shift)) { // shift
+			stack.Push(forms[shift], ler.Loc(), null);
 			goto Read;
 		}
 		(sbyte err, Conx conz, T info) redu = default;
 	Reduce:
 		T synt;
-		if (go < Formx.Z) { // reduce
-			(var name, var loc, synt) = Reduce(go, ref redu);
+		if (go.X(out Altx reduce)) { // reduce
+			(var name, var loc, synt) = Reduce(reduce, ref redu);
 			form = stack.tail.form;
 			go = form.goNs[name];
-			if (go > Formx.Z) {
-				stack.Push(forms[go], loc, synt);
+			if (go.X(out shift)) {
+				stack.Push(forms[shift], loc, synt);
 				if (stack.to < stuck.min) (stuck.min, stuck.loop) = (stack.to, 1);
 				else if (++stuck.loop >= 100) goto Cyclic; // stack stuck without shift
 				goto Loop;
@@ -235,9 +232,9 @@ public partial class Synter<K, L, N, T, Ler>
 		return errs.Add(synt);
 	}
 
-	(Nord name, X<L> loc, T synt) Reduce(Formx go, ref (sbyte err, Conx conz, T info) redu)
+	(Nord name, X<L> loc, T synt) Reduce(Altx ax, ref (sbyte err, Conx conz, T info) redu)
 	{
-		var alt = alts[SerForm.Redu(go)];
+		var alt = alts[ax];
 		if (redu.err == 0)
 			redu.conz = alt.size;
 		var loc = redu.conz > 0 ? stack.Tail(redu.conz).loc : stack.tail.loc + 1;
@@ -265,7 +262,7 @@ public partial class Synter<K, L, N, T, Ler>
 		return (nameOrd(alt.name), loc, synt);
 	}
 
-	(sbyte err, Conx conz, T info) Error(SerForm form, ref Kord key, ref Formx go, T errs)
+	(sbyte err, Conx conz, T info) Error(SerForm form, ref Kord key, ref XX<Formx, Altx> go, T errs)
 	{
 		(Stax sx, Altx a, Conx want) rec = (Stax.Z, Altx.Z, Conx.Z);
 		if (go.no && form.other.yes) // reduce by other key ordinals
@@ -276,7 +273,7 @@ public partial class Synter<K, L, N, T, Ler>
 		T e = new() {
 			j = (ler.Loc(), ler.Loc() + (key != default ? 1 : 0)), err = -1,
 			info = (int)errs.info == 100 ? "more than 100 errors ..."
-				: form.err ?? (go < Formx.Z ? SerMaker<K, N>.ErrEor : "unknown error"),
+				: form.err ?? (go.X(out Altx _) ? SerMaker<K, N>.ErrEor : "unknown error"),
 		};
 		if ((int)errs.info <= 100)
 			errs.Add(e).info = (int)errs.info + 1;
@@ -287,7 +284,7 @@ public partial class Synter<K, L, N, T, Ler>
 		if (key != default) {
 			rec = Fake(key, Krecx.Z, stack.to);
 			if (rec.sx > 0) {
-				go = SerForm.Redu(rec.a);
+				go = rec.a;
 				e.j.via = e.j.on;
 				return (1, rec.want - 1, e); // recover
 			}
@@ -312,7 +309,7 @@ public partial class Synter<K, L, N, T, Ler>
 						break;
 		// recover
 		stack.Pops(rec.sx + 1);
-		go = SerForm.Redu(rec.a);
+		go = rec.a;
 		e.name = alts[rec.a].name;
 		return (1, rec.want - 1, e);
 	}
@@ -331,34 +328,35 @@ public partial class Synter<K, L, N, T, Ler>
 	}
 }
 
-public partial struct OrdFormx<Ord>
+public partial struct SerGos<Ord>
 {
-	public readonly IEnumerable<(Formx fx, Ord ord)> Full()
+	public readonly IEnumerable<(XX<Formx, Altx> x, Ord ord)> Full()
 	{
-		for (var x = 0; x < F.Length; x++)
-			yield return (F[x], O?[x] ?? Ord.CreateTruncating(x));
+		for (var x = 0; x < G.Length; x++)
+			yield return (G[x], O?[x] ?? Ord.CreateTruncating(x));
 	}
-	public readonly IEnumerable<(Formx fx, Ord ord)> Yes()
+	public readonly IEnumerable<(XX<Formx, Altx> x, Ord ord)> Yes()
 	{
-		foreach (var o in Full()) if (o.fx.yes) yield return o;
+		foreach (var o in Full()) if (o.x.yes) yield return o;
 	}
 
-	public static OrdFormx<Ord> Compact<X, On>(Arr<X, Formx, On> fs, Arr<X, Ord, On> os, int compact = 50)
+	public static SerGos<Ord> Compact<X, On>
+		(Arr<X, XX<Formx, Altx>, On> gos, Arr<X, Ord, On> ords, int compact = 50)
 		where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 	{ // TODO better compact
-		OrdFormx<Ord> S = new();
-		int max = int.CreateTruncating(os.tail), z;
-		if (max < compact || (z = fs.Count(f => f.yes)) >= max >>> 3) {
-			S.F = new Formx[max + 1];
-			foreach (var (f, x) in fs.Each())
-				S.F[int.CreateTruncating(os[x])] = f;
+		SerGos<Ord> S = new();
+		int max = int.CreateTruncating(ords.tail), z;
+		if (max < compact || (z = gos.Count(g => g.yes)) >= max >>> 3) {
+			S.G = new XX<Formx, Altx>[max + 1];
+			foreach (var (g, x) in gos.Each())
+				S.G[int.CreateTruncating(ords[x])] = g;
 		}
 		else {
-			(S.F, S.O) = (new Formx[z], new Ord[z]);
+			(S.G, S.O) = (new XX<Formx, Altx>[z], new Ord[z]);
 			int I = 0;
-			foreach (var (f, x) in fs.Each())
-				if (f.yes)
-					(S.F[I], S.O[I++]) = (f, os[x]);
+			foreach (var (g, x) in gos.Each())
+				if (g.yes)
+					(S.G[I], S.O[I++]) = (g, ords[x]);
 		}
 		return S;
 	}

@@ -218,10 +218,10 @@ public partial class Synter<K, L, N, T, Ler>
 			if (dumper != Dumper)
 				s += dumper(d);
 			if (f.other.yes)
-				_ = s - '\n' + "  redu " + (r = SerForm.Redu(f.other)) + " " + alts[r];
+				_ = s - '\n' + "  redu " + f.other + " " + alts[f.other];
 			foreach (var (g, k) in f.goKs.Yes())
-				_ = s - '\n' + Dumper(k) + (g > Formx.Z ? s + " shift " + g
-						: s + " redu " + (r = SerForm.Redu(g)) + " " + alts[r]);
+				_ = s - '\n' + Dumper(k) + (g.X(out Formx fx, out Altx ax) ? s + " shift " + fx
+						: s + " redu " + (r = ax) + " " + alts[r]);
 			foreach (var (g, n) in f.goNs.Yes())
 				_ = s - '\n' + Dumper(n) + " go " + g;
 			foreach (var (a, want) in f.recs)
@@ -313,7 +313,7 @@ public partial class SerMaker<K, N>
 			using (var env = EnvWriter.Use())
 				env.WriteLine($"forms: {forms.size} (max {(
 					forms.Select(f => f.Is.size).Max())} items)");
-		else if (d is (Dictionary<Clash, (KordXs keys, Formx go)> clashs,
+		else if (d is (Dictionary<Clash, (KordXs keys, XX<Formx, Altx> go)> clashs,
 				bool detail, int solvez)) {
 			using var env = EnvWriter.Use();
 			env.WriteLine(detail ? $"clashes: {clashs.Count} ({solvez} solved)"
@@ -323,9 +323,9 @@ public partial class SerMaker<K, N>
 				env.WriteLine(Dumper_(KeySet(keys)));
 				using var _ = EnvWriter.Indent("\t\t");
 				foreach (var a in c.redus)
-					env.WriteLine($"{(a == SerForm.Redu(go) ? "REDU" : "redu")} {a}  {alts[a]}");
+					env.WriteLine($"{(go.Is(a) ? "REDU" : "redu")} {a}  {alts[a]}");
 				foreach (var a in c.shifts)
-					env.WriteLine($"{(go > Formx.Z ? "SHIFT" : "shift")} {a}  {alts[a]}");
+					env.WriteLine($"{(go.X(out Formx _) ? "SHIFT" : "shift")} {a}  {alts[a]}");
 			}
 		}
 	}
