@@ -52,7 +52,7 @@ public class LerByte(byte[] read) : Lexer<byte>
 	public IEnumerable<byte> Lexs(JotBx j) => new Arr<Bytex, byte, X0>(read, j);
 }
 
-public abstract class LerArr<L, Ls> : Lexer<L> where Ls : IArr<X<L>, L, X0>, new()
+public abstract class LerArr<L, Ls> : Lexer<L> where Ls : IArrAd<X<L>, L, X0>, new()
 {
 	protected X<L> loc; // lexs size, current loc
 	protected Ls lexs;

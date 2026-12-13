@@ -117,6 +117,16 @@ public static partial class Extension
 	}
 }
 
+public interface IEnum<out T> : IEnumerable<T> where T : allows ref struct
+{
+	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}
+public interface IEnumer<out T> : IEnumerator<T>
+{
+	object IEnumerator.Current => Current;
+	void IEnumerator.Reset() => throw new NotSupportedException();
+}
+
 /// <summary>tree node with four direction uncyclic links</summary>
 public partial class Tree<T> : IEnum<T> where T : Tree<T>
 {

@@ -138,8 +138,6 @@ public interface IArr<X, T, On> : IJot<X>, IEnum<T>
 	/// <summary>read or write on <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
 	ref T Tail(X x);
 
-	IArr<X, T, On> Ad(T d);
-
 	/// <summary>copy to 0 based span</summary>
 	IArr<X, T, On> CopyTo(Span<T> s);
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="IJot{X}.jot"/></summary>
@@ -147,11 +145,22 @@ public interface IArr<X, T, On> : IJot<X>, IEnum<T>
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="IJot{X}.jot"/></summary>
 	IArr<X, T, On> Jot(int on, X via);
 }
+public interface IArrAd<X, T, On> : IArr<X, T, On>
+	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
+{
+	IArrAd<X, T, On> Ad(T d);
+	/// <inheritdoc cref="IArr{X, T, On}.Jot(Jot{X})"/>
+	new IArrAd<X, T, On> Jot(Jot<X> j);
+	/// <inheritdoc cref="IArr{X, T, On}.Jot(int,X)"/>
+	new IArrAd<X, T, On> Jot(int on, X via);
+	IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
+	IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
+}
 
 /// <summary>array jot at typed index (or int); use 'ref this' to change the jot;
 /// X: typed index; On: which based</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
-public partial struct Arr<X, T, On> : IArr<X, T, On>
+public partial struct Arr<X, T, On> : IArrAd<X, T, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
 	/// <summary>actual array <see cref="On.X"/> head but 0 based for debug, may large than jot</summary>
@@ -199,7 +208,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 		More(default(X) + 1); s[+j.to] = d;
 		return this;
 	}
-	IArr<X, T, On> IArr<X, T, On>.Ad(T d) => Ad(d);
+	IArrAd<X, T, On> IArrAd<X, T, On>.Ad(T d) => Ad(d);
 	/// <summary>extend jot for more data after tail; implicit 'ref this'</summary>
 	public Arr<X, T, On> More(X z)
 	{
@@ -240,8 +249,8 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 	public readonly Arr<X, T, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.J<X>()));
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
 	public readonly Arr<X, T, On> Jot(int on, X via) => Jot((default(X) + on, via));
-	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
-	readonly IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
+	readonly IArrAd<X, T, On> IArrAd<X, T, On>.Jot(Jot<X> j) => Jot(j);
+	readonly IArrAd<X, T, On> IArrAd<X, T, On>.Jot(int on, X via) => Jot(on, via);
 
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<T> GetEnumerator()
@@ -287,7 +296,7 @@ public partial struct Arr<X, T, On> : IArr<X, T, On>
 /// <summary>array jot for fixed length tails at typed index (or int); use 'ref this' to change the jot;
 /// X: typed index; On: which based</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
-public partial struct Buf<X, T, On> : IArr<X, T, On>
+public partial struct Buf<X, T, On> : IArrAd<X, T, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
 	/// <summary>actual rolling array in fixed length, [index & Length-1]</summary>
@@ -303,6 +312,7 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 	public readonly bool nil => j.nil;
 	public readonly X size => j.size;
 	public readonly Jot<X> jot => j;
+	public readonly X bufSize => default(X) + s.Length;
 
 	/// <summary>read or write at typed index of <see cref="On.X"/> based <see cref="jot"/></summary>
 	public readonly ref T this[X x] => ref s[j.At(+x - +j.on) & s.Length - 1];
@@ -333,7 +343,7 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 		if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
 		return this;
 	}
-	IArr<X, T, On> IArr<X, T, On>.Ad(T d) => Ad(d);
+	IArrAd<X, T, On> IArrAd<X, T, On>.Ad(T d) => Ad(d);
 	public Buf<X, T, On> More(X z)
 	{
 		if (+z <= 0) return this;
@@ -364,8 +374,8 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 		new(s, (Jot<X>)(j.any ? this.j : (On.X<X>(), this.j.via)).At(j - j.on));
 	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
 	public readonly Buf<X, T, On> Jot(int on, X via) => Jot((default(X) + on, via));
-	readonly IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
-	readonly IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
+	readonly IArrAd<X, T, On> IArrAd<X, T, On>.Jot(Jot<X> j) => Jot(j);
+	readonly IArrAd<X, T, On> IArrAd<X, T, On>.Jot(int on, X via) => Jot(on, via);
 
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<T> GetEnumerator()
@@ -381,7 +391,7 @@ public partial struct Buf<X, T, On> : IArr<X, T, On>
 
 /// <summary>array jot at typed index (or int); no need 'ref this' vs <see cref="Arr{X, T, On}"/>;
 /// X: typed index; On: which based</summary>
-public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T, On>
+public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArrAd<X, T, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 	where L : List<X, T, On, L>
 {
@@ -404,7 +414,7 @@ public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T,
 
 	/// <summary>add a data after tail, resize the actual array if required</summary>
 	public L Ad(T d) { s.Ad(d); return (L)this; } // not 'Add' to deny [..data] to call each Add
-	IArr<X, T, On> IArr<X, T, On>.Ad(T d) => Ad(d);
+	IArrAd<X, T, On> IArrAd<X, T, On>.Ad(T d) => Ad(d);
 	/// <summary>extend jot for more data after tail</summary>
 	public L More(X z) { s.More(z); return (L)this; }
 	/// <summary>shrink jot for less data before tail</summary>
@@ -423,8 +433,8 @@ public abstract partial class List<X, T, On, L> : Arr<X, T, On>.Enum, IArr<X, T,
 	public abstract L Jot(Jot<X> j);
 	/// <summary>array with jot inside this array jot</summary>
 	public L Jot(int on, X via) => Jot((default(X) + on, via));
-	IArr<X, T, On> IArr<X, T, On>.Jot(Jot<X> j) => Jot(j);
-	IArr<X, T, On> IArr<X, T, On>.Jot(int on, X via) => Jot(on, via);
+	IArrAd<X, T, On> IArrAd<X, T, On>.Jot(Jot<X> j) => Jot(j);
+	IArrAd<X, T, On> IArrAd<X, T, On>.Jot(int on, X via) => Jot(on, via);
 }
 /// <inheritdoc/>
 public class List0<X, T> : List<X, T, X0, List0<X, T>>
@@ -480,9 +490,4 @@ public struct X1 : Const
 	public static X X<X>() where X : IAdditionOperators<X, int, X> => default(X) + 1;
 	public static Jot<X> J<X>() where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 		=> Jot<X>.Z + X<X>();
-}
-
-public interface IEnum<out T> : IEnumerable<T> where T : allows ref struct
-{
-	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

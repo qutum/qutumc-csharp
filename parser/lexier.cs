@@ -83,7 +83,7 @@ public class Lexier<K> : Lexier<K, Arr<X<Lexi<K>>, Lexi<K>, X0>> where K : struc
 // lexic parser
 // K for lexic key i.e lexeme
 public partial class Lexier<K, Ls> : LerArr<Lexi<K>, Ls>
-	where K : struct where Ls : IArr<X<Lexi<K>>, Lexi<K>, X0>, new()
+	where K : struct where Ls : IArrAd<X<Lexi<K>>, Lexi<K>, X0>, new()
 {
 	// each unit is just before next byte or after latest byte of wad
 	sealed class Unit
