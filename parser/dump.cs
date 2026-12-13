@@ -38,6 +38,12 @@ public partial struct Lexi<K>
 		+ (value != null ? s + (dumper?.Invoke(value) ?? value.ToString()) : s);
 }
 
+public partial class Lexier<K, Ls>
+{
+	public string Dumper(Func<object, object> dumper = null)
+		=> string.Join(" ", lexs.Jot((lexs.on, loc)).Select(t => t.Dumper(dumper)));
+}
+
 public partial class LexGram<K>
 {
 	public void Dump()
@@ -64,19 +70,19 @@ public partial class LexGram<K>
 	}
 }
 
-public partial class Lexier<K, Ls>
+public partial class LerMaker<K>
 {
-	internal static partial string Kw(K key, int wad) => $"{key}.{wad}";
+	private static partial string Kw(K key, Wadx wad) => $"{key}.{wad}";
 
-	static void Dump(Unit u, string pre, Dictionary<Unit, bool> us = null)
+	static void Dump(LerUnit<K> u, string pre, Dictionary<LerUnit<K>, bool> us = null)
 	{
 		using var env = EnvWriter.Use();
 		var usNull = us == null;
 		us ??= [];
 		us[u] = false; // dumped
 		if (u.index == 1)
-			env.WriteLine($"{nameof(Lexier<,>)}.{nameof(Unit)}:");
-		env.WriteLine($"{u.index}: {u.Kw} " + $"{(
+			env.WriteLine($"{nameof(LerUnit<>)}:");
+		env.WriteLine($"{u.index}: {Kw(u)} " + $"{(
 			u.how.X(out var x) ? "back" + x : u.how.Is(UnitHow.match) ? "ok" : "err"
 			)}:{u.go.index} < {pre}");
 		if (!us.ContainsKey(u.go))
@@ -99,9 +105,6 @@ public partial class Lexier<K, Ls>
 					goto Go;
 				}
 	}
-
-	public string Dumper(Func<object, object> dumper = null)
-		=> string.Join(" ", lexs.Jot((lexs.on, loc)).Select(t => t.Dumper(dumper)));
 }
 
 public partial class Tree<T>
@@ -314,7 +317,7 @@ public partial class SerMaker<K, N>
 			using (var env = EnvWriter.Use())
 				env.WriteLine($"forms: {forms.size} (max {(
 					forms.Select(f => f.Is.size).Max())} items)");
-		else if (d is (Dictionary<Clash, (KordXs keys, XX<Formx, Altx> go)> clashs,
+		else if (d is (Dictionary<Clash, (KordxS keys, XX<Formx, Altx> go)> clashs,
 				bool detail, int solvez)) {
 			using var env = EnvWriter.Use();
 			env.WriteLine(detail ? $"clashes: {clashs.Count} ({solvez} solved)"

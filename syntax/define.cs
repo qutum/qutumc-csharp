@@ -10,8 +10,9 @@ global using System.Collections.Generic;
 global using System.Linq;
 global using System.Text;
 //
+global using Wadx = qutum.parser.X<qutum.parser.XWad>;
 global using Bytex = qutum.parser.X<byte>;
-global using JotBx = qutum.parser.Jot<qutum.parser.X<byte>>;
+global using BytexJ = qutum.parser.Jot<qutum.parser.X<byte>>;
 global using K = qutum.syntax.Lek;
 global using Kord = char;
 global using Lexix = qutum.parser.X<qutum.parser.Lexi<qutum.syntax.Lek>>;

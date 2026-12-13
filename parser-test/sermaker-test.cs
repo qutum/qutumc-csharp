@@ -39,9 +39,9 @@ public class TestSerMaker : IDisposable
 		var via = tests.First().Key.redus.via;
 		foreach (var (keys, redus, shifts) in aims) {
 			IsTrue(tests.TryGetValue(new() {
-				redus = new AltXs().Use(via).Or(redus.Select(a => (Altx)(a ^ a >> 31))),
+				redus = new AltxS().Use(via).Or(redus.Select(a => (Altx)(a ^ a >> 31))),
 				shifts = shifts == null ? default
-					: new AltXs().Use(via).Or(shifts.Select(a => (Altx)(a ^ a >> 31))),
+					: new AltxS().Use(via).Or(shifts.Select(a => (Altx)(a ^ a >> 31))),
 			}, out var t));
 			IsTrue(keys.SetEquals(mer.KeySet(t.keys)));
 			if (shifts?.Min() < 0)

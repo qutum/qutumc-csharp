@@ -48,8 +48,8 @@ public class LerByte(byte[] read) : Lexer<byte>
 	public byte Lex() => read[+loc];
 	public byte Lex(Bytex loc) => read[+loc];
 
-	public Span<byte> Lexs(JotBx j, Span<byte> s) { read.AsSpan(j.range).CopyTo(s); return s; }
-	public IEnumerable<byte> Lexs(JotBx j) => new Arr<Bytex, byte, X0>(read, j);
+	public Span<byte> Lexs(BytexJ j, Span<byte> s) { read.AsSpan(j.range).CopyTo(s); return s; }
+	public IEnumerable<byte> Lexs(BytexJ j) => new Arr<Bytex, byte, X0>(read, j);
 }
 
 public abstract class LerArr<L, Ls> : Lexer<L> where Ls : IArrAd<X<L>, L, X0>, new()

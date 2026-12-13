@@ -79,7 +79,7 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List0<Lexix, Lexi<K>>>
 		goto Next;
 	}
 
-	void Lexi(K k, JotBx j, object v)
+	void Lexi(K k, BytexJ j, object v)
 	{
 		// indent at start of line
 		if (G.left.key == K.EOL)
@@ -110,10 +110,10 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List0<Lexix, Lexi<K>>>
 		else
 			Add(k, j, v);
 	}
-	void Add(K k, JotBx j, object v) => Add(new() { key = k, j = j, value = v });
+	void Add(K k, BytexJ j, object v) => Add(new() { key = k, j = j, value = v });
 
 	// indent column from 0
-	void Indent(int ind, JotBx j, bool junct = false)
+	void Indent(int ind, BytexJ j, bool junct = false)
 	{
 		var i = Array.BinarySearch(inds, 1, indz, ind + IndMin); // indent with offset
 		i ^= i >> 31; // >= 1
@@ -151,7 +151,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	internal Lexix bufz;
 	internal List1<int, Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
 
-	public LexierGet(LexGram<K> gram) : base(gram) { }
+	public LexierGet(LexGram<K> gram) : base(new LerMaker<K>(gram).Make()) { }
 
 	public override void Dispose()
 	{
@@ -162,7 +162,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	}
 
 	public Lexi<K> left, lex, right;
-	public (K k, JotBx j, object v) Get(ref Lexix l, out bool ok)
+	public (K k, BytexJ j, object v) Get(ref Lexix l, out bool ok)
 	{
 		ok = Next() || l < loc;
 		if (!ok)
@@ -171,11 +171,11 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 		return (lex.key, lex.j, lex.value);
 	}
 
-	public new void Error(K k, JotBx j, object value) => base.Error(k, j, value);
-	public void Blank(K k, JotBx j, object value) => blanks?.Ad(
+	public new void Error(K k, BytexJ j, object value) => base.Error(k, j, value);
+	public void Blank(K k, BytexJ j, object value) => blanks?.Ad(
 		new() { key = k, j = j, value = value, err = 1 });
 
-	protected override void WadErr(K k, int wad, bool end, int Byte, JotBx j)
+	protected override void WadErr(K k, Wadx wad, bool end, int Byte, BytexJ j)
 	{
 		if (k == K.PATH)
 			k = K.NAME; // TODO
@@ -196,7 +196,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	Bytex ni, nf, ne; // each number wad via
 	Arr<int, string, X1> path = [];
 
-	protected override void Wad(K k, int wad, ref bool end, JotBx j)
+	protected override void Wad(K k, Wadx wad, ref bool end, BytexJ j)
 	{
 		object d = null;
 		if (lj.via == Bytex._l) {
@@ -334,7 +334,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 		Lexi(k, lj, d ?? (bs.any ? Encoding.UTF8.GetString(bs.Span) : null));
 	}
 
-	Bytex Read(JotBx j)
+	Bytex Read(BytexJ j)
 	{
 		var bo = bs.via; bs.More(j.size);
 		read.Lexs(j, bs.Span[+bo..]);

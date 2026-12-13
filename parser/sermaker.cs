@@ -100,8 +100,8 @@ public partial class SerMaker<K, N>
 
 	readonly Arr<Nordx, SynGram<K, N>.Prod, X1> prods;
 	readonly Arr<Altx, SynGram<K, N>.Alt, X1> alts;
-	readonly Arr<Nordx, (bool empty, KordXs first), X1> firsts;
-	readonly Arr<Altx, Arr<Conx, (bool empty, KordXs first), X1>, X1> firstAs; // at alt index and want
+	readonly Arr<Nordx, (bool empty, KordxS first), X1> firsts;
+	readonly Arr<Altx, Arr<Conx, (bool empty, KordxS first), X1>, X1> firstAs; // at alt index and want
 	readonly Arr<Krecx, Kord, X1> recKs; // { recovery key ordinal ... }
 	private Krecx KeyRec(K k) => recKs.BinFind(keyOrd(k));
 
@@ -115,7 +115,7 @@ public partial class SerMaker<K, N>
 				var nf = firsts[nx].first.Use(keys.via);
 				foreach (var a in p) {
 					foreach (var c in a) {
-						var (ce, cf) = c.K(out var ckx, out var cnx) ? (false, KordXs.One(keys.via, ckx))
+						var (ce, cf) = c.K(out var ckx, out var cnx) ? (false, KordxS.One(keys.via, ckx))
 							: firsts[cnx];
 						loop |= nf.Or(cf);
 						if (!ce)
@@ -131,7 +131,7 @@ public partial class SerMaker<K, N>
 			fs.tail.empty = true;
 			for (var want = a.to; want > 1; want--)
 				if (a[want].K(out var kx, out var nx))
-					fs[want] = (false, KordXs.One(keys.via, kx));
+					fs[want] = (false, KordxS.One(keys.via, kx));
 				else {
 					var (e, f) = firsts[nx];
 					fs[want] = !e ? (e, f) : (fs[want + 1].empty, f.NewOr(fs[want + 1].first, true));
@@ -143,12 +143,12 @@ public partial class SerMaker<K, N>
 		var (e, f) = firsts[Name(name)];
 		return (e, KeySet(f));
 	}
-	public IEnumerable<K> KeySet(KordXs s) => s.Select(kx => keys[kx]);
+	public IEnumerable<K> KeySet(KordxS s) => s.Select(kx => keys[kx]);
 
 	class Items : List1<Itemx, (
 		SynGram<K, N>.Alt alt,
 		Conx want,
-		KordXs heads, // lookaheads including eor
+		KordxS heads, // lookaheads including eor
 		int clo
 		)>
 	{
@@ -158,8 +158,8 @@ public partial class SerMaker<K, N>
 	public struct Clash
 	{
 		internal Formx shift; // shift to form index if shifts not null
-		public AltXs redus; // alt index, no reduce: null
-		public AltXs shifts; // alt index, no shift: null
+		public AltxS redus; // alt index, no reduce: null
+		public AltxS shifts; // alt index, no shift: null
 		public override readonly int GetHashCode() =>
 			HashCode.Combine(shifts.GetHashCode(), redus.GetHashCode());
 		public override readonly bool Equals(object o) =>
@@ -180,7 +180,7 @@ public partial class SerMaker<K, N>
 	readonly Dictionary<SynGram<K, N>.Con, Formx> addGos = [];
 
 	/// <returns>to add head</returns>
-	Itemx AddItem(Items Is, SynGram<K, N>.Alt alt, Conx want, KordXs heads1, KordXs heads2, int clo)
+	Itemx AddItem(Items Is, SynGram<K, N>.Alt alt, Conx want, KordxS heads1, KordxS heads2, int clo)
 	{
 		if (addItems.TryGetValue((alt, want), out var x)) {
 			var head = Is[x].heads.Or(heads1) | Is[x].heads.Or(heads2);
@@ -257,7 +257,7 @@ public partial class SerMaker<K, N>
 		if (forms.any)
 			return;
 		Items init = [];
-		AddItem(init, alts.head, Conx.l, KordXs.One(keys.via, Kordx.l), default, 1);
+		AddItem(init, alts.head, Conx.l, KordxS.One(keys.via, Kordx.l), default, 1);
 		AddForm(Closure(init));
 		foreach (var (f, x) in forms.Each()) {
 			if (x >= 32767) throw new("too many forms");
@@ -276,9 +276,9 @@ public partial class SerMaker<K, N>
 	// left: shift or reduce the latest index alt, reduce the same index (left associative)
 	// right: shift or reduce the latest index alt, shift the same index (right associative)
 	// all clashing alts not be rejected
-	public Dictionary<Clash, (KordXs keys, XX<Formx, Altx> go)> Clashs(bool detail = true)
+	public Dictionary<Clash, (KordxS keys, XX<Formx, Altx> go)> Clashs(bool detail = true)
 	{
-		Dictionary<Clash, (KordXs keys, XX<Formx, Altx> go)> clashs = [];
+		Dictionary<Clash, (KordxS keys, XX<Formx, Altx> go)> clashs = [];
 		foreach (var f in forms)
 			foreach (var (c, kx) in f.clashs.Each())
 				// shift without clash
@@ -311,7 +311,7 @@ public partial class SerMaker<K, N>
 						}
 					}
 					f.goKs[kx] = go;
-					clashs[c] = (KordXs.One(keys.via, kx), go);
+					clashs[c] = (KordxS.One(keys.via, kx), go);
 				}
 		// solved
 		var solvez = 0;
@@ -325,7 +325,7 @@ public partial class SerMaker<K, N>
 	}
 
 	// phase all and final: make all data for synter
-	public SynterNew<N> Make(out Dictionary<Clash, (KordXs keys, XX<Formx, Altx> go)> clashs)
+	public SynterNew<N> Make(out Dictionary<Clash, (KordxS keys, XX<Formx, Altx> go)> clashs)
 	{
 		Firsts();
 		Forms();
@@ -501,5 +501,3 @@ public partial class SerMaker<K, N>
 		firstAs = new(alts.size);
 	}
 }
-
-struct XItem { }

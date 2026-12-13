@@ -15,24 +15,26 @@ global using System.Numerics;
 global using System.Runtime.InteropServices;
 global using System.Text;
 //
+// wad index
+global using Wadx = qutum.parser.X<qutum.parser.XWad>;
 // alt index
 global using Altx = qutum.parser.X<qutum.parser.XAlt>;
 // alt indexes
-global using AltXs = qutum.parser.BitSet<qutum.parser.X<qutum.parser.XAlt>>;
+global using AltxS = qutum.parser.BitSet<qutum.parser.X<qutum.parser.XAlt>>;
 global using Bytex = qutum.parser.X<byte>;
+global using BytexJ = qutum.parser.Jot<qutum.parser.X<byte>>;
 // alt.con index
 global using Conx = qutum.parser.X<qutum.parser.XAltCon>;
 // SynForm index
 global using Formx = qutum.parser.X<qutum.parser.SerForm>;
 global using Itemx = qutum.parser.X<qutum.parser.XItem>;
 global using Jot = qutum.parser.Jot<int>;
-global using JotBx = qutum.parser.Jot<qutum.parser.X<byte>>;
 // key ordinal type
 global using Kord = char;
 // key ordinal index
 global using Kordx = qutum.parser.X<char>;
 // key ordinal indexes
-global using KordXs = qutum.parser.BitSet<qutum.parser.X<char>>;
+global using KordxS = qutum.parser.BitSet<qutum.parser.X<char>>;
 // recovery key ordinal index
 global using Krecx = qutum.parser.X<sbyte>;
 // name ordinal type
@@ -43,6 +45,11 @@ global using Nordx = qutum.parser.X<ushort>;
 global using Stax = qutum.parser.X<qutum.parser.Stack<char, qutum.parser.SyntStr>>;
 
 namespace qutum.parser;
+
+public struct XWad { }
+public struct XAlt { }
+public struct XAltCon { }
+struct XItem { }
 
 internal enum UnitHow : int
 {

@@ -32,7 +32,7 @@ public class TestLexier : IDisposable
 
 	static LexGram<Lex> Gram => new();
 
-	void Ler(LexGram<Lex> gram) => ler = new(gram, true) { errs = null };
+	void Ler(LexGram<Lex> gram) => ler = new(new LerMaker<Lex>(gram, true).Make()) { errs = null };
 
 	void Check(string read, string s) => Check(Encoding.UTF8.GetBytes(read), s);
 
