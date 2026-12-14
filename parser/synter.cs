@@ -198,7 +198,7 @@ public partial class Synter<K, L, N, T, Ler>
 		var form = stack.tail.form;
 		var go = form.goKs[key];
 		if (go.X(out Formx shift)) { // shift
-			stack.Push(forms[shift], ler.Current.x, null);
+			stack.Push(forms[shift], ler.Current.to, null);
 			goto Read;
 		}
 		(sbyte err, Conx conz, T info) redu = default;
@@ -242,7 +242,7 @@ public partial class Synter<K, L, N, T, Ler>
 			loc = e.j.on; // recovery synt start
 		bool make = alt.synt >= AltSynt.make || alt.synt == AltSynt.ser && this.synt;
 		T synt = make || redu.err > 0 ? new() { // for omitted recovery synt, append it
-			name = alt.syntName, j = (loc, ler.Current.x + (key != default ? 0 : 1)),
+			name = alt.syntName, j = (loc, ler.Current.to + (key != default ? 0 : 1)),
 			err = redu.err, info = redu.info,
 			dump = dump >= 3 ? alt : alt.label,
 		} : null;
@@ -257,7 +257,7 @@ public partial class Synter<K, L, N, T, Ler>
 				else
 					synt.HeadAdd(t);
 			else if (make && x == alt.lex)
-				synt.info ??= ler.arr[l];
+				synt.info ??= ler.Lexs[l];
 		}
 		stack.Pops(tail: redu.conz);
 		return (nameOrd(alt.name), loc, synt);
@@ -272,7 +272,7 @@ public partial class Synter<K, L, N, T, Ler>
 				return (0, Conx.Z, null);
 			}
 		T e = new() {
-			j = (ler.Current.x + (key != default ? 0 : 1), ler.Current.x + 1), err = -1,
+			j = (ler.Current.to + (key != default ? 0 : 1), ler.Current.to + 1), err = -1,
 			info = (int)errs.info == 100 ? "more than 100 errors ..."
 				: form.err ?? (go.X(out Altx _) ? SerMaker<K, N>.ErrEor : "unknown error"),
 		};

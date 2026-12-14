@@ -4,6 +4,8 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
+using System.Runtime.CompilerServices;
+
 namespace qutum.parser;
 
 public readonly partial struct EX<TE, TX>
@@ -16,12 +18,12 @@ public readonly partial struct EX<TE, TX>
 	public static implicit operator EX<TE, TX>(TE e) => new(e);
 	public static implicit operator EX<TE, TX>(TX x) => new(x);
 
-	public bool E(out TE e) { var ok = i < 0; e = ok ? (TE)(object)i : default; return ok; }
-	public bool X(out TX x) { var ok = i >= 0; x = ok ? default(TX) + i : default; return ok; }
-	public bool E(out TE e, out TX x) => i < 0 ? (e = (TE)(object)i, x = default, ok: true).ok
-												: (x = default(TX) + i, e = default, ok: false).ok;
-	public bool X(out TX x, out TE e) => i >= 0 ? (x = default(TX) + i, e = default, ok: true).ok
-												: (e = (TE)(object)i, x = default, ok: false).ok;
+	public bool E(out TE e) => i < 0 ? true._(e = (TE)(object)i) : false._(e = default);
+	public bool X(out TX x) => i >= 0 ? true._(x = default(TX) + i) : false._(x = default);
+	public bool E(out TE e, out TX x) => i < 0 ? true._(e = (TE)(object)i, x = default)
+												: false._(x = default(TX) + i, e = default);
+	public bool X(out TX x, out TE e) => i >= 0 ? true._(x = default(TX) + i, e = default)
+												: false._(e = (TE)(object)i, x = default);
 	public bool Is(TE e) => i == (int)(ValueType)e;
 	public bool Is(TX x) => i == +x;
 	public static explicit operator TE(EX<TE, TX> ex) => (TE)(object)ex.i;
@@ -41,30 +43,37 @@ public readonly partial struct XX<A, B>
 
 	public bool yes => i != 0;
 	public bool no => i == 0;
-	public bool X(out A a) { var ok = i > 0; a = ok ? default(A) + i : default; return ok; }
-	public bool X(out B b) { var ok = i < 0; b = ok ? default(B) + -i : default; return ok; }
-	public bool X(out A a, out B b) => i > 0 ? (a = default(A) + i, b = default, ok: true).ok
-												: (b = default(B) + -i, a = default, ok: false).ok;
-	public bool X(out B b, out A a) => i < 0 ? (b = default(B) + -i, a = default, ok: true).ok
-												: (a = default(A) + i, b = default, ok: false).ok;
+	public bool X(out A a) => i > 0 ? true._(a = default(A) + i) : false._(a = default);
+	public bool X(out B b) => i < 0 ? true._(b = default(B) + -i) : false._(b = default);
+	public bool X(out A a, out B b) => i > 0 ? true._(a = default(A) + i, b = default)
+											: false._(b = default(B) + -i, a = default);
+	public bool X(out B b, out A a) => i < 0 ? true._(b = default(B) + -i, a = default)
+											: false._(a = default(A) + i, b = default);
 	public bool Is(A a) => i == +a;
 	public bool Is(B b) => i == -+b;
 	public static explicit operator A(XX<A, B> xx) => default(A) + xx.i;
 	public static explicit operator B(XX<A, B> xx) => default(B) + -xx.i;
 }
 
-public static partial class Extension
+public static partial class Util
 {
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public static bool _<A>(this bool ok, A _) => ok;
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public static bool _<A, B>(this bool ok, A _, B __) => ok;
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public static bool _<A, B, C>(this bool ok, A _, B __, C ___) => ok;
+
 	public static X<_> Min<_>(this X<_> a, X<_> b) => a < b ? a : b;
 	public static X<_> Max<_>(this X<_> a, X<_> b) => a < b ? b : a;
-	/// <summary>if &lt; z then ++i, may == z</summary><returns>out i &lt; z</returns>
+	/// <summary>if i &lt; z then ++i, may == z</summary><returns>out i &lt; z</returns>
 	public static bool IncLess<X>(this ref X i, X z)
 		where X : struct, IAdditionOperators<X, int, X>, IComparisonOperators<X, X, bool>
 		=> i < z && (i += 1) < z;
-	/// <summary>if &lt; max then ++i, may ==max</summary><returns>if i increased</returns>
+	/// <summary>if i &lt; max then ++i, may ==max</summary><returns>if i increased</returns>
 	public static bool LessInc<X>(this ref X i, X max)
 		where X : struct, IAdditionOperators<X, int, X>, IComparisonOperators<X, X, bool>
-		=> i < max && (i += 1, ok: true).ok;
+		=> i < max && true._(i += 1);
 
 	public static bool Adds<D>(this ISet<D> s, IEnumerable<D> add)
 	{
@@ -372,6 +381,11 @@ public readonly struct StrMake
 
 	public int size => s.Length;
 	public override string ToString() => s.ToString();
+}
+public static partial class Util
+{
+	public static StrMake Use(ref this StrMake s) => s = s.s == null ? new() : s;
+	public static StrMake Use(ref this StrMake s, out bool New) => s = (New = s.s == null) ? new() : s;
 }
 
 public class EnvWriter : IndWriter, IDisposable

@@ -27,7 +27,7 @@ static class Qutumc
 			var bs = File.ReadAllBytes(file);
 			var ser = new Synter().Begin(new());
 			using var __ = ser.ler.Begin(new LerRead<byte>(new(bs)));
-			ser.Parse().Dump(ser.Dumper);
+			ser.Parse().Dumper(ser.Dumps);
 		}
 		catch (Exception e) {
 			env.WriteLine(e);

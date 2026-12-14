@@ -268,8 +268,8 @@ public partial class SerMaker<K, N>
 				if (want > a.to) // alt could be reduced
 					foreach (var head in heads)
 						f.clashs[head].redus.Use(alts.via).Or(a.index);
-		if (dump)
-			Dump(forms);
+		if (dumper)
+			Dumper(forms);
 	}
 
 	// phase 3: find clashes and solve them
@@ -319,8 +319,8 @@ public partial class SerMaker<K, N>
 			foreach (var (c, (_, go)) in clashs)
 				if (go.yes && clashs.Remove(c))
 					solvez++;
-		if (dump)
-			Dump((clashs, detail, solvez));
+		if (dumper)
+			Dumper((clashs, detail, solvez));
 		return clashs.Count > 0 ? clashs : null;
 	}
 
@@ -396,7 +396,7 @@ public partial class SerMaker<K, N>
 			if (clo < (cloMax = int.Max(cloMax, clo))) continue;
 			// label or name wants name or key, no duplicate
 			var e = (alts[ax].label ?? prods[Name(alts[ax].name)].label ?? alts[ax].name.ToString(),
-				con.K(out _, out var nx) ? Dumper(con) : prods[nx].label ?? con.n.ToString(),
+				con.K(out _, out var nx) ? Dumps(con) : prods[nx].label ?? con.n.ToString(),
 				debug ? (lab ? "l" : "", clo, bias, ax) : default);
 			if (es.Span.IndexOf(e) < 0)
 				es.Ad(e);
@@ -412,9 +412,9 @@ public partial class SerMaker<K, N>
 	}
 
 	// phase init: get grammar
-	public SerMaker(SynGram<K, N> gram, Func<K, Kord> keyOrd, Func<N, Nord> nameOrd, bool dump = true)
+	public SerMaker(SynGram<K, N> gram, Func<K, Kord> keyOrd, Func<N, Nord> nameOrd, bool dumper = true)
 	{
-		this.dump = dump; this.keyOrd = keyOrd; this.nameOrd = nameOrd;
+		this.keyOrd = keyOrd; this.nameOrd = nameOrd; this.dumper = dumper;
 		// names
 		SortedDictionary<Nord, N> ns = [];
 		foreach (var p in gram.prods)

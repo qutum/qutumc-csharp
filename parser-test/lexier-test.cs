@@ -40,7 +40,7 @@ public class TestLexier : IDisposable
 	{
 		using var __ = ler.Begin(new LerRead<byte>(new(read)));
 		while (ler.MoveNext()) ;
-		var ls = ler.Dumper();
+		var ls = ler.Dump(null);
 		env.WriteLine(ls);
 		AreEqual(s, ls);
 	}

@@ -38,7 +38,7 @@ public readonly struct Ser(SyntStr t, SynterStr s)
 				Fail($"Expected Error <{aim}> Actual <{test.Replace("\n", "  ")}>");
 		}
 		else if (d != null) AreEqual(d,
-			d is string && t.err == 0 ? new string(s.ler.arr.Jot(t.j).Span) : t.info);
+			d is string && t.err == 0 ? new string(s.ler.Lexs.Jot(t.j).Span) : t.info);
 		return this;
 	}
 
@@ -101,7 +101,7 @@ public class TestSynter : IDisposable
 
 	public void True(string read) => IsTrue(Begin(read).Check());
 	public void False(string read) => IsFalse(Begin(read).Check());
-	public Ser Parse(string read) => new(Begin(read).Parse().Dump(), ser);
+	public Ser Parse(string read) => new(Begin(read).Parse().Dumper(), ser);
 
 	private SynterStr Begin(string read)
 	{

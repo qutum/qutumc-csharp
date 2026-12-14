@@ -59,7 +59,7 @@ public class TestSerMaker : IDisposable
 	{
 		var New = mer.Make(out var _);
 		ser = new() {
-			ser = new(n => n[0], New) { recover = recover, dumper = mer.Dumper }
+			ser = new(n => n[0], New) { recover = recover, dumps = mer.Dumps }
 		};
 	}
 

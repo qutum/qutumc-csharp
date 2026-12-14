@@ -69,12 +69,12 @@ public partial class LerMaker<K> where K : struct
 	Arr<int, LerUnit<K>, X1> backs = [];
 	readonly LerUnit<K> begin;
 
-	public LerMaker(LexGram<K> grammar, bool dump = false)
+	public LerMaker(LexGram<K> grammar, bool dumper = false)
 	{
 		if (grammar.prods.nil)
 			throw new("No product");
-		if (dump)
-			grammar.Dump();
+		if (dumper)
+			grammar.Dumper();
 		begin = new LerUnit<K>(ref index);
 		// build prod
 		foreach (var prod in grammar.prods) {
@@ -110,7 +110,7 @@ public partial class LerMaker<K> where K : struct
 		}
 		foreach (var u in backs)
 			Back(u);
-		if (dump) Dump(begin, "");
+		if (dumper) Dumper(begin, "");
 	}
 
 	void Wad(LexGram<K>.Prod prod, K k)

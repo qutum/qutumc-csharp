@@ -6,7 +6,7 @@
 //
 namespace qutum.syntax;
 
-public class Dumps
+public static partial class Dumper
 {
 	public static K Lek(Kord o)
 	{
@@ -25,24 +25,25 @@ public class Dumps
 
 public partial class Lexier
 {
-	public string Dumper(bool all = true, bool hex = false)
+	public string Dump(bool all = true, bool hex = false)
 	{
 		if (dump)
 			using (var env = EnvWriter.Use())
-				env.WriteLine(G.Dumper());
+				env.WriteLine(string.Join(" ", G.lexs.Select(t => t.Dump(null))));
 		return string.Join(" ",
 			(all ? errs.Concat(lexs.Jot(1, loc)).Concat(blanks ?? []).OrderBy(l => l.j.on)
 				: (IEnumerable<Lexi<K>>)lexs.Jot(1, loc))
-			.Select(t => t.Dumper(hex ? DumperHex : Dumper)).ToArray());
+			.Select(t => t.Dump(hex ? DumpsHex : Dumps)).ToArray());
 	}
 
-	public static string Dumper(object d)
-		=> d is IEnumerable<object> s ? string.Join(',', s) + "," : d?.ToString() ?? "";
+	public static string Dumps(object d)
+		=> d is IEnumerable<object> s ? string.Join(',', s) + ","
+			: d?.ToString() ?? "";
 
-	public static string DumperHex(object d)
+	public static string DumpsHex(object d)
 	{
 		if (d is int i) return i.ToString("x8");
-		if (d is not float f) return Dumper(d);
+		if (d is not float f) return Dumps(d);
 		var b = BitConverter.SingleToInt32Bits(f);
 		if (b == 0) return "0p0";
 		if (b == 1 << 31) return "-0p0";
@@ -58,13 +59,13 @@ public partial class Synter
 	{
 		base.InitDump();
 		if (mer != null)
-			dumper = mer.Dumper;
+			dumps = mer.Dumps;
 	}
 
-	public override string Dumper(object d)
+	public override string Dumps(object d)
 	{
-		if (d is Kord k && k != default) return Dumps.Lek(k).ToString();
+		if (d is Kord k && k != default) return Dumper.Lek(k).ToString();
 		if (d is Nord n) return ((Syn)n).ToString();
-		return base.Dumper(d);
+		return base.Dumps(d);
 	}
 }
