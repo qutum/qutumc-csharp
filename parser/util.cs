@@ -9,48 +9,48 @@ namespace qutum.parser;
 public readonly partial struct EX<TE, TX>
 	where TE : Enum where TX : IUnaryPlusOperators<TX, int>, IAdditionOperators<TX, int, TX>
 {
-	readonly int d;
+	readonly int i;
 
-	private EX(TE e) => d = (int)(ValueType)e;
-	private EX(TX x) => d = +x;
+	private EX(TE e) => i = (int)(ValueType)e;
+	private EX(TX x) => i = +x;
 	public static implicit operator EX<TE, TX>(TE e) => new(e);
 	public static implicit operator EX<TE, TX>(TX x) => new(x);
 
-	public bool E(out TE e) { var ok = d < 0; e = ok ? (TE)(object)d : default; return ok; }
-	public bool X(out TX x) { var ok = d >= 0; x = ok ? default(TX) + d : default; return ok; }
-	public bool E(out TE e, out TX x) => d < 0 ? (e = (TE)(object)d, x = default, ok: true).ok
-												: (x = default(TX) + d, e = default, ok: false).ok;
-	public bool X(out TX x, out TE e) => d >= 0 ? (x = default(TX) + d, e = default, ok: true).ok
-												: (e = (TE)(object)d, x = default, ok: false).ok;
-	public bool Is(TE e) => d == (int)(ValueType)e;
-	public bool Is(TX x) => d == +x;
-	public static explicit operator TE(EX<TE, TX> ex) => (TE)(object)ex.d;
-	public static explicit operator TX(EX<TE, TX> ex) => default(TX) + ex.d;
+	public bool E(out TE e) { var ok = i < 0; e = ok ? (TE)(object)i : default; return ok; }
+	public bool X(out TX x) { var ok = i >= 0; x = ok ? default(TX) + i : default; return ok; }
+	public bool E(out TE e, out TX x) => i < 0 ? (e = (TE)(object)i, x = default, ok: true).ok
+												: (x = default(TX) + i, e = default, ok: false).ok;
+	public bool X(out TX x, out TE e) => i >= 0 ? (x = default(TX) + i, e = default, ok: true).ok
+												: (e = (TE)(object)i, x = default, ok: false).ok;
+	public bool Is(TE e) => i == (int)(ValueType)e;
+	public bool Is(TX x) => i == +x;
+	public static explicit operator TE(EX<TE, TX> ex) => (TE)(object)ex.i;
+	public static explicit operator TX(EX<TE, TX> ex) => default(TX) + ex.i;
 }
 
 public readonly partial struct XX<A, B>
 	where A : IUnaryPlusOperators<A, int>, IAdditionOperators<A, int, A>
 	where B : IUnaryPlusOperators<B, int>, IAdditionOperators<B, int, B>
 {
-	readonly int d;
+	readonly int i;
 
-	private XX(A a) => d = +a;
-	private XX(B b) => d = -+b;
+	private XX(A a) => i = +a;
+	private XX(B b) => i = -+b;
 	public static implicit operator XX<A, B>(A a) => new(a);
 	public static implicit operator XX<A, B>(B b) => new(b);
 
-	public bool yes => d != 0;
-	public bool no => d == 0;
-	public bool X(out A a) { var ok = d > 0; a = ok ? default(A) + d : default; return ok; }
-	public bool X(out B b) { var ok = d < 0; b = ok ? default(B) + -d : default; return ok; }
-	public bool X(out A a, out B b) => d > 0 ? (a = default(A) + d, b = default, ok: true).ok
-												: (b = default(B) + -d, a = default, ok: false).ok;
-	public bool X(out B b, out A a) => d < 0 ? (b = default(B) + -d, a = default, ok: true).ok
-												: (a = default(A) + d, b = default, ok: false).ok;
-	public bool Is(A a) => d == +a;
-	public bool Is(B b) => d == -+b;
-	public static explicit operator A(XX<A, B> xx) => default(A) + xx.d;
-	public static explicit operator B(XX<A, B> xx) => default(B) + -xx.d;
+	public bool yes => i != 0;
+	public bool no => i == 0;
+	public bool X(out A a) { var ok = i > 0; a = ok ? default(A) + i : default; return ok; }
+	public bool X(out B b) { var ok = i < 0; b = ok ? default(B) + -i : default; return ok; }
+	public bool X(out A a, out B b) => i > 0 ? (a = default(A) + i, b = default, ok: true).ok
+												: (b = default(B) + -i, a = default, ok: false).ok;
+	public bool X(out B b, out A a) => i < 0 ? (b = default(B) + -i, a = default, ok: true).ok
+												: (a = default(A) + i, b = default, ok: false).ok;
+	public bool Is(A a) => i == +a;
+	public bool Is(B b) => i == -+b;
+	public static explicit operator A(XX<A, B> xx) => default(A) + xx.i;
+	public static explicit operator B(XX<A, B> xx) => default(B) + -xx.i;
 }
 
 public static partial class Extension
@@ -66,28 +66,28 @@ public static partial class Extension
 		where X : struct, IAdditionOperators<X, int, X>, IComparisonOperators<X, X, bool>
 		=> i < max && (i += 1, ok: true).ok;
 
-	public static bool Adds<T>(this ISet<T> s, IEnumerable<T> add)
+	public static bool Adds<D>(this ISet<D> s, IEnumerable<D> add)
 	{
 		if (add == null) return false;
 		var z = s.Count; s.UnionWith(add); return s.Count > z;
 	}
 
-	extension<T>(IEnumerable<T> s)
+	extension<D>(IEnumerable<D> s)
 	{
 		/// <summary>enumerate data, add each index by a shift</summary>
-		public IEnumerable<(T d, int x)> Each(int shift = 0)
+		public IEnumerable<(D d, int x)> Each(int shift = 0)
 		{
 			foreach (var d in s) yield return (d, shift++);
 		}
 
-		public Dictionary<T, V> ToDict<V>(Func<T, V, V> value)
+		public Dictionary<D, V> ToDict<V>(Func<D, V, V> value)
 		{
-			var kv = new Dictionary<T, V>();
+			var kv = new Dictionary<D, V>();
 			foreach (var d in s)
 				kv[d] = kv.TryGetValue(d, out var v) ? value(d, v) : value(d, default);
 			return kv;
 		}
-		public Dictionary<K, V> ToDict<K, V>(Func<T, K> key, Func<K, V, V> value)
+		public Dictionary<K, V> ToDict<K, V>(Func<D, K> key, Func<K, V, V> value)
 		{
 			var kv = new Dictionary<K, V>();
 			foreach (var d in s) {
@@ -96,20 +96,20 @@ public static partial class Extension
 			}
 			return kv;
 		}
-		public Dictionary<T, int> ToCount() => s.ToDict<T, int>((d, z) => z + 1);
+		public Dictionary<D, int> ToCount() => s.ToDict<D, int>((d, z) => z + 1);
 	}
 
-	extension<T>(IEnumerable<T> s) where T : struct
+	extension<D>(IEnumerable<D> s) where D : struct
 	{
 		/// <summary>enumerate data, append null if data is empty</summary>
-		public IEnumerable<T?> May()
+		public IEnumerable<D?> May()
 		{
 			bool no = true;
 			foreach (var d in s) { no = false; yield return d; }
 			if (no) yield return null;
 		}
 		/// <returns>head of checked data, or null</returns>
-		public T? Head(Func<T, bool> If)
+		public D? Head(Func<D, bool> If)
 		{
 			foreach (var d in s) if (If(d)) return d;
 			return null;
@@ -117,11 +117,11 @@ public static partial class Extension
 	}
 }
 
-public interface IEnum<out T> : IEnumerable<T> where T : allows ref struct
+public interface IEnum<out D> : IEnumerable<D> where D : allows ref struct
 {
 	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
-public interface IEnumer<out T> : IEnumerator<T>
+public interface IEnumer<out D> : IEnumerator<D>
 {
 	object IEnumerator.Current => Current;
 	void IEnumerator.Reset() => throw new NotSupportedException();

@@ -21,11 +21,11 @@ public partial struct Jot<X>
 {
 }
 [DebuggerDisplay("{On.X}{j} #{s?.Length}:{s?[0]}...")]
-public partial struct Arr<X, T, On>
+public partial struct Arr<X, D, On>
 {
 }
 [DebuggerDisplay("{s}")]
-public partial class List<X, T, On, L>
+public partial class List<X, D, On, L>
 {
 }
 
