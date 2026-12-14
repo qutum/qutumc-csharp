@@ -131,36 +131,42 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 public interface IArr<X, D, On> : IJot<X>, IEnum<D>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
-	/// <summary>read at typed index of <see cref="On.X"/> based <see cref="IJot{X}.jot"/></summary>
+	/// <summary>read at typed index of <see cref="On.I"/> based <see cref="IJot{X}.jot"/></summary>
 	D this[X x] { get; }
-	/// <summary>read at tail, ==[to]</summary>
+	/// <summary>read head, ==[on]</summary>
+	D head { get; }
+	/// <summary>read tail, ==[to]</summary>
 	D tail { get; }
-	/// <summary>read at <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
+	/// <summary>read at <see cref="On.I"/> based backward typed index, ==[to-(x-On.I)]</summary>
 	D Tail(X x);
 
-	/// <summary>copy to 0 based span</summary>
-	IArr<X, D, On> CopyTo(Span<D> s);
-	/// <summary>array with jot of <see cref="On.X"/> based <see cref="IJot{X}.jot"/></summary>
+	/// <summary>0 based span of array jot for read, and check jot</summary>
+	ReadOnlySpan<D> Span { get; }
+	/// <summary>array with jot of <see cref="On.I"/> based <see cref="IJot{X}.jot"/></summary>
 	IArr<X, D, On> Jot(Jot<X> j);
-	/// <summary>array with jot of <see cref="On.X"/> based <see cref="IJot{X}.jot"/></summary>
+	/// <summary>array with jot of <see cref="On.I"/> based <see cref="IJot{X}.jot"/></summary>
 	IArr<X, D, On> Jot(int on, X via);
 }
 public interface IArrAd<X, D, On> : IArr<X, D, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
-	/// <summary>read or write at typed index of <see cref="On.X"/> based <see cref="IJot{X}.jot"/></summary>
+	/// <summary>read or write at typed index of <see cref="On.I"/> based <see cref="IJot{X}.jot"/></summary>
 	new ref D this[X x] { get; }
-	/// <summary>read or write at tail, ==[to]</summary>
+	/// <summary>read or write head, ==[on]</summary>
+	new ref D head { get; }
+	/// <summary>read or write tail, ==[to]</summary>
 	new ref D tail { get; }
-	/// <summary>read or write at <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
+	/// <summary>read or write at <see cref="On.I"/> based backward typed index, ==[to-(x-On.I)]</summary>
 	new ref D Tail(X x);
 	D IArr<X, D, On>.this[X x] => this[x];
+	D IArr<X, D, On>.head => head;
 	D IArr<X, D, On>.tail => tail;
 	D IArr<X, D, On>.Tail(X x) => Tail(x);
 
 	IArrAd<X, D, On> Ad(D d);
 	/// <inheritdoc cref="IArr{X, T, On}.Jot(Jot{X})"/>
 
+	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
 	new IArrAd<X, D, On> Jot(Jot<X> j);
 	/// <inheritdoc cref="IArr{X, T, On}.Jot(int,X)"/>
 	new IArrAd<X, D, On> Jot(int on, X via);
@@ -174,51 +180,44 @@ public interface IArrAd<X, D, On> : IArr<X, D, On>
 public partial struct Read<X, D, On> : IArr<X, D, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
-	/// <summary>actual array <see cref="On.X"/> head but 0 based for debug, may large than jot</summary>
-	ReadOnlyMemory<D> s;
-	/// <summary>jot of <see cref="s"/>, <see cref="On.X"/> head</summary>
-	Jot<X> j = On.J<X>();
+	/// <summary>actual array 0 head 0 based, may large than jot</summary>
+	readonly ReadOnlyMemory<D> s;
+	/// <summary>jot of <see cref="s"/>, 0 head 0 based</summary>
+	Jot<X> j = Jot<X>.Z;
 
-	/// <summary><see cref="On.X"/> based</summary>
+	/// <summary><see cref="On.I"/> based</summary>
 	public readonly X on => On.X<X>();
-	public readonly X to => j.size + (On.I - 1); // j.via - j.on - 1 + On.X
-	public readonly X via => j.size + On.I; // j.via - j.on + On.X
+	public readonly X to => j.size + (On.I - 1); // j.via - j.on - 1 + On.I
+	public readonly X via => j.size + On.I; // j.via - j.on + On.I
 	public readonly bool any => j.any;
 	public readonly bool nil => j.nil;
 	public readonly X size => j.size;
 	public readonly Jot<X> jot => (on, via);
 
-	/// <summary>read at typed index of <see cref="On.X"/> based <see cref="jot"/></summary>
 	public readonly D this[X x] => s.Span[j.At(+x - On.I)];
 	/// <summary>read at head, ==[on]</summary>
 	public readonly D head => s.Span[j.any ? +j.on : throw new ArithmeticException()];
-	/// <summary>read at tail, ==[to]</summary>
 	public readonly D tail => s.Span[j.any ? +j.to : throw new ArithmeticException()];
-	/// <summary>read at <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
 	public readonly D Tail(X x) => s.Span[j.AtBack(+x - On.I)];
 
 	static readonly ReadOnlyMemory<D> empty = On.I == 0 ? [] : new D[On.I]; // for Span
 	/// <summary>empty array</summary>
 	public Read() => s = empty; // used by Read s = []
 	/// <summary>new array with size, jot is full</summary>
-	public Read(X size) : this(+size > 0 ? new D[+size + On.I] : empty) { }
-	/// <summary>new array of data, like [..s], jot is full</summary>
-	public Read(IEnumerable<D> s) : this((On.I == 0 ? s : On.I == 1 ? s.Prepend(default)
-		: throw new NotSupportedException(typeof(On).Name)).ToArray().AsMemory())
-	{ }
+	public Read(X size) : this(+size > 0 ? new D[+size] : empty) { }
 	/// <summary>new array with an actual one, jot is full</summary>
-	public Read(ReadOnlyMemory<D> s) { this.s = s; if (s.Length > On.I) j.via += s.Length - On.I; }
+	public Read(ReadOnlyMemory<D> s) { this.s = s; if (s.Length > On.I) j.via += s.Length; }
+	/// <summary>new array with an actual one, jot is full</summary>
+	public Read(D[] s) : this(s.AsMemory()) { }
 	/// <summary>new array with size and jot</summary>
-	public Read(X size, Jot<X> j) : this(+size > 0 ? new D[+size + On.I] : empty, j) { }
+	public Read(X size, Jot<X> j) : this(+size > 0 ? new D[+size] : empty, j) { }
 	/// <summary>array with an actual one and jot</summary>
 	public Read(ReadOnlyMemory<D> s, Jot<X> j) { this.s = s; this.j = j; _ = Span; }
 
-	/// <summary>0 based span of array jot, and check jot</summary>
 	public readonly ReadOnlySpan<D> Span => s.Span.Slice(+j.on, +j.size);
-	public readonly IArr<X, D, On> CopyTo(Span<D> s) { Span.CopyTo(s); return this; }
-	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
+	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
 	public readonly Read<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.J<X>()));
-	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
+	/// <inheritdoc cref="IArr{X, D, On}.Jot(int, X)"/>
 	public readonly Read<X, D, On> Jot(int on, X via) => Jot((default(X) + on, via));
 	readonly IArr<X, D, On> IArr<X, D, On>.Jot(Jot<X> j) => Jot(j);
 	readonly IArr<X, D, On> IArr<X, D, On>.Jot(int on, X via) => Jot(on, via);
@@ -255,27 +254,24 @@ public partial struct Read<X, D, On> : IArr<X, D, On>
 public partial struct Arr<X, D, On> : IArrAd<X, D, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
-	/// <summary>actual array <see cref="On.X"/> head but 0 based for debug, may large than jot</summary>
+	/// <summary>actual array <see cref="On.I"/> head but 0 based for debug, may large than jot</summary>
 	D[] s;
-	/// <summary>jot of <see cref="s"/>, <see cref="On.X"/> head</summary>
+	/// <summary>jot of <see cref="s"/>, <see cref="On.I"/> head 0 based</summary>
 	Jot<X> j = On.J<X>();
 
-	/// <summary><see cref="On.X"/> based</summary>
+	/// <summary><see cref="On.I"/> based</summary>
 	public readonly X on => On.X<X>();
-	public readonly X to => j.size + (On.I - 1); // j.via - j.on - 1 + On.X
-	public readonly X via => j.size + On.I; // j.via - j.on + On.X
+	public readonly X to => j.size + (On.I - 1); // j.via - j.on - 1 + On.I
+	public readonly X via => j.size + On.I; // j.via - j.on + On.I
 	public readonly bool any => j.any;
 	public readonly bool nil => j.nil;
 	public readonly X size => j.size;
 	public readonly Jot<X> jot => (on, via);
 
-	/// <summary>read or write at typed index of <see cref="On.X"/> based <see cref="jot"/></summary>
 	public readonly ref D this[X x] => ref s[j.At(+x - On.I)];
 	/// <summary>read or write at head, ==[on]</summary>
 	public readonly ref D head => ref s[j.any ? +j.on : throw new ArithmeticException()];
-	/// <summary>read or write at tail, ==[to]</summary>
 	public readonly ref D tail => ref s[j.any ? +j.to : throw new ArithmeticException()];
-	/// <summary>read or write at <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
 	public readonly ref D Tail(X x) => ref s[j.AtBack(+x - On.I)];
 
 	static readonly D[] empty = On.I == 0 ? [] : new D[On.I]; // for Span
@@ -288,7 +284,7 @@ public partial struct Arr<X, D, On> : IArrAd<X, D, On>
 		: throw new NotSupportedException(typeof(On).Name))
 	{ }
 	/// <summary>new array with an actual one, jot is full</summary>
-	public Arr(D[] s) { this.s = s; if (s.Length > On.I) j.via += s.Length - On.I; }
+	public Arr(D[] s) { this.s = s; _ = s.Length >= On.I ? j.via += s.Length - On.I : throw new(); }
 	/// <summary>new array with size and jot</summary>
 	public Arr(X size, Jot<X> j) : this(+size > 0 ? new D[+size + On.I] : empty, j) { }
 	/// <summary>array with an actual one and jot</summary>
@@ -334,13 +330,13 @@ public partial struct Arr<X, D, On> : IArrAd<X, D, On>
 		j = On.J<X>(); return this;
 	}
 
-	/// <summary>0 based span of array jot, and check jot</summary>
+	/// <summary>0 based span of array jot for read and write, and check jot</summary>
 	public readonly Span<D> Span => new(s, +j.on, +j.size);
-	public readonly IArr<X, D, On> CopyTo(Span<D> s) { Span.CopyTo(s); return this; }
-	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
+	/// <inheritdoc cref="IArrAd{X, D, On}.Jot(Jot{X})"/>
 	public readonly Arr<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.J<X>()));
-	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
+	/// <inheritdoc cref="IArrAd{X, D, On}.Jot(int, X)"/>
 	public readonly Arr<X, D, On> Jot(int on, X via) => Jot((default(X) + on, via));
+	readonly ReadOnlySpan<D> IArr<X, D, On>.Span => Span;
 	readonly IArrAd<X, D, On> IArrAd<X, D, On>.Jot(Jot<X> j) => Jot(j);
 	readonly IArrAd<X, D, On> IArrAd<X, D, On>.Jot(int on, X via) => Jot(on, via);
 
@@ -391,12 +387,12 @@ public partial struct Arr<X, D, On> : IArrAd<X, D, On>
 public partial struct Buf<X, D, On> : IArrAd<X, D, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
-	/// <summary>actual rolling array in fixed length, [index & Length-1]</summary>
+	/// <summary>actual rolling array 0 based in fixed length, [index & Length-1]</summary>
 	readonly D[] s;
-	/// <summary>jot of self, <see cref="On.X"/> based, vs <see cref="Arr{X, T, On}.j"/></summary>
+	/// <summary>jot of self, <see cref="On.I"/> based, vs <see cref="Arr{X, T, On}.j"/></summary>
 	Jot<X> j = On.J<X>();
 
-	/// <summary><see cref="On.X"/> based</summary>
+	/// <summary><see cref="On.I"/> based</summary>
 	public readonly X on => j.on;
 	public readonly X to => j.to;
 	public readonly X via => j.via;
@@ -406,27 +402,22 @@ public partial struct Buf<X, D, On> : IArrAd<X, D, On>
 	public readonly Jot<X> jot => j;
 	public readonly X bufSize => default(X) + s.Length;
 
-	/// <summary>read or write at typed index of <see cref="On.X"/> based <see cref="jot"/></summary>
 	public readonly ref D this[X x] => ref s[j.At(+x - +j.on) & s.Length - 1];
 	/// <summary>read or write at head, ==[on]</summary>
 	public readonly ref D head => ref s[j.any ? +j.on & s.Length - 1 : throw new ArithmeticException()];
-	/// <summary>read or write at tail, ==[to]</summary>
 	public readonly ref D tail => ref s[j.any ? +j.to & s.Length - 1 : throw new ArithmeticException()];
-	/// <summary>read or write at <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
 	public readonly ref D Tail(X x) => ref s[j.AtBack(+x - On.I) & s.Length - 1];
 
+	public static int BufSize(int z) => z <= 0 ? z : 1 << (32 - int.LeadingZeroCount(z));
 	/// <summary>new array with tail size, jot is empty</summary>
-	public Buf(X size) : this(+size > 0 ? new D[+size] : []) { }
+	public Buf(X size) => s = +size > 0 ? new D[BufSize(+size)] : [];
 	/// <summary>new array with an actual one, jot is empty</summary>
-	public Buf(D[] s) { _ = s[On.I]; this.s = s; }
+	public Buf(D[] s) { if (s.Length != BufSize(s.Length)) throw new(); this.s = s; }
 	/// <summary>new array with tail size and jot</summary>
-	public Buf(X size, Jot<X> j) : this(+size > 0 ? new D[+size] : [], j) { }
+	public Buf(X size, Jot<X> j) : this(j, +size > 0 ? new D[BufSize(+size)] : []) { }
 	/// <summary>array with an actual one and jot</summary>
-	public Buf(D[] s, Jot<X> j)
-	{
-		_ = s[On.I]; this.s = s; this.j = j;
-		if (+j.size > s.Length) throw new ArgumentException("jot size");
-	}
+	public Buf(D[] s, Jot<X> j) : this(j, s) { if (s.Length != BufSize(s.Length)) throw new(); }
+	private Buf(Jot<X> j, D[] s) { if (+j.size > s.Length) throw new(); this.s = s; this.j = j; }
 
 	/// <summary>add a data after tail; on may changes for fixed length tails; implicit 'ref this'</summary>
 	public Buf<X, D, On> Ad(D d)
@@ -454,17 +445,26 @@ public partial struct Buf<X, D, On> : IArrAd<X, D, On>
 		Array.Clear(s); j = On.J<X>(); return this;
 	}
 
-	public readonly IArr<X, D, On> CopyTo(Span<D> S)
+	public readonly ReadOnlySpan<D> Span {
+		get {
+			int o = +j.on & s.Length - 1, v = +j.via & s.Length - 1;
+			if (o <= v) return new(s, o, v - o);
+			Span<D> S = new D[+j.size];
+			new Span<D>(s, o, s.Length - o).CopyTo(S); new Span<D>(s, 0, v).CopyTo(S[(v - o)..]);
+			return S;
+		}
+	}
+	public readonly Buf<X, D, On> CopyTo(Span<D> S)
 	{
 		int o = +j.on & s.Length - 1, v = +j.via & s.Length - 1;
 		if (o <= v) new Span<D>(s, o, v - o).CopyTo(S);
 		else { new Span<D>(s, o, s.Length - o).CopyTo(S); new Span<D>(s, 0, v).CopyTo(S[(v - o)..]); }
 		return this;
 	}
-	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
+	/// <inheritdoc cref="IArrAd{X, D, On}.Jot(Jot{X})"/>
 	public readonly Buf<X, D, On> Jot(Jot<X> j) =>
 		new(s, (Jot<X>)(j.any ? this.j : (On.X<X>(), this.j.via)).At(j - j.on));
-	/// <summary>array with jot of <see cref="On.X"/> based <see cref="jot"/></summary>
+	/// <inheritdoc cref="IArrAd{X, D, On}.Jot(int, X)"/>
 	public readonly Buf<X, D, On> Jot(int on, X via) => Jot((default(X) + on, via));
 	readonly IArrAd<X, D, On> IArrAd<X, D, On>.Jot(Jot<X> j) => Jot(j);
 	readonly IArrAd<X, D, On> IArrAd<X, D, On>.Jot(int on, X via) => Jot(on, via);
@@ -495,13 +495,10 @@ public abstract partial class List<X, D, On, L> : Arr<X, D, On>.Enum, IArrAd<X, 
 	public X size => s.size;
 	public Jot<X> jot => s.jot;
 
-	/// <summary>read or write at typed index of <see cref="On.X"/> based <see cref="jot"/></summary>
 	public ref D this[X x] { get => ref s[x]; }
 	/// <summary>read or write at head, ==[on]</summary>
 	public ref D head => ref s.head;
-	/// <summary>read or write at tail, ==[to]</summary>
 	public ref D tail => ref s.tail;
-	/// <summary>read or write at <see cref="On.X"/> based backward typed index, ==[to-(x-On.X)]</summary>
 	public ref D Tail(X x) => ref s.Tail(x);
 
 	/// <summary>add a data after tail, resize the actual array if required</summary>
@@ -518,13 +515,13 @@ public abstract partial class List<X, D, On, L> : Arr<X, D, On>.Enum, IArrAd<X, 
 	/// <summary>drop all data, zero jot</summary>
 	public virtual L Clear() { s.Clear(); return (L)this; }
 
-	/// <summary>Span of array jot</summary>
+	/// <summary>0 based span of array jot for read and write, and check jot</summary>
 	public Span<D> Span => s.Span;
-	public IArr<X, D, On> CopyTo(Span<D> s) { s.CopyTo(s); return this; }
-	/// <summary>array with jot inside this array jot</summary>
+	/// <inheritdoc cref="IArrAd{X, D, On}.Jot(Jot{X})"/>
 	public abstract L Jot(Jot<X> j);
-	/// <summary>array with jot inside this array jot</summary>
+	/// <inheritdoc cref="IArrAd{X, D, On}.Jot(int, X)"/>
 	public L Jot(int on, X via) => Jot((default(X) + on, via));
+	ReadOnlySpan<D> IArr<X, D, On>.Span => Span;
 	IArrAd<X, D, On> IArrAd<X, D, On>.Jot(Jot<X> j) => Jot(j);
 	IArrAd<X, D, On> IArrAd<X, D, On>.Jot(int on, X via) => Jot(on, via);
 }

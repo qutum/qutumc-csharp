@@ -97,16 +97,16 @@ internal class Stack<L, T> : List1<Stax,
 
 // syntax parser
 public class Synter<K, N, T, Ler> : Synter<K, Lexi<K>, N, T, Ler>
-	where K : struct where T : Synt<N, T, Lexi<K>>, new() where Ler : class, Lexer<Lexi<K>>
+	where K : struct where T : Synt<N, T, Lexi<K>>, new() where Ler : Lexer<Lexi<K>>
 {
 	public Synter(Func<Ler, Kord> keyOrd, Func<N, Nord> nameOrd, SynterNew<N> New)
 		: base(keyOrd, nameOrd, New) { }
 }
 
-public class SynterStr : Synter<char, char, string, SyntStr, LerStr>
+public class SynterStr : Synter<char, char, string, SyntStr, Lexer<char>>
 {
 	public SynterStr(Func<string, Nord> nameOrd, SynterNew<string> New)
-		: base(ler => ler.Lex(), nameOrd, New) { }
+		: base(ler => ler.Current.lex, nameOrd, New) { }
 }
 
 public record struct SynterNew<N>
@@ -116,7 +116,7 @@ public record struct SynterNew<N>
 // K for lexical key i.e lexeme, L for lexical token
 // N for syntax name i.e synteme, T for syntax tree
 public partial class Synter<K, L, N, T, Ler>
-	where K : struct where T : Synt<N, T, L>, new() where Ler : class, Lexer<L>
+	where K : struct where T : Synt<N, T, L>, new() where Ler : Lexer<L>
 {
 	readonly Arr<Altx, SerAlt<N>, X1> alts; // reduce [1] by eor: accept
 	readonly Arr<Formx, SerForm, X1> forms;
@@ -156,7 +156,7 @@ public partial class Synter<K, L, N, T, Ler>
 		stack.Push(init, X<L>._l, null);
 	Read:
 		(Stax min, int loop) stuck = (stack.to, 0);
-		var key = ler.Next() ? keyOrd(ler) : default;
+		var key = ler.MoveNext() ? keyOrd(ler) : default;
 	Loop:
 		var form = stack.tail.form;
 		var go = form.goKs[key];
@@ -190,22 +190,22 @@ public partial class Synter<K, L, N, T, Ler>
 	{
 		var errs = new T { err = -1, info = 0 };
 		stack.Clear();
-		stack.Push(init, ler.Loc(), null);
+		stack.Push(init, X<L>._l, null);
 	Read:
 		(Stax min, int loop) stuck = (stack.to, 0);
-		var key = ler.Next() ? keyOrd(ler) : default;
+		var key = ler.MoveNext() ? keyOrd(ler) : default;
 	Loop:
 		var form = stack.tail.form;
 		var go = form.goKs[key];
 		if (go.X(out Formx shift)) { // shift
-			stack.Push(forms[shift], ler.Loc(), null);
+			stack.Push(forms[shift], ler.Current.x, null);
 			goto Read;
 		}
 		(sbyte err, Conx conz, T info) redu = default;
 	Reduce:
 		T synt;
 		if (go.X(out Altx reduce)) { // reduce
-			(var name, var loc, synt) = Reduce(reduce, ref redu);
+			(var name, var loc, synt) = Reduce(reduce, key, ref redu);
 			form = stack.tail.form;
 			go = form.goNs[name];
 			if (go.X(out shift)) {
@@ -232,7 +232,7 @@ public partial class Synter<K, L, N, T, Ler>
 		return errs.Add(synt);
 	}
 
-	(Nord name, X<L> loc, T synt) Reduce(Altx ax, ref (sbyte err, Conx conz, T info) redu)
+	(Nord name, X<L> loc, T synt) Reduce(Altx ax, Kord key, ref (sbyte err, Conx conz, T info) redu)
 	{
 		var alt = alts[ax];
 		if (redu.err == 0)
@@ -242,8 +242,9 @@ public partial class Synter<K, L, N, T, Ler>
 			loc = e.j.on; // recovery synt start
 		bool make = alt.synt >= AltSynt.make || alt.synt == AltSynt.ser && this.synt;
 		T synt = make || redu.err > 0 ? new() { // for omitted recovery synt, append it
-			name = alt.syntName, j = (loc, ler.Loc()), dump = dump >= 3 ? alt : alt.label,
+			name = alt.syntName, j = (loc, ler.Current.x + (key != default ? 0 : 1)),
 			err = redu.err, info = redu.info,
+			dump = dump >= 3 ? alt : alt.label,
 		} : null;
 		for (var x = redu.conz; x >= 1; x--) { // backward
 			var (_, l, what) = stack.Tail(redu.conz - x + 1);
@@ -256,7 +257,7 @@ public partial class Synter<K, L, N, T, Ler>
 				else
 					synt.HeadAdd(t);
 			else if (make && x == alt.lex)
-				synt.info ??= ler.Lex(l);
+				synt.info ??= ler.arr[l];
 		}
 		stack.Pops(tail: redu.conz);
 		return (nameOrd(alt.name), loc, synt);
@@ -271,7 +272,7 @@ public partial class Synter<K, L, N, T, Ler>
 				return (0, Conx.Z, null);
 			}
 		T e = new() {
-			j = (ler.Loc(), ler.Loc() + (key != default ? 1 : 0)), err = -1,
+			j = (ler.Current.x + (key != default ? 0 : 1), ler.Current.x + 1), err = -1,
 			info = (int)errs.info == 100 ? "more than 100 errors ..."
 				: form.err ?? (go.X(out Altx _) ? SerMaker<K, N>.ErrEor : "unknown error"),
 		};
@@ -292,7 +293,7 @@ public partial class Synter<K, L, N, T, Ler>
 		// recovery stack
 		var recSs = stack.RecStax(recKs.size);
 		// read until one recovery key and shift it
-		for (; rec.sx.no; key = ler.Next() ? keyOrd(ler) : default)
+		for (; rec.sx.no; key = ler.MoveNext() ? keyOrd(ler) : default)
 			// not found, fake it
 			if (key == default) {
 				var sx = Stax.l;

@@ -74,10 +74,16 @@ public static partial class Extension
 
 	extension<D>(IEnumerable<D> s)
 	{
-		/// <summary>enumerate data, add each index by a shift</summary>
-		public IEnumerable<(D d, int x)> Each(int shift = 0)
+		/// <summary>enumerate data, '<see cref="on"/>' based index</summary>
+		public IEnumerable<(D d, int x)> Each(int on = 0)
 		{
-			foreach (var d in s) yield return (d, shift++);
+			foreach (var d in s) yield return (d, on++);
+		}
+		/// <summary>enumerate data, <see cref="On"/> based index</summary>
+		public IEnumerator<(D d, X<D> x)> Each<On>() where On : Const
+		{
+			X<D> x = On.X<X<D>>();
+			foreach (var d in s) yield return (d, x++);
 		}
 
 		public Dictionary<D, V> ToDict<V>(Func<D, V, V> value)

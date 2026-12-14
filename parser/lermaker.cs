@@ -23,7 +23,7 @@ public partial class LexGram<K> where K : struct
 	{
 		// match then loop wad
 		public bool loop;
-		public static readonly Bytex ConBytez = new(16);
+		public static readonly Bytex ConBytez = new(15);
 	}
 	public struct Con
 	{

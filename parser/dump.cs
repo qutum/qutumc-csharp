@@ -20,13 +20,30 @@ public partial struct X<_>
 public partial struct Jot<X>
 {
 }
-[DebuggerDisplay("{On.X}{j} #{s?.Length}:{s?[0]}...")]
+[DebuggerDisplay("{On.I}{j} #{s?.Length}:{s?[0]}...")]
+public partial struct Read<X, D, On>
+{
+}
+[DebuggerDisplay("{On.I}{j} #{s?.Length}:{s?[0]}...")]
 public partial struct Arr<X, D, On>
 {
 }
 [DebuggerDisplay("{s}")]
 public partial class List<X, D, On, L>
 {
+}
+
+public static partial class Dumps
+{
+	[DebuggerDisplay("{d,nq}")]
+	public struct Str
+	{
+		[DebuggerBrowsable(DebuggerBrowsableState.Never)]
+		public string d;
+		public override readonly string ToString() => d;
+		public static implicit operator string(Str d) => d.d;
+		public static explicit operator Str(string d) => new() { d = d };
+	}
 }
 
 public partial struct Lexi<K>
@@ -38,10 +55,10 @@ public partial struct Lexi<K>
 		+ (value != null ? s + (dumper?.Invoke(value) ?? value.ToString()) : s);
 }
 
-public partial class Lexier<K, Ls>
+public partial class Lexier<K>
 {
 	public string Dumper(Func<object, object> dumper = null)
-		=> string.Join(" ", lexs.Jot((lexs.on, loc)).Select(t => t.Dumper(dumper)));
+		=> string.Join(" ", lexs.Select(t => t.Dumper(dumper)));
 }
 
 public partial class LexGram<K>
@@ -69,7 +86,6 @@ public partial class LexGram<K>
 		}
 	}
 }
-
 public partial class LerMaker<K>
 {
 	private static partial string Kw(K key, Wadx wad) => $"{key}.{wad}";
@@ -156,7 +172,6 @@ public partial class SerAlt<N>
 		(dump is Func<string> d ? dump = d() : dump is Func<object, string> dd ? dump = dd(this)
 		: dump?.ToString() ?? label ?? name + " alt");
 }
-
 [DebuggerTypeProxy(typeof(Dumps.Form))]
 public partial class SerForm
 {
@@ -166,7 +181,6 @@ public partial class SerForm
 		(dump is Func<string> d ? dump = d() : dump is Func<object, string> dd ? dump = dd(this)
 		: dump?.ToString() ?? base.ToString());
 }
-
 public static partial class Dumps
 {
 	public struct Form
@@ -236,7 +250,7 @@ public partial class Synter<K, L, N, T, Ler>
 			StrMake s = default;
 			if (t.j.on >= 0 && t.dump is not Dumps.Str && dump >= 2) {
 				_ = (s = new()) + (t.dump ?? t.name.ToString()) + " :";
-				foreach (var lex in ler.Lexs(t.j))
+				foreach (var lex in ler.arr.Jot(t.j))
 					_ = s + ' ' + lex;
 				t.dump = (Dumps.Str)(string)s;
 				s.s.Clear();
@@ -277,7 +291,6 @@ public partial class SynGram<K, N>
 		}
 	}
 }
-
 public partial class SerMaker<K, N>
 {
 	public bool dump = true;
@@ -332,18 +345,5 @@ public partial class SerMaker<K, N>
 					env.WriteLine($"{(go.X(out Formx _) ? "SHIFT" : "shift")} {a}  {alts[a]}");
 			}
 		}
-	}
-}
-
-public static partial class Dumps
-{
-	[DebuggerDisplay("{d,nq}")]
-	public struct Str
-	{
-		[DebuggerBrowsable(DebuggerBrowsableState.Never)]
-		public string d;
-		public override readonly string ToString() => d;
-		public static implicit operator string(Str d) => d.d;
-		public static explicit operator Str(string d) => new() { d = d };
 	}
 }

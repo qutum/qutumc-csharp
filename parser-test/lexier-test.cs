@@ -38,8 +38,8 @@ public class TestLexier : IDisposable
 
 	void Check(byte[] read, string s)
 	{
-		using var __ = ler.Begin(new LerByte(read));
-		while (ler.Next()) ;
+		using var __ = ler.Begin(new LerRead<byte>(new(read)));
+		while (ler.MoveNext()) ;
 		var ls = ler.Dumper();
 		env.WriteLine(ls);
 		AreEqual(s, ls);
@@ -123,7 +123,7 @@ public class TestLexier : IDisposable
 	[TestMethod]
 	public void Lex16()
 	{
-		Throw(() => Ler(Gram.k(A).w["0123456789abcdefg"]), "16 bytes");
+		Throw(() => Ler(Gram.k(A).w["0123456789abcdef"]), "15 bytes");
 		Throw(() => Ler(Gram.k(A).w[""]), "No byte in A.1.1");
 		Throw(() => Ler(Gram.k(A).w[(One)""]), "No byte in A.1.1");
 	}

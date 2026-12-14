@@ -51,6 +51,14 @@ public struct XAlt { }
 public struct XAltCon { }
 struct XItem { }
 
+public enum WadOk : int
+{
+	errByte = 0,
+	errEor = -1,
+	ok = -2,
+	eor = -3,
+}
+
 internal enum UnitHow : int
 {
 	match = -1, mismatch = -3,
