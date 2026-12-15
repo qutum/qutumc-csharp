@@ -15,7 +15,7 @@ public sealed partial class Synter : Synter<K, N, Synt, Lexier>
 	static Synter()
 	{
 		// make
-		var m = new SerMaker<K, N>(Grammer, LexIn.Ordin, NameOrd);
+		var m = new SerMaker<K, N>(Grammer, Util.Ordin, NameOrd);
 		New = m.Make(out var _);
 #if DEBUG
 		mer = m;
@@ -48,7 +48,7 @@ public sealed partial class Synter : Synter<K, N, Synt, Lexier>
 	}
 }
 
-internal static class Extension
+internal static partial class Util2
 {
 	public static SynGram<K, N> GroupEach(this SynGram<K, N> gram, K group)
 	{

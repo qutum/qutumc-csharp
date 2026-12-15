@@ -190,7 +190,7 @@ public partial class LerMaker<K> where K : struct
 				u.next[bs[x]] = n;
 			if (dup && u.how.Is(UnitHow.match) && how.Is(UnitHow.mismatch))
 				throw new($"{Kw(k, wx)} and {Kw(u)} clash over byte dup");
-			if (!dup && n.how.Is(Bytex.Z))
+			if (!dup && n.how.no)
 				backs.Ad(n);
 		}
 		// next exist

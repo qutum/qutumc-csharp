@@ -29,11 +29,12 @@ public partial class Lexier
 	{
 		if (dump)
 			using (var env = EnvWriter.Use())
-				env.WriteLine(string.Join(" ", G.lexs.Select(t => t.Dump(null))));
+				env.WriteLine($"{nameof(LexierGet)}: {string.Join(" ",
+					G.lexs.Select(t => t.Dump(null)))}");
 		return string.Join(" ",
-			(all ? errs.Concat(lexs.Jot(1, loc)).Concat(blanks ?? []).OrderBy(l => l.j.on)
+			(all ? (errs ?? []).Concat(lexs.Jot(1, loc)).Concat(blanks ?? []).OrderBy(l => l.j.on)
 				: (IEnumerable<Lexi<K>>)lexs.Jot(1, loc))
-			.Select(t => t.Dump(hex ? DumpsHex : Dumps)).ToArray());
+			.Select(l => l.Dump(hex ? DumpsHex : Dumps)).ToArray());
 	}
 
 	public static string Dumps(object d)
@@ -48,7 +49,7 @@ public partial class Lexier
 		if (b == 0) return "0p0";
 		if (b == 1 << 31) return "-0p0";
 		var sub = (b & 0x7f800000) == 0;
-		return new StrMake(out var _) + (b < 0 ? "-" : "") + (sub ? "0." : "1.") +
+		return new StrMake() + (b < 0 ? "-" : "") + (sub ? "0." : "1.") +
 			(b << 1 & 0xFFffff).ToString("x6") + 'p' + (sbyte)(sub ? -126 : (byte)(b >> 23) - 127);
 	}
 }

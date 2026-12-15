@@ -55,10 +55,10 @@ public readonly struct Ser(Synt t, Synter s)
 	}
 	public Ser D(K key, object value)
 	{
-		AreEqual(s.dumper(new Lexi<K>() {
+		AreEqual(s.dumps(new Lexi<K>() {
 			key = key,
 			value = "".Equals(value) && t.info is Lexi<K> l && l.value == null ? null : value
-		}), s.dumper(t.info));
+		}), s.dumps(t.info));
 		return this;
 	}
 	public Ser D(params ReadOnlySpan<object> Ds)
@@ -69,8 +69,8 @@ public readonly struct Ser(Synt t, Synter s)
 				ds.Ad(new() { key = l });
 			else
 				ds.tail.value = d;
-		AreEqual(s.dumper(ds), // TODO SerMaker dump lexis
-			s.dumper(t.j.on >= 0 ? s.ler.Lexs(t.j) : s.ler.errs.Jot(~+t.j.on, ~+t.j.via)));
+		AreEqual(s.dumps(ds), // TODO SerMaker dump lexis
+			s.dumps(t.j.on >= 0 ? s.ler.Lexs.Jot(t.j) : s.ler.errs.Jot(~+t.j.on, ~+t.j.via)));
 		return this;
 	}
 
@@ -116,11 +116,11 @@ public class TestSynter : IDisposable
 	{
 		env.WriteLine(read);
 		ser.ler.Dispose();
-		ser.ler.Begin(new LerByte(Encoding.UTF8.GetBytes(read)));
+		ser.ler.Begin(new LerRead<byte>(new(Encoding.UTF8.GetBytes(read))));
 		var t = ser.Parse();
 		if (ser.dump >= 1)
-			env.WriteLine(ser.ler.Dumper(false));
-		return new(t.Dump(ser.Dumper), ser);
+			env.WriteLine(ser.ler.Dump(false));
+		return new(t.Dumper(ser.Dumps), ser);
 	}
 	public const N B = N.block, N = N.nook, Nr = N.nookr, J = N.junc,
 					E = N.exp, P = N.phr, I = N.inp;

@@ -58,7 +58,7 @@ using One = ByteSet.One;
 	TIL		~
 */
 
-public static partial class LexIn
+public static partial class Util
 {
 	extension(K key)
 	{

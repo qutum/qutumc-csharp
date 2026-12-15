@@ -91,7 +91,7 @@ public partial class Lexier<K> : Lexer<Lexi<K>> where K : struct
 }
 
 // each unit is just before next byte or after latest byte of wad
-public sealed class LerUnit<K> where K : struct
+public sealed partial class LerUnit<K> where K : struct
 {
 	internal int index;
 	internal K key;
@@ -112,7 +112,7 @@ public partial class LerWad<K> : IEnumer<(K key, Wadx wad, EX<WadOk, int> ok, bo
 {
 	readonly LerUnit<K> begin;
 	public Lexer<byte> read;
-	protected Buf<Bytex, byte, X0> reads = new(LexGram<K>.Alt.ConBytez + 1); // { latest bytes }
+	Buf<Bytex, byte, X0> bs = new(LexGram<K>.Alt.ConBytez + 1); // { latest bytes }
 	LerUnit<K> u;
 	BytexJ wj; // jot of read for current wad and lexi
 	Bytex lon;
@@ -130,27 +130,27 @@ public partial class LerWad<K> : IEnumer<(K key, Wadx wad, EX<WadOk, int> ok, bo
 	// results keep available
 	public virtual void Dispose()
 	{
-		read?.Dispose(); read = null; reads.Clear();
+		read?.Dispose(); read = null; bs.Clear();
 		wj = BytexJ.Z; lon = wj.on; wad = (default, Wadx.Z, WadOk.ok, end: true, wj, wj);
 	}
 
 	public bool MoveNext()
 	{
-		if (wad.ok.E(out var eor) && (eor & WadOk.eor) == WadOk.eor)
+		if (wad.ok.Is(WadOk.eor))
 			return false;
 		u = wad.end ? begin : u.go;
 		wj.on = wj.via;
 	Read:
-		if (wj.via >= reads.via)
+		if (wj.via >= bs.via)
 			if (read.MoveNext())
-				reads.Ad(read.Current.lex);
-			else if (u == begin) { // eor and lexi end
+				bs.Ad(read.Current.lex);
+			else if (u == begin || wad.ok.Is(WadOk.errEor)) { // eor and lexi end
 				wad = (default, Wadx.Z, WadOk.eor, end: true, wj, wj);
 				return true;
 			}
 			else // eor but lexi not end
 				goto Go;
-		byte b = reads[wj.via];
+		byte b = bs[wj.via];
 		if (u.next[b < 128 ? b : 128] is LerUnit<K> n) { // one byte by one, even for utf
 			u = n; ++wj.via;
 			if (u.next != null)
@@ -166,7 +166,7 @@ public partial class LerWad<K> : IEnumer<(K key, Wadx wad, EX<WadOk, int> ok, bo
 				wj, (lon = u.wad == 1 ? wj.on : lon, wj.via));
 		else { // error wad
 			wad = (u.key, u.wad,
-				wj.via >= reads.via ? WadOk.errEor : reads[wj.via],
+				wj.via >= bs.via ? WadOk.errEor : bs[wj.via],
 				end: u.go == begin,
 				wj, (lon = u.wad == 1 ? wj.on : lon, wj.via));
 			++wj.via; // shift a byte
@@ -176,7 +176,7 @@ public partial class LerWad<K> : IEnumer<(K key, Wadx wad, EX<WadOk, int> ok, bo
 	public (K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj) Current => wad;
 
 	public void End() => wad.end = true;
-	public void BackByte(Bytex via) => wj.via = via <= reads.on ? via : throw new("back too much bytes");
+	public void BackByte(Bytex via) => wj.via = bs.on <= via ? via : throw new("back too much bytes");
 }
 
 public class LerLine<L, J> : Lexer<L> where L : struct, INumberBase<L> where J : IJot<X<L>>

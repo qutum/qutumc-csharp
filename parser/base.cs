@@ -408,7 +408,7 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 	public readonly ref D tail => ref s[j.any ? +j.to & s.Length - 1 : throw new ArithmeticException()];
 	public readonly ref D Tail(X x) => ref s[j.AtBack(+x - On.I) & s.Length - 1];
 
-	public static int BufSize(int z) => z <= 0 ? z : 1 << (32 - int.LeadingZeroCount(z));
+	public static int BufSize(int z) => 1 << (32 - int.LeadingZeroCount(z-1)); // 1<<32==1 for z<=1
 	/// <summary>new array with tail size, jot is empty</summary>
 	public Buf(X size) => s = +size > 0 ? new D[BufSize(+size)] : [];
 	/// <summary>new array with an actual one, jot is empty</summary>

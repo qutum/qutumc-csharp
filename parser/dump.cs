@@ -12,7 +12,7 @@ namespace qutum.parser;
 using Kord = char;
 using Nord = ushort;
 
-[DebuggerDisplay("{x} :X<{typeof(_).Name,nq}>")]
+[DebuggerDisplay("{x}:X<{typeof(_).Name,nq}>")]
 public partial struct X<_>
 {
 }
@@ -20,16 +20,28 @@ public partial struct X<_>
 public partial struct Jot<X>
 {
 }
-[DebuggerDisplay("{On.I}{j} #{s?.Length}:{s?[0]}...")]
+[DebuggerDisplay("{On.I}{j} {head?.ToString(),nq}..{tail?.ToString(),nq} s#{s?.Length}")]
 public partial struct Read<X, D, On>
 {
 }
-[DebuggerDisplay("{On.I}{j} #{s?.Length}:{s?[0]}...")]
+[DebuggerDisplay("{On.I}{j} {head?.ToString(),nq}..{tail?.ToString(),nq} s#{s?.Length}")]
 public partial struct Arr<X, D, On>
+{
+}
+[DebuggerDisplay("{On.I}{j} {head?.ToString(),nq}..{tail?.ToString(),nq} s#{s?.Length}")]
+public partial struct Buf<X, D, On>
 {
 }
 [DebuggerDisplay("{s}")]
 public partial class List<X, D, On, L>
+{
+}
+[DebuggerDisplay("{no?(object)\"no\":E(out _)?typeof(TE).Name+'.'+(TE)this:(TX)this,nq}")]
+public partial struct EX<TE, TX>
+{
+}
+[DebuggerDisplay("{no?(object)\"no\":X(out A _)?(A)this:(B)this,nq}")]
+public partial struct XX<A, B>
 {
 }
 
@@ -54,6 +66,11 @@ public partial struct Lexi<K>
 		+ (value != null ? s + (dumpValue?.Invoke(value) ?? value.ToString()) : s);
 
 	public override readonly string ToString() => Dump(null);
+}
+
+[DebuggerDisplay("u{index}: {LerMaker<K>.Kw(this),nq}")]
+public partial class LerUnit<K>
+{
 }
 
 public partial class Lexier<K>

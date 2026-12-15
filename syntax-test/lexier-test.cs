@@ -30,9 +30,9 @@ public class TestLexier : IDisposable
 		if (Debugger.IsAttached)
 			ler.dump = true;
 		env.WriteLine(read);
-		using var __ = ler.Begin(new LerByte(Encoding.UTF8.GetBytes(read)));
-		while (ler.Next()) ;
-		var ls = ler.Dumper(true, hex);
+		using var __ = ler.Begin(new LerRead<byte>(new(Encoding.UTF8.GetBytes(read))));
+		while (ler.MoveNext()) ;
+		var ls = ler.Dump(true, hex);
 		env.WriteLine(ls);
 		AreEqual(s, ls);
 	}

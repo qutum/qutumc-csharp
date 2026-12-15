@@ -7,45 +7,45 @@
 namespace qutum.syntax;
 
 // lexic parser
-public sealed partial class Lexier : LerArr<Lexi<K>, List0<Lexix, Lexi<K>>>
+public sealed partial class Lexier : Lexer<Lexi<K>>
 {
-	public const int IndMin = 2, IndrMin = 6;
+	public readonly LerLine<byte, Lexi<K>> read = new();
+	readonly LexierGet G;
+	Arr<Lexix, Lexi<K>, X0> lexs = [];
+	Lexix loc;
 	public List1<int, Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
-	public readonly List1<int, Lexi<K>> errs; // { error lexi }: not null, error in lexs: null
+	public readonly List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 	public bool dump = false;
+	public const int IndMin = 2, IndrMin = 6;
 
-	public Lexier() { G = new(Grammar); errs = G.errs; }
+	public Lexier() { G = new(new LerMaker<K>(Grammar).Make(), this); }
 
-	// results keep available
-	public override void Dispose()
+	public void Dispose()
 	{
-		G.bufz = new(dump ? 65536 : 8);
-		G.blanks = blanks;
-		base.Dispose(); G.Dispose();
+		var bz = (Lexix)(dump ? 65536 : 8);
+		G.lexs = bz != G.lexs.bufSize ? new(bz) : G.lexs.Clear();
+		G.Dispose();
+		lexs.Clear(); blanks?.Clear(); errs?.Clear();
 	}
 	public IDisposable Begin(Lexer<byte> read)
 	{
 		Dispose();
-		this.read.Begin(read, lexs, errs);
-		G.Begin(this.read); G.Next(); gloc = G.Loc();
+		G.Begin(read);
 		Add(K.IND, default, inds[indz = 0] = 0); // whole read is indent 0
 		indl = lexs.via; loc = default;
 		return this;
 	}
 
-	public readonly LerLine<byte, Lexi<K>> read = new();
-	readonly LexierGet G;
-	Lexix gloc;
 	int indz; // inds size from 1
 	int[] inds = new int[50]; // {0, indent column...}
 	Lexix indl; // indent start lexi
 
-	public override bool Next()
+	public bool MoveNext()
 	{
 		if (loc.IncLess(lexs.via)) return true;
 		var via = lexs.via;
 	Next:
-		if (via < lexs.via || G.Get(ref gloc, out var ok) is var (k, j, v) && !ok)
+		if (via < lexs.via || G.Get(out var ok) is var (k, j, v) && !ok)
 			return loc < lexs.via;
 
 		switch (k) {
@@ -78,6 +78,8 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List0<Lexix, Lexi<K>>>
 		}
 		goto Next;
 	}
+	public (Lexi<K> lex, Lexix to) Current => (lexs[loc], loc);
+	public IRead<Lexix, Lexi<K>, X0> Lexs => lexs;
 
 	void Lexi(K k, BytexJ j, object v)
 	{
@@ -99,10 +101,11 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List0<Lexix, Lexi<K>>>
 		// junct at start of line
 		if (G.left.key is K.EOL or K.IND && k.InGroup(K.Junct)) {
 			Indent((G.left.key == K.IND ? (int)G.left.value : 0) + 3, (j.on, j.on), true); // between 2 and 4 column
-			do
+			Add(k, j, v);
+			while (G.right.key.InKind(K.POST)) { // multi post as junct
+				(k, j, v) = G.Get(out var _);
 				Add(k, j, v);
-			while (G.right.key.InKind(K.POST) // multi post as junct
-				&& ((k, j, v) = G.Get(ref gloc, out var _)) is var _);
+			}
 			if (!k.InGroup(K.Proem))
 				Add(K.EOL, (j.via, j.via), null);
 			indl = lexs.via; // junct indent start lexi
@@ -110,6 +113,7 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List0<Lexix, Lexi<K>>>
 		else
 			Add(k, j, v);
 	}
+	void Add(Lexi<K> l) => lexs.Ad(l);
 	void Add(K k, BytexJ j, object v) => Add(new() { key = k, j = j, value = v });
 
 	// indent column from 0
@@ -142,51 +146,64 @@ public sealed partial class Lexier : LerArr<Lexi<K>, List0<Lexix, Lexi<K>>>
 
 	Lexi<K> Left => lexs.tail;
 
-	public static Kord Ordin(Lexier ler) => ler.lexs[ler.loc].key.Ordin();
+	public static Kord Ordin(Lexier ler) => ler.Current.lex.key.Ordin();
 }
 
 // lexic parser base
-internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
+sealed class LexierGet : LerWad<K>
 {
-	internal Lexix bufz;
-	internal List1<int, Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
+	readonly Lexier ler;
+	internal Buf<Lexix, Lexi<K>, X0> lexs;
+	Lexix to;
+	internal Lexi<K> left, lex, right;
 
-	public LexierGet(LexGram<K> gram) : base(new LerMaker<K>(gram).Make()) { }
+	internal LexierGet(LerUnit<K> New, Lexier ler) : base(New) => this.ler = ler;
 
 	public override void Dispose()
 	{
 		base.Dispose();
-		lexs = new(bufz); Add(new() { key = K.EOL }); // eol at start of read, here size == 1
-		loc = Lexix.Z;
-		bs.Clear(); crlf = false; indent = 0; path.Clear();
+		lexs.Clear(); lexs.Ad(new() { key = K.EOL }); // eol at start of read, here size == 1
+		to = lexs.to; bs.Clear(); crlf = false; indent = 0; path.Clear();
 	}
 
-	public Lexi<K> left, lex, right;
-	public (K k, BytexJ j, object v) Get(ref Lexix l, out bool ok)
+	internal (K key, BytexJ lj, object v) Get(out bool yes)
 	{
-		ok = Next() || l < loc;
-		if (!ok)
+	Wad: if (MoveNext()) {
+			var (key, wad, ok, end, wj, lj) = Current;
+			if (ok.Is(WadOk.eor)) {
+				if (lexs.size == 1 || lexs[lexs.to].key != K.EOL)
+					Lexi(K.EOL, lj, null); // eol at end of read
+				Lexi(default, lj, null);
+			}
+			else if (ok.Is(WadOk.ok)) {
+				var e = end;
+				Wad(ref key, wad, ref end, wj, lj);
+				if (end && !e)
+					base.End();
+			}
+			else {
+				if (key == K.PATH)
+					key = K.NAME; // TODO
+				Error(key, wj, ok.X(out var b) ? (char)b : null);
+			}
+			if (to + 2 > lexs.to) // lookahead
+				goto Wad;
+		}
+		if (!(yes = to.LessInc(lexs.to)))
 			return default;
-		left = lexs[l - 1]; lex = lexs[l]; right = ++l < lexs.via ? lexs[l] : default;
+		left = lexs[to - 1]; lex = lexs[to]; right = to + 1 <= lexs.to ? lexs[to + 1] : default;
 		return (lex.key, lex.j, lex.value);
 	}
 
-	public new void Error(K k, BytexJ j, object value) => base.Error(k, j, value);
-	public void Blank(K k, BytexJ j, object value) => blanks?.Ad(
-		new() { key = k, j = j, value = value, err = 1 });
-
-	protected override void WadErr(K k, Wadx wad, bool end, int Byte, BytexJ j)
+	void Lexi(K k, BytexJ j, object v)
+		=> lexs.Ad(new() { key = k, j = j, value = v });
+	internal void Error(K k, BytexJ j, object v)
 	{
-		if (k == K.PATH)
-			k = K.NAME; // TODO
-		base.WadErr(k, wad, end, Byte, j);
+		if (ler.errs == null) lexs.Ad(new() { key = k, j = j, value = v, err = -1 });
+		else ler.errs.Ad(new() { key = k, j = j, value = v, err = -1 });
 	}
-	protected override void Eor(Bytex via)
-	{
-		if (lexs.size == 1 || lexs[lexs.to].key != K.EOL)
-			Lexi(K.EOL, (via, via), null); // eol at end of read
-		Lexi(default, (via, via), null);
-	}
+	internal void Blank(K k, BytexJ j, object value)
+		=> ler.blanks?.Ad(new() { key = k, j = j, value = value, err = 1 });
 
 	Arr<Bytex, byte, X0> bs = new((Bytex)4096); // buffer (0 based) inside read for lexi
 	bool crlf; // \r\n found
@@ -196,13 +213,12 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 	Bytex ni, nf, ne; // each number wad via
 	Arr<int, string, X1> path = [];
 
-	protected override void Wad(K k, Wadx wad, ref bool end, BytexJ j)
+	void Wad(ref K k, Wadx wad, ref bool end, BytexJ j, BytexJ lj)
 	{
 		object d = null;
-		if (lj.via == Bytex._l) {
+		if (wad == 1) {
 			bs.Less(bs.via); path.Clear();
 		}
-		lj.via = j.via;
 		switch (k) {
 
 		case K.EOL:
@@ -215,11 +231,11 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 
 		case K.SP:
 			if (wad == 1)
-				leadSp = j.on < 1 || read.Lex(j.on - 1) == '\n'; // maybe leading space
+				leadSp = j.on <= 0 || read.Lexs[j.on - 1] == '\n'; // maybe leading space
 			if (leadSp)
 				if (indent == 0)
-					indent = read.Lex(j.on); // first leading space, save the indent byte
-				else if (j.any && read.Lex(j.on) != indent) { // mix \s and \t
+					indent = read.Lexs[j.on]; // first leading space, save the indent byte
+				else if (j.any && read.Lexs[j.on] != indent) { // mix \s and \t
 					leadSp = false; // not leading and indent unchanged
 					Error(k, j, "do not mix tabs and spaces for indent"); // TODO omit this before comment ?
 				}
@@ -240,7 +256,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 				block = j.via; // begin wad loc
 				return;
 			}
-			if (j.size != block - lj.on || read.Lex(j.on) != '#') // check end wad size
+			if (j.size != block - lj.on || read.Lexs[j.on] != '#') // check end wad size
 				return;
 			end = true;
 			Blank(k, lj, null);
@@ -251,7 +267,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 				block = j.via; // begin wad loc
 				return;
 			}
-			if (j.size != block - lj.on || read.Lex(j.on) != '"') // check end wad size
+			if (j.size != block - lj.on || read.Lexs[j.on] != '"') // check end wad size
 				return;
 			end = true; Read((block, j.on));
 			break;
@@ -263,7 +279,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 				Unesc(Read(j));
 				return; // inside string
 			}
-			if (read.Lex(j.via - 1) == '\n') {
+			if (read.Lexs[j.to] == '\n') {
 				Error(k, j, "eol unexpected");
 				BackByte(lj.via = j.via = j.on); // next lexi will be eol
 			}
@@ -276,7 +292,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			if (!end)
 				return;
 			Read(lj);
-			d = Dec(ref k);
+			d = Dec(ref k, lj);
 			break;
 
 		case K.HEX:
@@ -286,7 +302,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 			if (!end)
 				return;
 			Read(lj);
-			d = Hex(ref k);
+			d = Hex(ref k, lj);
 			break;
 
 		case K.NAME:
@@ -304,7 +320,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 		case K.PATH:
 			if (wad == 1)
 				return;
-			var split = end || read.Lex(j.on) == '.';
+			var split = end || read.Lexs[j.on] == '.';
 			if (split) {
 				if (bs.size > 40) {
 					Error(K.NAME, (j.via - 1, j.via - 1), "too long");
@@ -319,11 +335,11 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 				}
 				return; // inside path
 			}
-			if (read.Lex(j.via - 1) == '\n') {
+			if (read.Lexs[j.to] == '\n') {
 				Error(K.NAME, j, "eol unexpected");
 				BackByte(lj.via = j.via = j.on); // next lexi will be eol
 			}
-			k = read.Lex(lj.on) != '.' ? K.NAME : K.RUN;
+			k = read.Lexs[lj.on] != '.' ? K.NAME : K.RUN;
 			d = new Arr<int, string, X1>(path);
 			break;
 
@@ -336,9 +352,9 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 
 	Bytex Read(BytexJ j)
 	{
-		var bo = bs.via; bs.More(j.size);
-		read.Lexs(j, bs.Span[+bo..]);
-		return bo;
+		var o = bs.via; bs.More(j.size);
+		read.Lexs.Jot(j).Span.CopyTo(bs.Span[+o..]);
+		return o;
 	}
 
 	void Unesc(Bytex x)
@@ -360,7 +376,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 		bs.Less(bs.via - x);
 	}
 
-	object Dec(ref K key)
+	ValueType Dec(ref K key, BytexJ lj)
 	{
 		uint v = 0; var x = Bytex.Z;
 		int dot = 0, e = 0;
@@ -421,7 +437,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 
 	byte Hex(Bytex x) => (byte)((bs[x] & 15) + (bs[x] << 25 >> 31 & 9));
 
-	object Hex(ref K key)
+	ValueType Hex(ref K key, BytexJ lj)
 	{
 		uint v = 0; var x = (Bytex)2;
 		int dot = 0, e = 0;
@@ -479,7 +495,7 @@ internal sealed class LexierGet : Lexier<K, Buf<Lexix, Lexi<K>, X0>>
 		.Select(x => BitConverter.Int32BitsToSingle(x + 127 << 23))];
 }
 
-public partial class LexIn
+public static partial class Util
 {
 	public static IEnumerable<K> GroupEach(this K aim, bool kinds = false)
 	{

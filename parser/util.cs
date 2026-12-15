@@ -18,6 +18,8 @@ public readonly partial struct EX<TE, TX>
 	public static implicit operator EX<TE, TX>(TE e) => new(e);
 	public static implicit operator EX<TE, TX>(TX x) => new(x);
 
+	public bool yes => i != 0;
+	public bool no => i == 0;
 	public bool E(out TE e) => i < 0 ? true._(e = (TE)(object)i) : false._(e = default);
 	public bool X(out TX x) => i >= 0 ? true._(x = default(TX) + i) : false._(x = default);
 	public bool E(out TE e, out TX x) => i < 0 ? true._(e = (TE)(object)i, x = default)
