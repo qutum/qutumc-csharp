@@ -131,7 +131,10 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 public interface IRead<X, D, On> : IJot<X>, IEnum<D>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
-	/// <summary>read at typed index of <see cref="On.I"/> based <see cref="IJot{X}.jot"/></summary>
+	/// <summary><see cref="On.I"/> based <see cref="IJot{X}.jot"/></summary>
+	new Jot<X> jot { get; }
+
+	/// <summary>read (may write) at typed index of <see cref="jot"/></summary>
 	D this[X x] { get; }
 	/// <summary>read head, ==[on]</summary>
 	D head { get; }
@@ -142,15 +145,13 @@ public interface IRead<X, D, On> : IJot<X>, IEnum<D>
 
 	/// <summary>0 based span of array jot for read, and check jot</summary>
 	ReadOnlySpan<D> Span { get; }
-	/// <summary>array with jot of <see cref="On.I"/> based <see cref="IJot{X}.jot"/></summary>
+	/// <summary>array with jot of <see cref="jot"/></summary>
 	IRead<X, D, On> Jot(Jot<X> j);
-	/// <summary>array with jot of <see cref="On.I"/> based <see cref="IJot{X}.jot"/></summary>
-	IRead<X, D, On> Jot(int on, X via);
 }
 public interface IArr<X, D, On> : IRead<X, D, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
-	/// <summary>read or write at typed index of <see cref="On.I"/> based <see cref="IJot{X}.jot"/></summary>
+	/// <summary>read or write at typed index of <see cref="jot"/></summary>
 	new ref D this[X x] { get; }
 	/// <summary>read or write head, ==[on]</summary>
 	new ref D head { get; }
@@ -164,14 +165,9 @@ public interface IArr<X, D, On> : IRead<X, D, On>
 	D IRead<X, D, On>.Tail(X x) => Tail(x);
 
 	IArr<X, D, On> Ad(D d);
-	/// <inheritdoc cref="IRead{X, T, On}.Jot(Jot{X})"/>
-
 	/// <inheritdoc cref="IRead{X, D, On}.Jot(Jot{X})"/>
 	new IArr<X, D, On> Jot(Jot<X> j);
-	/// <inheritdoc cref="IRead{X, T, On}.Jot(int,X)"/>
-	new IArr<X, D, On> Jot(int on, X via);
 	IRead<X, D, On> IRead<X, D, On>.Jot(Jot<X> j) => Jot(j);
-	IRead<X, D, On> IRead<X, D, On>.Jot(int on, X via) => Jot(on, via);
 }
 
 /// <summary>read array jot at typed index (or int); use 'ref this' to change the jot;
@@ -217,10 +213,7 @@ public partial struct Read<X, D, On> : IRead<X, D, On>
 	public readonly ReadOnlySpan<D> Span => s.Span.Slice(+j.on, +j.size);
 	/// <inheritdoc cref="IRead{X, D, On}.Jot(Jot{X})"/>
 	public readonly Read<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.J<X>()));
-	/// <inheritdoc cref="IRead{X, D, On}.Jot(int, X)"/>
-	public readonly Read<X, D, On> Jot(int on, X via) => Jot((default(X) + on, via));
 	readonly IRead<X, D, On> IRead<X, D, On>.Jot(Jot<X> j) => Jot(j);
-	readonly IRead<X, D, On> IRead<X, D, On>.Jot(int on, X via) => Jot(on, via);
 
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<D> GetEnumerator()
@@ -334,11 +327,9 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 	public readonly Span<D> Span => new(s, +j.on, +j.size);
 	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
 	public readonly Arr<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.J<X>()));
-	/// <inheritdoc cref="IArr{X, D, On}.Jot(int, X)"/>
-	public readonly Arr<X, D, On> Jot(int on, X via) => Jot((default(X) + on, via));
 	readonly ReadOnlySpan<D> IRead<X, D, On>.Span => Span;
 	readonly IArr<X, D, On> IArr<X, D, On>.Jot(Jot<X> j) => Jot(j);
-	readonly IArr<X, D, On> IArr<X, D, On>.Jot(int on, X via) => Jot(on, via);
+#nullable restore
 
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<D> GetEnumerator()
@@ -408,7 +399,7 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 	public readonly ref D tail => ref s[j.any ? +j.to & s.Length - 1 : throw new ArithmeticException()];
 	public readonly ref D Tail(X x) => ref s[j.AtBack(+x - On.I) & s.Length - 1];
 
-	public static int BufSize(int z) => 1 << (32 - int.LeadingZeroCount(z-1)); // 1<<32==1 for z<=1
+	public static int BufSize(int z) => 1 << (32 - int.LeadingZeroCount(z - 1)); // 1<<32==1 for z<=1
 	/// <summary>new array with tail size, jot is empty</summary>
 	public Buf(X size) => s = +size > 0 ? new D[BufSize(+size)] : [];
 	/// <summary>new array with an actual one, jot is empty</summary>
@@ -464,10 +455,8 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
 	public readonly Buf<X, D, On> Jot(Jot<X> j) =>
 		new(s, (Jot<X>)(j.any ? this.j : (On.X<X>(), this.j.via)).At(j - j.on));
-	/// <inheritdoc cref="IArr{X, D, On}.Jot(int, X)"/>
-	public readonly Buf<X, D, On> Jot(int on, X via) => Jot((default(X) + on, via));
+	readonly ReadOnlySpan<D> IRead<X, D, On>.Span => Span;
 	readonly IArr<X, D, On> IArr<X, D, On>.Jot(Jot<X> j) => Jot(j);
-	readonly IArr<X, D, On> IArr<X, D, On>.Jot(int on, X via) => Jot(on, via);
 
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<D> GetEnumerator()
@@ -519,11 +508,9 @@ public abstract partial class List<X, D, On, L> : Arr<X, D, On>.Enum, IArr<X, D,
 	public Span<D> Span => s.Span;
 	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
 	public abstract L Jot(Jot<X> j);
-	/// <inheritdoc cref="IArr{X, D, On}.Jot(int, X)"/>
-	public L Jot(int on, X via) => Jot((default(X) + on, via));
 	ReadOnlySpan<D> IRead<X, D, On>.Span => Span;
 	IArr<X, D, On> IArr<X, D, On>.Jot(Jot<X> j) => Jot(j);
-	IArr<X, D, On> IArr<X, D, On>.Jot(int on, X via) => Jot(on, via);
+#nullable restore
 }
 /// <inheritdoc/>
 public class List0<X, D> : List<X, D, X0, List0<X, D>>

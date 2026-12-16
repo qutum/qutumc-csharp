@@ -97,16 +97,16 @@ internal class Stack<L, T> : List1<Stax,
 
 // syntax parser
 public class Synter<K, N, T, Ler> : Synter<K, Lexi<K>, N, T, Ler>
-	where K : struct where T : Synt<N, T, Lexi<K>>, new() where Ler : Lexer<Lexi<K>>
+	where K : struct where T : Synt<N, T, Lexi<K>>, new() where Ler : Lexers<Lexi<K>>
 {
 	public Synter(Func<Ler, Kord> keyOrd, Func<N, Nord> nameOrd, SynterNew<N> New)
 		: base(keyOrd, nameOrd, New) { }
 }
 
-public class SynterStr : Synter<char, char, string, SyntStr, Lexer<char>>
+public class SynterStr : Synter<char, char, string, SyntStr, Lexers<char>>
 {
 	public SynterStr(Func<string, Nord> nameOrd, SynterNew<string> New)
-		: base(ler => ler.Current.lex, nameOrd, New) { }
+		: base(ler => ler.Current, nameOrd, New) { }
 }
 
 public record struct SynterNew<N>
@@ -116,7 +116,7 @@ public record struct SynterNew<N>
 // K for lexical key i.e lexeme, L for lexical token
 // N for syntax name i.e synteme, T for syntax tree
 public partial class Synter<K, L, N, T, Ler>
-	where K : struct where T : Synt<N, T, L>, new() where Ler : Lexer<L>
+	where K : struct where T : Synt<N, T, L>, new() where Ler : Lexers<L>
 {
 	readonly Arr<Altx, SerAlt<N>, X1> alts; // reduce [1] by eor: accept
 	readonly Arr<Formx, SerForm, X1> forms;
@@ -198,7 +198,7 @@ public partial class Synter<K, L, N, T, Ler>
 		var form = stack.tail.form;
 		var go = form.goKs[key];
 		if (go.X(out Formx shift)) { // shift
-			stack.Push(forms[shift], ler.Current.to, null);
+			stack.Push(forms[shift], ler.to, null);
 			goto Read;
 		}
 		(sbyte err, Conx conz, T info) redu = default;
@@ -242,7 +242,7 @@ public partial class Synter<K, L, N, T, Ler>
 			loc = e.j.on; // recovery synt start
 		bool make = alt.synt >= AltSynt.make || alt.synt == AltSynt.ser && this.synt;
 		T synt = make || redu.err > 0 ? new() { // for omitted recovery synt, append it
-			name = alt.syntName, j = (loc, ler.Current.to + (key != default ? 0 : 1)),
+			name = alt.syntName, j = (loc, ler.to + (key != default ? 0 : 1)),
 			err = redu.err, info = redu.info,
 			dump = dump >= 3 ? alt : alt.label,
 		} : null;
@@ -272,7 +272,7 @@ public partial class Synter<K, L, N, T, Ler>
 				return (0, Conx.Z, null);
 			}
 		T e = new() {
-			j = (ler.Current.to + (key != default ? 0 : 1), ler.Current.to + 1), err = -1,
+			j = (ler.to + (key != default ? 0 : 1), ler.to + 1), err = -1,
 			info = (int)errs.info == 100 ? "more than 100 errors ..."
 				: form.err ?? (go.X(out Altx _) ? SerMaker<K, N>.ErrEor : "unknown error"),
 		};

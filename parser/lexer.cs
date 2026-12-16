@@ -6,15 +6,20 @@
 //
 namespace qutum.parser;
 
-/// <summary>to is inclusive end like <see cref="IJot{X}.to"/></summary>
-public interface Lexer<L> : IEnumer<(L lex, X<L> to)>, IEnum<L>
+public interface Lexer<L> : IEnumer<L>
 {
-	IEnumerator<L> IEnumerable<L>.GetEnumerator() { while (MoveNext()) yield return Current.lex; }
+}
+public interface Lexers<L> : Lexer<L>, IEnum<L>
+{
+	new L Current { get; } // redefine for code search
+	/// <summary>inclusive index to <see cref="Current"/>, like <see cref="IJot{X}.to"/></summary>
+	X<L> to { get; }
 
 	IRead<X<L>, L, X0> Lexs { get; }
+	IEnumerator<L> IEnumerable<L>.GetEnumerator() => this;
 }
 
-public struct LerRead<L> : Lexer<L>
+public struct LerRead<L> : Lexers<L>
 {
 	public readonly Read<X<L>, L, X0> read;
 	Read<X<L>, L, X0> s;
@@ -22,7 +27,8 @@ public struct LerRead<L> : Lexer<L>
 	public readonly void Dispose() { }
 
 	public bool MoveNext() => s.via < read.via && true._(s = read.Jot((s.on, s.via + 1)));
-	public readonly (L lex, X<L> to) Current => (s.any ? s.tail : default, s.to);
+	public readonly L Current => s.tail;
+	public readonly X<L> to => s.to;
 	public readonly IRead<X<L>, L, X0> Lexs => s;
 }
 
@@ -45,16 +51,16 @@ public partial struct Lexi<K> : IJot<Bytex> where K : struct
 
 // lexic parser
 // K for lexic key i.e lexeme
-public partial class Lexier<K> : Lexer<Lexi<K>> where K : struct
+public partial class Lexier<K> : Lexers<Lexi<K>> where K : struct
 {
-	protected Lexer<byte> read;
+	protected Lexers<byte> read;
 	protected LerWad<K> wad;
 	Arr<X<Lexi<K>>, Lexi<K>, X0> lexs = [];
 	public List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
 	public virtual void Dispose() { wad.Dispose(); lexs.Clear(); errs?.Clear(); }
 
-	public IDisposable Begin(Lexer<byte> read)
+	public IDisposable Begin(Lexers<byte> read)
 	{
 		Dispose();
 		wad.Begin(this.read = read);
@@ -83,7 +89,8 @@ public partial class Lexier<K> : Lexer<Lexi<K>> where K : struct
 		lexs.Ad(l);
 		return true;
 	}
-	public (Lexi<K> lex, X<Lexi<K>> to) Current => (lexs.any ? lexs.tail : default, lexs.to);
+	public Lexi<K> Current => lexs.tail;
+	public X<Lexi<K>> to => lexs.to;
 
 	public IRead<X<Lexi<K>>, Lexi<K>, X0> Lexs => lexs;
 
@@ -107,11 +114,11 @@ public sealed partial class LerUnit<K> where K : struct
 }
 
 /// <summary>lexic wad parser; K for lexic key i.e lexeme</summary>
-public partial class LerWad<K> : IEnumer<(K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj)>
+public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj)>
 	where K : struct
 {
 	readonly LerUnit<K> begin;
-	public Lexer<byte> read;
+	public Lexers<byte> read;
 	Buf<Bytex, byte, X0> bs = new(LexGram<K>.Alt.ConBytez + 1); // { latest bytes }
 	LerUnit<K> u;
 	BytexJ wj; // jot of read for current wad and lexi
@@ -120,7 +127,7 @@ public partial class LerWad<K> : IEnumer<(K key, Wadx wad, EX<WadOk, int> ok, bo
 
 	public LerWad(LerUnit<K> New) => begin = New;
 
-	public IDisposable Begin(Lexer<byte> read)
+	public IDisposable Begin(Lexers<byte> read)
 	{
 		Dispose();
 		this.read = read;
@@ -143,7 +150,7 @@ public partial class LerWad<K> : IEnumer<(K key, Wadx wad, EX<WadOk, int> ok, bo
 	Read:
 		if (wj.via >= bs.via)
 			if (read.MoveNext())
-				bs.Ad(read.Current.lex);
+				bs.Ad(read.Current);
 			else if (u == begin || wad.ok.Is(WadOk.errEor)) { // eor and lexi end
 				wad = (default, Wadx.Z, WadOk.eor, end: true, wj, wj);
 				return true;
@@ -179,14 +186,14 @@ public partial class LerWad<K> : IEnumer<(K key, Wadx wad, EX<WadOk, int> ok, bo
 	public void BackByte(Bytex via) => wj.via = bs.on <= via ? via : throw new("back too much bytes");
 }
 
-public class LerLine<L, J> : Lexer<L> where L : struct, INumberBase<L> where J : IJot<X<L>>
+public class LerLine<L, J> : Lexers<L> where L : struct, INumberBase<L> where J : IJot<X<L>>
 {
-	Lexer<L> read;
+	Lexers<L> read;
 	List0<X<J>, J> jots;
 	List1<int, J> errs;
 	Arr<int, X<L>, X0> lines = []; // { 0, read.x after first eol ... }
 
-	public IDisposable Begin(Lexer<L> read, List0<X<J>, J> jots, List1<int, J> errs)
+	public IDisposable Begin(Lexers<L> read, List0<X<J>, J> jots, List1<int, J> errs)
 	{
 		Dispose();
 		this.read = read; this.jots = jots; this.errs = errs;
@@ -197,11 +204,12 @@ public class LerLine<L, J> : Lexer<L> where L : struct, INumberBase<L> where J :
 	public bool MoveNext()
 	{
 		var ok = read.MoveNext();
-		if (ok && read.Current is var (lex, to) && int.CreateTruncating(lex) == '\n')
-			lines.Ad(to + 1);
+		if (ok && int.CreateTruncating(read.Current) == '\n')
+			lines.Ad(read.to + 1);
 		return ok;
 	}
-	public (L lex, X<L> to) Current => read.Current;
+	public L Current => read.Current;
+	public X<L> to => read.to;
 	public IRead<X<L>, L, X0> Lexs => read.Lexs;
 
 	// first line and column are 1, column is X<L> inside line
@@ -218,12 +226,13 @@ public class LerLine<L, J> : Lexer<L> where L : struct, INumberBase<L> where J :
 	{
 		X<L> xo, xv;
 		if (j.on >= 0) {
+			if (jots?.nil ?? true) return default;
 			var (on, _, via) = j;
-			if (jots.nil) return default;
 			xo = on < jots.via ? jots[on].on : jots[on - 1].via;
 			xv = on < via ? jots[via - 1].via.Max(xo) : xo;
 		}
 		else {
+			if (errs?.nil ?? true) return default;
 			var (on, _, via) = (Jot)j;
 			on = ~on; via = ~via;
 			xo = on < errs.via ? errs[on].on : errs[on - 1].via;

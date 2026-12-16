@@ -7,11 +7,11 @@
 namespace qutum.syntax;
 
 // lexic parser
-public sealed partial class Lexier : Lexer<Lexi<K>>
+public sealed partial class Lexier : Lexers<Lexi<K>>
 {
 	public readonly LerLine<byte, Lexi<K>> read = new();
 	readonly LexierGet G;
-	Arr<Lexix, Lexi<K>, X0> lexs = [];
+	readonly List0<Lexix, Lexi<K>> lexs = [];
 	Lexix loc;
 	public List1<int, Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
 	public readonly List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
@@ -22,15 +22,17 @@ public sealed partial class Lexier : Lexer<Lexi<K>>
 
 	public void Dispose()
 	{
+		read?.Dispose();
 		var bz = (Lexix)(dump ? 65536 : 8);
 		G.lexs = bz != G.lexs.bufSize ? new(bz) : G.lexs.Clear();
 		G.Dispose();
 		lexs.Clear(); blanks?.Clear(); errs?.Clear();
 	}
-	public IDisposable Begin(Lexer<byte> read)
+	public IDisposable Begin(Lexers<byte> read)
 	{
 		Dispose();
-		G.Begin(read);
+		this.read.Begin(read, lexs, errs);
+		G.Begin(this.read);
 		Add(K.IND, default, inds[indz = 0] = 0); // whole read is indent 0
 		indl = lexs.via; loc = default;
 		return this;
@@ -78,7 +80,8 @@ public sealed partial class Lexier : Lexer<Lexi<K>>
 		}
 		goto Next;
 	}
-	public (Lexi<K> lex, Lexix to) Current => (lexs[loc], loc);
+	public Lexi<K> Current => lexs[loc];
+	public Lexix to => loc.Min(lexs.to);
 	public IRead<Lexix, Lexi<K>, X0> Lexs => lexs;
 
 	void Lexi(K k, BytexJ j, object v)
@@ -146,7 +149,7 @@ public sealed partial class Lexier : Lexer<Lexi<K>>
 
 	Lexi<K> Left => lexs.tail;
 
-	public static Kord Ordin(Lexier ler) => ler.Current.lex.key.Ordin();
+	public static Kord Ordin(Lexier ler) => ler.Current.key.Ordin();
 }
 
 // lexic parser base
