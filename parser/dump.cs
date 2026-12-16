@@ -5,7 +5,7 @@
 // http://qutum.com  http://qutum.cn
 //
 // synter.stack
-[assembly: DebuggerTypeProxy(typeof(Dumper.Stack), Target = typeof((SerForm, int, object)))]
+[assembly: DebuggerTypeProxy(typeof(Dumper.Stack), Target = typeof((SerForm, int, object)))] // TODO X<L>
 
 namespace qutum.parser;
 
@@ -222,13 +222,13 @@ public static partial class Dumper
 		public override readonly string ToString() => dump;
 	}
 	[DebuggerDisplay("title")] // DebuggerDisplay stupidly ignored for DebuggerTypeProxy
-	public struct Stack((SerForm form, int loc, object synt) d)
+	public struct Stack((SerForm form, int ton, object synt) d) // TODO X<L>
 	{
 		[DebuggerBrowsable(DebuggerBrowsableState.RootHidden)]
 		public SerForm form = d.form;
 		public object synt = d.synt;
 
-		public override readonly string ToString() => $"@{d.loc} {form}"; // still ignored
+		public override readonly string ToString() => $"@{d.ton} {form}"; // still ignored
 	}
 }
 

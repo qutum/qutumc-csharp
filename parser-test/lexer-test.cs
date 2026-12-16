@@ -13,14 +13,14 @@ using static Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 
 namespace qutum.test.parser;
 
-using static TestLexier.Lex;
+using static TestLexer.Lex;
 using B = ByteSet;
 using One = ByteSet.One;
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0079:Remove unnecessary suppression")]
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1806:Do not ignore method results")]
 [TestClass]
-public class TestLexier : IDisposable
+public class TestLexer : IDisposable
 {
 	readonly EnvWriter env = EnvWriter.Use();
 

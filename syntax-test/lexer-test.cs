@@ -16,7 +16,7 @@ using static Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 namespace qutum.test.syntax;
 
 [TestClass]
-public class TestLexier : IDisposable
+public class TestLexer : IDisposable
 {
 	readonly EnvWriter env = EnvWriter.Use();
 

@@ -125,11 +125,11 @@ public class TestSynter : IDisposable
 	}
 	internal void DoTigerF325()
 	{
-		//True("a"); True("b");
-		//True("a+b"); True("a+b+a");
-		//False(""); False("c"); False("+");
-		//False("ab"); False("a+"); False("+b");
-		//False("a+b+"); False("+a+b"); False("a++b");
+		True("a"); True("b");
+		True("a+b"); True("a+b+a");
+		False(""); False("c"); False("+");
+		False("ab"); False("a+"); False("+b");
+		False("a+b+"); False("+a+b"); False("a++b");
 		var _ = Parse("a+b+a");
 		_ = _/**/.Eq("S", j: (0, 5)).h("E");
 		_ = _/**/				.H("T", 'a', (0, 1));

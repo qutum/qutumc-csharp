@@ -54,19 +54,18 @@ public partial struct SerGos<Ord> where Ord : struct, IBinaryInteger<Ord>
 			};
 	}
 }
-internal class Stack<L, T> : List1<Stax,
-	// (form, lex loc i.e synt start, synt or null for lex)
-	(SerForm form, X<L> loc, T what)>
+/// <summary>(form, <see cref="Synt{N,T,L}.j"/>.on, <see cref="Synt{N,T,L}"/> or null if lex)</summary>
+internal class Stack<L, T> : List1<Stax, (SerForm form, X<L> ton, T synt)>
 {
 	internal Func<Altx, Krecx> altRec;
 	Arr<Krecx, Arr<int, Stax, X0>, X1> recSs; // { each recovery key: { 0, recovery stack index... } }
 
 	/// <summary>1 based tail</summary>
-	public (SerForm form, X<L> loc, T what) Tail(Conx x) => base.Tail(new(+x));
+	public (SerForm form, X<L> ton, T synt) Tail(Conx x) => base.Tail(new(+x));
 
-	internal void Push(SerForm form, X<L> loc, T what)
+	internal void Push(SerForm form, X<L> ton, T synt)
 	{
-		Ad((form, loc, what));
+		Ad((form, ton, synt));
 		if (recSs.any)
 			foreach (var a in form.recs)
 				recSs[altRec(a.alt)].Ad(to);
@@ -153,7 +152,7 @@ public partial class Synter<K, L, N, T, Ler>
 	public virtual bool Check()
 	{
 		stack.Clear();
-		stack.Push(init, X<L>._l, null);
+		stack.Push(init, default, null);
 	Read:
 		(Stax min, int loop) stuck = (stack.to, 0);
 		var key = ler.MoveNext() ? keyOrd(ler) : default;
@@ -161,7 +160,7 @@ public partial class Synter<K, L, N, T, Ler>
 		var form = stack.tail.form;
 		var go = form.goKs[key];
 		if (go.X(out Formx shift)) { // shift
-			stack.Push(forms[shift], X<L>._l, null);
+			stack.Push(forms[shift], default, null);
 			goto Read;
 		}
 		else if (go.X(out Altx reduce)) { // reduce
@@ -170,7 +169,7 @@ public partial class Synter<K, L, N, T, Ler>
 			form = stack.tail.form;
 			go = form.goNs[nameOrd(alt.name)];
 			if (go.X(out shift)) {
-				stack.Push(forms[shift], X<L>._l, null);
+				stack.Push(forms[shift], default, null);
 				if (stack.to < stuck.min) (stuck.min, stuck.loop) = (stack.to, 1);
 				else if (++stuck.loop >= 100) goto Reject; // stack stuck without shift
 				goto Loop;
@@ -205,11 +204,11 @@ public partial class Synter<K, L, N, T, Ler>
 	Reduce:
 		T synt;
 		if (go.X(out Altx reduce)) { // reduce
-			(var name, var loc, synt) = Reduce(reduce, key, ref redu);
+			(var name, var ton, synt) = Reduce(reduce, key, ref redu);
 			form = stack.tail.form;
 			go = form.goNs[name];
 			if (go.X(out shift)) {
-				stack.Push(forms[shift], loc, synt);
+				stack.Push(forms[shift], ton, synt);
 				if (stack.to < stuck.min) (stuck.min, stuck.loop) = (stack.to, 1);
 				else if (++stuck.loop >= 100) goto Cyclic; // stack stuck without shift
 				goto Loop;
@@ -232,23 +231,23 @@ public partial class Synter<K, L, N, T, Ler>
 		return errs.Add(synt);
 	}
 
-	(Nord name, X<L> loc, T synt) Reduce(Altx ax, Kord key, ref (sbyte err, Conx conz, T info) redu)
+	(Nord name, X<L> ton, T synt) Reduce(Altx ax, Kord key, ref (sbyte err, Conx conz, T info) redu)
 	{
 		var alt = alts[ax];
 		if (redu.err == 0)
 			redu.conz = alt.size;
-		var loc = redu.conz > 0 ? stack.Tail(redu.conz).loc : stack.tail.loc + 1;
-		if (redu.err > 0 && redu.info is T e && loc > e.j.on)
-			loc = e.j.on; // recovery synt start
+		var ton = redu.conz > 0 ? stack.Tail(redu.conz).ton : stack.tail.ton + 1;
+		if (redu.err > 0 && redu.info is T e && ton > e.j.on)
+			ton = e.j.on; // recovery synt start
 		bool make = alt.synt >= AltSynt.make || alt.synt == AltSynt.ser && this.synt;
 		T synt = make || redu.err > 0 ? new() { // for omitted recovery synt, append it
-			name = alt.syntName, j = (loc, ler.to + (key != default ? 0 : 1)),
+			name = alt.syntName, j = (ton, ler.to + (key != default ? 0 : 1)),
 			err = redu.err, info = redu.info,
 			dump = dump >= 3 ? alt : alt.label,
 		} : null;
 		for (var x = redu.conz; x >= 1; x--) { // backward
-			var (_, l, what) = stack.Tail(redu.conz - x + 1);
-			if (what is T t)
+			var sr = stack.Tail(redu.conz + 1 - x);
+			if (sr.synt is T t)
 				if (!make // flatten synts
 					|| alt.synt == AltSynt.left && x == 1) // lift first synt as prev
 					synt = t.Append(synt); // maybe slow if deep left recursive
@@ -257,10 +256,10 @@ public partial class Synter<K, L, N, T, Ler>
 				else
 					synt.HeadAdd(t);
 			else if (make && x == alt.lex)
-				synt.info ??= ler.Lexs[l];
+				synt.info ??= ler.Lexs[sr.ton];
 		}
 		stack.Pops(tail: redu.conz);
-		return (nameOrd(alt.name), loc, synt);
+		return (nameOrd(alt.name), ton, synt);
 	}
 
 	(sbyte err, Conx conz, T info) Error(SerForm form, ref Kord key, ref XX<Formx, Altx> go, T errs)

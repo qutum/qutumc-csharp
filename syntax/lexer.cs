@@ -12,7 +12,7 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 	public readonly LerLine<byte, Lexi<K>> read = new();
 	readonly LexierGet G;
 	readonly List0<Lexix, Lexi<K>> lexs = [];
-	Lexix loc;
+	Lexix To;
 	public List1<int, Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
 	public readonly List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 	public bool dump = false;
@@ -34,7 +34,7 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 		this.read.Begin(read, lexs, errs);
 		G.Begin(this.read);
 		Add(K.IND, default, inds[indz = 0] = 0); // whole read is indent 0
-		indl = lexs.via; loc = default;
+		indl = lexs.via; To = lexs.to;
 		return this;
 	}
 
@@ -44,11 +44,11 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 
 	public bool MoveNext()
 	{
-		if (loc.IncLess(lexs.via)) return true;
+		if (To.LessInc(lexs.to)) return true;
 		var via = lexs.via;
 	Next:
 		if (via < lexs.via || G.Get(out var ok) is var (k, j, v) && !ok)
-			return loc < lexs.via;
+			return To.LessInc(lexs.to);
 
 		switch (k) {
 
@@ -80,8 +80,8 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 		}
 		goto Next;
 	}
-	public Lexi<K> Current => lexs[loc];
-	public Lexix to => loc.Min(lexs.to);
+	public Lexi<K> Current => lexs[To];
+	public Lexix to => To;
 	public IRead<Lexix, Lexi<K>, X0> Lexs => lexs;
 
 	void Lexi(K k, BytexJ j, object v)

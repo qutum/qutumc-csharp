@@ -82,26 +82,26 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	/// <summary>index on head, [_o]==head</summary>
-	X _o;
+	X O;
 	/// <summary>exclusive index via tail, tail==[_v-1]</summary>
-	X _v; // should not be int.MinValue since to==_v-1 overflow
+	X V; // should not be int.MinValue since to==_v-1 overflow
 
-	public X on { readonly get => _o; set => _o = value; }
-	public X to { readonly get => _v + -1; set => _v = checked(value + 1); }
-	public X via { readonly get => _v; set => _v = value; }
-	public readonly bool any => +_o < +_v;
-	public readonly bool nil => +_o >= +_v;
-	public readonly X size => _v + -+_o;
+	public X on { readonly get => O; set => O = value; }
+	public X to { readonly get => V + -1; set => V = checked(value + 1); }
+	public X via { readonly get => V; set => V = value; }
+	public readonly bool any => +O < +V;
+	public readonly bool nil => +O >= +V;
+	public readonly X size => V + -+O;
 	public readonly Jot<X> jot => this;
-	public readonly Range range => +_o..+_v;
-	public readonly void Deconstruct(out X on, out X to, out X via) => (on, to, via) = (_o, this.to, _v);
+	public readonly Range range => +O..+V;
+	public readonly void Deconstruct(out X on, out X to, out X via) => (on, to, via) = (O, this.to, V);
 
 	public static readonly Jot<X> Z = default;
 	public static readonly Jot<X> l = X1.J<X>();
 	public static implicit operator Jot<X>((X on, X to, Range) j) => (j.on, checked(j.to + 1));
-	public static implicit operator Jot<X>((X on, X via) j) => new() { _o = j.on, _v = j.via };
-	public static explicit operator Jot<int>(Jot<X> j) => (+j._o, +j._v);
-	public static explicit operator Jot<X>(Jot<int> j) => (Z._o + j._o, Z._v + j._v);
+	public static implicit operator Jot<X>((X on, X via) j) => new() { O = j.on, V = j.via };
+	public static explicit operator Jot<int>(Jot<X> j) => (+j.O, +j.V);
+	public static explicit operator Jot<X>(Jot<int> j) => (Z.O + j.O, Z.V + j.V);
 	public static Jot<X> operator +(Jot<X> a, Jot<X> b) => (a.on + +b.on, a.via + +b.via);
 	public static Jot<X> operator -(Jot<X> a, Jot<X> b) => (a.on + -+b.on, a.via + -+b.via);
 	public static Jot<X> operator +(Jot<X> a, X b) => (a.on + +b, a.via + +b);
