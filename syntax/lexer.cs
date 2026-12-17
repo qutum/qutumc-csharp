@@ -12,9 +12,11 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 	public readonly LerLine<byte, Lexi<K>> read = new();
 	readonly LexierGet G;
 	Arr<Lexix, Lexi<K>, X0> lexs = [];
-	Lexix To;
 	public List1<int, Lexi<K>> blanks; // [blank except single eol and indent], merged into lexis at err
 	public readonly List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
+	Lexix To;
+	Arr<int, Bytex, X0> inds = new(50); // {0, indent column...}
+	Lexix indLx; // indent start lexi
 	public bool dump = false;
 	public const int IndMin = 2, IndrMin = 6;
 
@@ -26,10 +28,10 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 		var bz = (Lexix)(dump ? 65536 : 8);
 		G.lexs = bz != G.lexs.bufSize ? new(bz) : G.lexs.Clear();
 		G.Dispose();
-		lexs.Clear(); Add(K.IND, default, inds[indz = 0] = 0); // whole read is indent 0
-		To = lexs.to;
+		inds.Clear(); inds.Ad(Bytex.Z);
+		lexs.Clear(); Add(K.IND, default, inds.head); // whole read is indent 0
 		blanks?.Clear(); errs?.Clear();
-		indl = lexs.via;
+		To = lexs.to; indLx = lexs.via;
 	}
 	public IDisposable Begin(Lexers<byte> read)
 	{
@@ -38,10 +40,6 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 		G.Begin(this.read);
 		return this;
 	}
-
-	int indz; // inds size from 1
-	int[] inds = new int[50]; // {0, indent column...}
-	Lexix indl; // indent start lexi
 
 	public bool MoveNext()
 	{
@@ -54,7 +52,7 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 		switch (k) {
 
 		case default(K):
-			Indent(0, (G.left.j.via, G.left.j.via)); // eor
+			Indent(Bytex.Z, (G.left.j.via, G.left.j.via)); // eor
 			break;
 		case K.IND:
 			break;
@@ -89,9 +87,9 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 	{
 		// indent at start of line
 		if (G.left.key == K.EOL)
-			Indent(0, (j.on, j.on));
+			Indent(Bytex.Z, (j.on, j.on));
 		else if (G.left.key == K.IND)
-			Indent((int)G.left.value, G.left.j);
+			Indent((Bytex)G.left.value, G.left.j);
 
 		// left dense
 		if (Left.j.via == j.on)
@@ -104,7 +102,7 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 
 		// junct at start of line
 		if (G.left.key is K.EOL or K.IND && k.InGroup(K.Junct)) {
-			Indent((G.left.key == K.IND ? (int)G.left.value : 0) + 3, (j.on, j.on), true); // between 2 and 4 column
+			Indent((G.left.key == K.IND ? (Bytex)G.left.value : Bytex.Z) + 3, (j.on, j.on), true); // between 2 and 4 column
 			Add(k, j, v);
 			while (G.right.key.InKind(K.POST)) { // multi post as junct
 				(k, j, v) = G.Get(out var _);
@@ -112,7 +110,7 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 			}
 			if (!k.InGroup(K.Proem))
 				Add(K.EOL, (j.via, j.via), null);
-			indl = lexs.via; // junct indent start lexi
+			indLx = lexs.via; // junct indent start lexi
 		}
 		else
 			Add(k, j, v);
@@ -120,30 +118,28 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 	void Add(K k, BytexJ j, object v) => lexs.Ad(new() { key = k, j = j, value = v });
 
 	// indent column from 0
-	void Indent(int ind, BytexJ j, bool junct = false)
+	void Indent(Bytex ind, BytexJ j, bool junct = false)
 	{
-		var i = Array.BinarySearch(inds, 1, indz, ind + IndMin); // indent with offset
-		i ^= i >> 31; // >= 1
-		var c = ind - inds[i - 1];
-		// for i <= indz, drop these indents
-		for (var x = indz; i <= x; indz = --x)
-			if (x > i || c < IndrMin)
-				Add(inds[x] - inds[x - 1] < IndrMin ? K.DED : K.DEDR,
-					(j.on, j.on), inds[x]);
+		inds.Jot((1, inds.via)).BinFind(ind + IndMin, out int x); x++; // add half width
+		var col = ind - inds[x - 1];
+		// for x <= y <= inds.to, drop these indents
+		for (var y = inds.to; x <= y; y = inds.Less(1).to)
+			if (x < y || col < IndrMin)
+				Add(inds[y] - inds[y - 1] < IndrMin ? K.DED : K.DEDR,
+					(j.on, j.on), inds[y]);
 			else { // indent-right remains
 				G.Error(K.INDR, j, "indent-right expected same as upper lines");
-				inds[i] = ind;
+				inds[x] = ind;
 				return;
 			}
 		// add indent
-		if (c >= IndMin) {
-			if (indl == lexs.via) // indent at start lexi, insert eol
-				Add(K.EOL, (j.on, j.on), 'i');
-			Add(c < IndrMin ? junct ? K.INDJ : K.IND : K.INDR, j, ind);
-			indz = i;
-			if (indz >= inds.Length) Array.Resize(ref inds, inds.Length << 1);
-			inds[i] = ind;
-			indl = lexs.via;
+		if (col >= IndMin) {
+			if (indLx == lexs.via) // indent at start lexi, insert eol
+				Add(K.EOL, (j.on, j.on), 'I');
+			Add(col < IndrMin ? junct ? K.INDJ : K.IND : K.INDR, j, ind);
+			inds.More(x - inds.to); // aseert x - inds.to == 1;
+			inds[x] = ind;
+			indLx = lexs.via;
 		}
 	}
 
@@ -246,7 +242,7 @@ sealed class LexierGet : LerWad<K>
 				}
 			if (end)
 				if (leadSp)
-					Lexi(K.IND, lj, +lj.size << (indent == '\t' ? 2 : 0)); // 4 column each \t
+					Lexi(K.IND, lj, (Bytex)(+lj.size << (indent == '\t' ? 2 : 0))); // 4 column each \t
 				else
 					Blank(k, lj, null);
 			return;
