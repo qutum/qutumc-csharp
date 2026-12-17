@@ -10,7 +10,7 @@ namespace qutum.parser;
 public partial class Synt<N, T, L> : Tree<T> where T : Synt<N, T, L>
 {
 	public N name;
-	public Jot<X<L>> j; // jot of lexs: on >=0, jot of error lexs: on <0
+	public Jot<X<L>> j = Jot<X<L>>.l; // jot of lexs: >=0, jot of error lexs: [on,to] <0
 	public sbyte err; // no error: 0, recovered: 1, error: -1, cyclic: -2, lex error: -3
 	public object info; // lexi, error info, error synt of recovery ...
 }
@@ -189,7 +189,7 @@ public partial class Synter<K, L, N, T, Ler>
 	{
 		var errs = new T { err = -1, info = 0 };
 		stack.Clear();
-		stack.Push(init, X<L>._l, null);
+		stack.Push(init, X<L>.Z, null);
 	Read:
 		(Stax min, int loop) stuck = (stack.to, 0);
 		var key = ler.MoveNext() ? keyOrd(ler) : default;
@@ -223,11 +223,13 @@ public partial class Synter<K, L, N, T, Ler>
 		if (redu.err >= 0)
 			goto Reduce;
 		stack.Clear();
+		errs.j.to = ler.to;
 		return errs; // reject
 	Cyclic:
 		stack.Clear();
 		(synt ??= new()).err = -2;
 		synt.info = "maybe infinite loop due to cyclic grammar or recovery";
+		errs.j.to = ler.to;
 		return errs.Add(synt);
 	}
 

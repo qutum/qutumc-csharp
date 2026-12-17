@@ -42,7 +42,7 @@ public sealed partial class Synter : Synter<K, N, Synt, Lexier>
 		var errs = new Synt { err = -3, info = ler.errs.size };
 		foreach (var (err, x) in ler.errs.Each())
 			errs.Add(new() {
-				j = (new(~x), new(~(x + 1))), err = -3, info = err.key, dump = err.ToString()
+				j = (new(-x), new(-x), ..), err = -3, info = err.key, dump = err.ToString()
 			});
 		return t.Append(errs.head?.up);
 	}

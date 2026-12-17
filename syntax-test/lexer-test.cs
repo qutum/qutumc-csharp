@@ -110,14 +110,14 @@ public class TestLexer : IDisposable
 			g
 			h
 			""",
-		"EOL IND=4 NAME=a EOL NAME=b EOL INDR=12 NAME=c EOL IND=16 NAME=d EOL DED=16 NAME=e EOL DEDR=12 IND=8 NAME=f EOL DED=8 DED=4 NAME=g EOL NAME=h EOL");
+		"EOL=i IND=4 NAME=a EOL NAME=b EOL INDR=12 NAME=c EOL IND=16 NAME=d EOL DED=16 NAME=e EOL DEDR=12 IND=8 NAME=f EOL DED=8 DED=4 NAME=g EOL NAME=h EOL");
 	}
 
 	[TestMethod]
 	public void Indent3()
 	{
 		CheckSp(" a", "NAME=a EOL");
-		CheckSp("  a", "EOL IND=2 NAME=a EOL DED=2");
+		CheckSp("  a", "EOL=i IND=2 NAME=a EOL DED=2");
 		CheckSp("""
 			  a
 			  b
@@ -128,7 +128,7 @@ public class TestLexer : IDisposable
 			g
 			h
 			""",
-		"EOL IND=2 NAME=a EOL NAME=b EOL INDR=8 NAME=c EOL IND=10 NAME=d EOL DED=10 NAME=e EOL DEDR=8 IND=4 NAME=f EOL DED=4 DED=2 NAME=g EOL NAME=h EOL");
+		"EOL=i IND=2 NAME=a EOL NAME=b EOL INDR=8 NAME=c EOL IND=10 NAME=d EOL DED=10 NAME=e EOL DEDR=8 IND=4 NAME=f EOL DED=4 DED=2 NAME=g EOL NAME=h EOL");
 	}
 
 	[TestMethod]
@@ -147,7 +147,7 @@ public class TestLexer : IDisposable
 					|
 			d
 			""".Replace("|", ""),
-		"EOL IND=4 NAME=a EOL NAME=b EOL INDR=12 NAME=c EOL DEDR=12 DED=4 NAME=d EOL");
+		"EOL=i IND=4 NAME=a EOL NAME=b EOL INDR=12 NAME=c EOL DEDR=12 DED=4 NAME=d EOL");
 		Check("""
 					### |
 				a |
@@ -156,7 +156,7 @@ public class TestLexer : IDisposable
 			##
 						d
 			""".Replace("|", ""),
-		"EOL IND=4 NAME=a EOL DED=4 NAME=b EOL INDR=8 NAME=c EOL IND=12 NAME=d EOL DED=12 DEDR=8");
+		"EOL=i IND=4 NAME=a EOL DED=4 NAME=b EOL INDR=8 NAME=c EOL IND=12 NAME=d EOL DED=12 DEDR=8");
 	}
 
 	[TestMethod]
@@ -169,7 +169,7 @@ public class TestLexer : IDisposable
 			  d
 			e
 			""",
-		"EOL INDR=10 NAME=a EOL INDR!indent-right expected same as upper lines NAME=b EOL IND=8 NAME=c EOL DED=8 DEDR=6 IND=2 NAME=d EOL DED=2 NAME=e EOL");
+		"EOL=i INDR=10 NAME=a EOL INDR!indent-right expected same as upper lines NAME=b EOL IND=8 NAME=c EOL DED=8 DEDR=6 IND=2 NAME=d EOL DED=2 NAME=e EOL");
 		CheckSp("""
    			   a
    			  b
@@ -177,7 +177,7 @@ public class TestLexer : IDisposable
    			     d
    			 e
    			""",
-		"EOL IND=3 NAME=a EOL NAME=b EOL NAME=c EOL IND=5 NAME=d EOL DED=5 DED=3 NAME=e EOL");
+		"EOL=i IND=3 NAME=a EOL NAME=b EOL NAME=c EOL IND=5 NAME=d EOL DED=5 DED=3 NAME=e EOL");
 	}
 
 	[TestMethod]
@@ -436,7 +436,7 @@ public class TestLexer : IDisposable
 	public void BinaryPrefix()
 	{
 		Check("+-1 +a- b + 2-", "POSI NEGA INT=1 POSI NAME=a SUB NAME=b ADD INT=2 SUB EOL");
-		Check("+\n1+- 2\\##\\+- a +", "EOL INDJ=3 ADD EOL DED=3 INT=1 ADD SUB INT=2 POSI SUB NAME=a ADD EOL");
+		Check("+\n1+- 2\\##\\+- a +", "EOL=i INDJ=3 ADD EOL DED=3 INT=1 ADD SUB INT=2 POSI SUB NAME=a ADD EOL");
 		Check("(+1 -)+2 +\n-3", "LP POSI INT=1 NEGA RP ADD INT=2 ADD EOL NEGA INT=3 EOL");
 	}
 
@@ -462,13 +462,13 @@ public class TestLexer : IDisposable
 	[TestMethod]
 	public void Junct2()
 	{
-		CheckSp("* 1", "EOL INDJ=3 MUL EOL SP? INT=1 EOL DED=3");
-		CheckSp("  * 1", "EOL IND=2 EOL INDJ=5 MUL EOL SP? INT=1 EOL DED=5 DED=2");
-		CheckSp("  * 1\n* 2", "EOL IND=2 EOL INDJ=5 MUL EOL SP? INT=1 EOL DED=5 DED=2 INDJ=3 MUL EOL SP? INT=2 EOL DED=3");
-		CheckSp("+\n1", "EOL INDJ=3 ADD EOL EOL? DED=3 INT=1 EOL");
-		CheckSp("*\n1", "EOL INDJ=3 MUL EOL EOL? DED=3 INT=1 EOL");
-		CheckSp("*\n", "EOL INDJ=3 MUL EOL EOL? DED=3");
-		CheckSp("*", "EOL INDJ=3 MUL EOL DED=3 EOL?");
+		CheckSp("* 1", "EOL=i INDJ=3 MUL EOL SP? INT=1 EOL DED=3");
+		CheckSp("  * 1", "EOL=i IND=2 EOL=i INDJ=5 MUL EOL SP? INT=1 EOL DED=5 DED=2");
+		CheckSp("  * 1\n* 2", "EOL=i IND=2 EOL=i INDJ=5 MUL EOL SP? INT=1 EOL DED=5 DED=2 INDJ=3 MUL EOL SP? INT=2 EOL DED=3");
+		CheckSp("+\n1", "EOL=i INDJ=3 ADD EOL EOL? DED=3 INT=1 EOL");
+		CheckSp("*\n1", "EOL=i INDJ=3 MUL EOL EOL? DED=3 INT=1 EOL");
+		CheckSp("*\n", "EOL=i INDJ=3 MUL EOL EOL? DED=3");
+		CheckSp("*", "EOL=i INDJ=3 MUL EOL DED=3 EOL?");
 	}
 
 	[TestMethod]
@@ -480,7 +480,7 @@ public class TestLexer : IDisposable
 				. /2
 				3
 			""",
-		"INT=1 EOL IND=4 EOL INDJ=7 SUB EOL MUL INT=2 EOL DED=7 INDJ=7 RUN EOL DIV INT=2 EOL DED=7 INT=3 EOL DED=4");
+		"INT=1 EOL IND=4 EOL=i INDJ=7 SUB EOL MUL INT=2 EOL DED=7 INDJ=7 RUN EOL DIV INT=2 EOL DED=7 INT=3 EOL DED=4");
 		Check("""
 			a
 			*1
@@ -490,7 +490,7 @@ public class TestLexer : IDisposable
 						4
 			5
 			""",
-		"NAME=a EOL INDJ=3 MUL EOL INT=1 EOL INDR=12 INT=2 EOL DEDR=12 IND=8 INT=3 EOL DED=8 INDJ=7 MUL EOL EOL IND=12 INT=4 EOL DED=12 DED=7 DED=3 INT=5 EOL");
+		"NAME=a EOL INDJ=3 MUL EOL INT=1 EOL INDR=12 INT=2 EOL DEDR=12 IND=8 INT=3 EOL DED=8 INDJ=7 MUL EOL EOL=i IND=12 INT=4 EOL DED=12 DED=7 DED=3 INT=5 EOL");
 	}
 
 	[TestMethod]
@@ -507,7 +507,7 @@ public class TestLexer : IDisposable
 			..
 				*2
 			"""",
-		"INT=1 EOL INDJ=3 RUN RUN EOL EOL? EOL INDJ=7 MUL EOL INT=2 EOL DED=7 DED=3");
-		CheckSp("..........", "EOL INDJ=3 RUN RUN RUN RUN RUN RUN RUN RUN RUN RUN EOL DED=3 EOL?");
+		"INT=1 EOL INDJ=3 RUN RUN EOL EOL? EOL=i INDJ=7 MUL EOL INT=2 EOL DED=7 DED=3");
+		CheckSp("..........", "EOL=i INDJ=3 RUN RUN RUN RUN RUN RUN RUN RUN RUN RUN EOL DED=3 EOL?");
 	}
 }

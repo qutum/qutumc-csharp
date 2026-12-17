@@ -16,24 +16,24 @@ using Nord = ushort;
 public partial struct X<_>
 {
 }
-[DebuggerDisplay("[ {+on}..{+to}..{+via} ) #{+size} {typeof(X).Name,nq}")]
+[DebuggerDisplay("[{+on}..{+to}..{+via}) #{+size} {typeof(X).Name,nq}")]
 public partial struct Jot<X>
 {
 }
-[DebuggerDisplay("{On.I}{j} {head?.ToString(),nq}..{tail?.ToString(),nq} s#{s?.Length}")]
+[DebuggerDisplay("{On.I}{jot} {head?.ToString(),nq}..{tail?.ToString(),nq} {j}#{s.Length}")]
 public partial struct Read<X, D, On>
 {
 }
-[DebuggerDisplay("{On.I}{j} {head?.ToString(),nq}..{tail?.ToString(),nq} s#{s?.Length}")]
+[DebuggerDisplay("{On.I}{jot} {head?.ToString(),nq}..{tail?.ToString(),nq} {j}#{s?.Length}")]
 public partial struct Arr<X, D, On>
 {
 }
-[DebuggerDisplay("{On.I}{j} {head?.ToString(),nq}..{tail?.ToString(),nq} s#{s?.Length}")]
+[DebuggerDisplay("{On.I}{jot} {head?.ToString(),nq}..{tail?.ToString(),nq} {j}#{s?.Length}")]
 public partial struct Buf<X, D, On>
 {
 }
 [DebuggerDisplay("{s}")]
-public partial class List<X, D, On, L>
+public partial class List<X, D, On, S>
 {
 }
 [DebuggerDisplay("{no?(object)\"no\":E(out _)?typeof(TE).Name+'.'+(TE)this:(TX)this,nq}")]
@@ -174,7 +174,7 @@ public partial class Synt<N, T, L>
 {
 	public object dump;
 	public string Dump(StrMake s, Func<Synt<N, T, L>, object> dumpInfoSynt) =>
-		s.Use() + j.on + ':' + j.via
+		s.Use() + j.on + ':' + j.to
 		+ (err > 0 ? "!!" : err < 0 ? "!" : "")
 		+ (info is Synt<N, T, L> or null ? s : s + ' ' + info) + " : " + (dump ?? name)
 		+ (info is Synt<N, T, L> t ? s + '\n' + (dumpInfoSynt?.Invoke(t) ?? t) : s);

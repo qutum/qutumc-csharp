@@ -478,7 +478,7 @@ public class TestSerMaker : IDisposable
 			.n("S")['a', ..]["S"].clash
 		);
 		NewSer();
-		_ = ser.Parse("aa").Eq(err: -1).h(null, "cyclic grammar", (0, 1), -2).uU;
+		_ = ser.Parse("aa").Eq(err: -1).h(null, "cyclic grammar", (1, 1), -2).uU;
 	}
 
 	[TestMethod]
@@ -486,13 +486,13 @@ public class TestSerMaker : IDisposable
 	{
 		NewMer(Gram.n("S")['a']);
 		NewSer();
-		_ = ser.Parse("").H(null, "S a", (0, 0), -1).uU;
-		_ = ser.Parse("b").H(null, "S a", (0, 1), -1).uU;
+		_ = ser.Parse("").H(null, "S a", (1, 0), -1).uU;
+		_ = ser.Parse("b").H(null, "S a", (1, 1), -1).uU;
 		NewMer(Gram.n("Z")["S"].n("S")['a']['b']);
 		NewSer();
-		_ = ser.Parse("").H(null, "Z S", (0, 0), -1).uU;
-		_ = ser.Parse("c").H(null, "Z S", (0, 1), -1).uU;
-		_ = ser.Parse("aa").H(null, "end of", (1, 2), -1).uU;
+		_ = ser.Parse("").H(null, "Z S", (1, 0), -1).uU;
+		_ = ser.Parse("c").H(null, "Z S", (1, 1), -1).uU;
+		_ = ser.Parse("aa").H(null, "end of", (2, 2), -1).uU;
 	}
 
 	[TestMethod]
@@ -509,20 +509,20 @@ public class TestSerMaker : IDisposable
 			.n("B")["E", '-', .., "E"].clash.label("subtraction")
 		);
 		NewSer();
-		_ = ser.Parse("aa").H(null, "sentence ;", (1, 2), -1).uU;
-		_ = ser.Parse("-a").H(null, "sentence expression  sentence sentence", (0, 1), -1).uU;
-		_ = ser.Parse("a+").H(null, "addition expression", (2, 2), -1).uU;
-		_ = ser.Parse("a++a").H(null, "addition expression", (2, 3), -1).uU;
-		_ = ser.Parse("a+a--a").H(null, "subtraction expression", (4, 5), -1).uU;
-		_ = ser.Parse(")").H(null, "sentence expression  sentence sentence", (0, 1), -1).uU;
-		_ = ser.Parse("a)").H(null, "sentence ;", (1, 2), -1).uU;
-		_ = ser.Parse("(a))").H(null, "sentence ;", (3, 4), -1).uU;
-		_ = ser.Parse("(").H(null, "parenth expression", (1, 1), -1).uU;
-		_ = ser.Parse("(a").H(null, "parenth )", (2, 2), -1).uU;
-		_ = ser.Parse("(a;").H(null, "parenth )", (2, 3), -1).uU;
-		_ = ser.Parse(";a").H(null, "sentence expression  sentence sentence", (0, 1), -1).uU;
-		_ = ser.Parse("a;;").H(null, "sentence expression", (2, 3), -1).uU;
-		_ = ser.Parse("(a;a)").H(null, "parenth )", (2, 3), -1).uU;
+		_ = ser.Parse("aa").H(null, "sentence ;", (2, 2), -1).uU;
+		_ = ser.Parse("-a").H(null, "sentence expression  sentence sentence", (1, 1), -1).uU;
+		_ = ser.Parse("a+").H(null, "addition expression", (3, 2), -1).uU;
+		_ = ser.Parse("a++a").H(null, "addition expression", (3, 3), -1).uU;
+		_ = ser.Parse("a+a--a").H(null, "subtraction expression", (5, 5), -1).uU;
+		_ = ser.Parse(")").H(null, "sentence expression  sentence sentence", (1, 1), -1).uU;
+		_ = ser.Parse("a)").H(null, "sentence ;", (2, 2), -1).uU;
+		_ = ser.Parse("(a))").H(null, "sentence ;", (4, 4), -1).uU;
+		_ = ser.Parse("(").H(null, "parenth expression", (2, 1), -1).uU;
+		_ = ser.Parse("(a").H(null, "parenth )", (3, 2), -1).uU;
+		_ = ser.Parse("(a;").H(null, "parenth )", (3, 3), -1).uU;
+		_ = ser.Parse(";a").H(null, "sentence expression  sentence sentence", (1, 1), -1).uU;
+		_ = ser.Parse("a;;").H(null, "sentence expression", (3, 3), -1).uU;
+		_ = ser.Parse("(a;a)").H(null, "parenth )", (3, 3), -1).uU;
 	}
 
 	[TestMethod]
@@ -534,19 +534,19 @@ public class TestSerMaker : IDisposable
 		);
 		NewSer(true);
 		ser.True("a;"); ser.True("b;a;"); ser.False("a;a");
-		var _ = ser.Parse("").H(null, "sen exp", (0, 0), -1).uU;
-		_ = ser.Parse(";").H("S", "sen exp", (0, 1), 1).u;
+		var _ = ser.Parse("").H(null, "sen exp", (1, 0), -1).uU;
+		_ = ser.Parse(";").H("S", "sen exp", (1, 1), 1).u;
 		_ = ser.Parse("aa").Eq("Z");
-		_ = _/**/	.h("S", "sen ;", (0, 2), 1).H("E", 'a', (0, 1)).uu;
-		_ = _/**/.n(err: -1).H(null, "sen ;", (1, 2), -1).uU;
+		_ = _/**/	.h("S", "sen ;", (1, 2), 1).H("E", 'a', (1, 1)).uu;
+		_ = _/**/.n(err: -1).H(null, "sen ;", (2, 2), -1).uU;
 		_ = ser.Parse("a;;b;;").Eq("Z");
-		_ = _/**/	.H("S", "5:6! end of", (0, 6), 1).u;
-		_ = _/**/.n(err: -1).H(null, "sen sen", (2, 3), -1);
-		_ = _/**/			.N(null, "end of", (3, 4), -1).N(null, "end of", (5, 6), -1).uU;
+		_ = _/**/	.H("S", "6:6! end of", (1, 6), 1).u;
+		_ = _/**/.n(err: -1).H(null, "sen sen", (3, 3), -1);
+		_ = _/**/			.N(null, "end of", (4, 4), -1).N(null, "end of", (6, 6), -1).uU;
 		_ = ser.Parse(";;b;;").Eq("Z");
-		_ = _/**/	.H("S", "4:5! end of", (0, 5), 1).u;
-		_ = _/**/.n(err: -1).H(null, "sen exp", (0, 1), -1).N(null, "end of", (1, 2), -1);
-		_ = _/**/			.N(null, "end of", (2, 3), -1).N(null, "end of", (4, 5), -1).uU;
+		_ = _/**/	.H("S", "5:5! end of", (1, 5), 1).u;
+		_ = _/**/.n(err: -1).H(null, "sen exp", (1, 1), -1).N(null, "end of", (2, 2), -1);
+		_ = _/**/			.N(null, "end of", (3, 3), -1).N(null, "end of", (5, 5), -1).uU;
 	}
 
 	[TestMethod]
@@ -559,23 +559,23 @@ public class TestSerMaker : IDisposable
 		NewSer(true);
 		var _ = ser.Parse("a;").h("S").H("E", 'a').uuU;
 		_ = ser.Parse("a;b;").h("S").h("S").H("E", 'a').u.N("E", 'b').uuU;
-		_ = ser.Parse("").H(null, "sen exp  sen sen", (0, 0), -1).uU;
-		_ = ser.Parse(";").H("S", "sen exp  sen sen", (0, 1), 1).u;
+		_ = ser.Parse("").H(null, "sen exp  sen sen", (1, 0), -1).uU;
+		_ = ser.Parse(";").H("S", "sen exp  sen sen", (1, 1), 1).u;
 		_ = ser.Parse("aa").Eq("Z");
-		_ = _/**/	.h("S", "sen ;", (0, 2), 1).H("E", 'a', (0, 1)).uu;
-		_ = _/**/.n(err: -1).H(null, "sen ;", (1, 2), -1).uU;
+		_ = _/**/	.h("S", "sen ;", (1, 2), 1).H("E", 'a', (1, 1)).uu;
+		_ = _/**/.n(err: -1).H(null, "sen ;", (2, 2), -1).uU;
 		_ = ser.Parse("a;b").Eq("Z");
-		_ = _/**/	.h("S", "sen ;", (0, 3), 1).h("S", j: (0, 2)).H("E", 'a', (0, 1)).u;
-		_ = _/**/								.N("E", 'b', (2, 3)).uu;
-		_ = _/**/.n(err: -1).H(null, "sen ;", (3, 3), -1).uU;
+		_ = _/**/	.h("S", "sen ;", (1, 3), 1).h("S", j: (1, 2)).H("E", 'a', (1, 1)).u;
+		_ = _/**/								.N("E", 'b', (3, 3)).uu;
+		_ = _/**/.n(err: -1).H(null, "sen ;", (4, 3), -1).uU;
 		_ = ser.Parse(";;a;;").Eq("Z");
-		_ = _/**/	.h("S", "4:5! sen exp", (0, 5), 1);
-		_ = _/**/		.h("S", j: (0, 4)).h("S", "1:2! sen exp", (0, 2), 1);
-		_ = _/**/						.H("S", "0:1! sen exp  sen sen", (0, 1), 1).u;
-		_ = _/**/					.N("E", 'a', (2, 3)).uuu;
-		_ = _/**/.n(err: -1).H(null, "sen exp  sen sen", (0, 1), -1);
-		_ = _/**/			.N(null, "sen exp", (1, 2), -1);
-		_ = _/**/			.N(null, "sen exp", (4, 5), -1).uU;
+		_ = _/**/	.h("S", "5:5! sen exp", (1, 5), 1);
+		_ = _/**/		.h("S", j: (1, 4)).h("S", "2:2! sen exp", (1, 2), 1);
+		_ = _/**/						.H("S", "1:1! sen exp  sen sen", (1, 1), 1).u;
+		_ = _/**/					.N("E", 'a', (3, 3)).uuu;
+		_ = _/**/.n(err: -1).H(null, "sen exp  sen sen", (1, 1), -1);
+		_ = _/**/			.N(null, "sen exp", (2, 2), -1);
+		_ = _/**/			.N(null, "sen exp", (5, 5), -1).uU;
 	}
 
 	void DoRecover3()
@@ -599,18 +599,18 @@ public class TestSerMaker : IDisposable
 		ser.True("a;"); ser.True("a;b;"); ser.True("a;b;a;");
 		ser.True("(a);"); ser.True("{a*b;}"); ser.True("{a;b;}"); ser.True("({a;b;});");
 		var _ = ser.Parse("a+b){;b;");
-		_ = _/**/	.h("S").h("S", "sen ;", (0, 6), 1);
-		_ = _/**/				.h("E", '+', (0, 3)).H(d: 'a').N(d: 'b').uu;
-		_ = _/**/			.N("E", 'b', (6, 7)).uu;
-		_ = _/**/.n(err: -1).H(null, "sen ;", (3, 4), -1).uU;
+		_ = _/**/	.h("S").h("S", "sen ;", (1, 6), 1);
+		_ = _/**/				.h("E", '+', (1, 3)).H(d: 'a').N(d: 'b').uu;
+		_ = _/**/			.N("E", 'b', (7, 7)).uu;
+		_ = _/**/.n(err: -1).H(null, "sen ;", (4, 4), -1).uU;
 		_ = ser.Parse("(a*b;");
-		_ = _/**/	.h("S").h("E", "par )", (0, 4), 1);
-		_ = _/**/				.h("E", '*', (1, 4)).H(d: 'a').N(d: 'b').uuuu;
-		_ = _/**/.n(err: -1).H(null, "par )", (4, 4), -1).uU;
+		_ = _/**/	.h("S").h("E", "par )", (1, 4), 1);
+		_ = _/**/				.h("E", '*', (2, 4)).H(d: 'a').N(d: 'b').uuuu;
+		_ = _/**/.n(err: -1).H(null, "par )", (5, 4), -1).uU;
 		_ = ser.Parse("{a*b;");
-		_ = _/**/	.h("S", j: (1, 5)).h("E", '*', j: (1, 4)).H(d: 'a').N(d: 'b').uu;
-		_ = _/**/	.N("B", "blo }  sen exp", (0, 5), 1).u;
-		_ = _/**/.n(err: -1).H(null, "blo }  sen exp", (5, 5), -1).uU;
+		_ = _/**/	.h("S", j: (2, 5)).h("E", '*', j: (2, 4)).H(d: 'a').N(d: 'b').uu;
+		_ = _/**/	.N("B", "blo }  sen exp", (1, 5), 1).u;
+		_ = _/**/.n(err: -1).H(null, "blo }  sen exp", (6, 5), -1).uU;
 	}
 
 	[TestMethod]
@@ -618,24 +618,24 @@ public class TestSerMaker : IDisposable
 	{
 		DoRecover3();
 		var _ = ser.Parse("{(a*b;");
-		_ = _/**/	.h("S").h("E", "par )", (1, 5), 1);
-		_ = _/**/				.h("E", '*', (2, 5)).H(d: 'a').N(d: 'b').uuu;
-		_ = _/**/	.N("B", "blo }  sen exp", (0, 6), 1).u;
-		_ = _/**/.n(err: -1).H(null, "par )", (5, 5), -1).N(null, "blo }  sen exp", (6, 6), -1).uU;
+		_ = _/**/	.h("S").h("E", "par )", (2, 5), 1);
+		_ = _/**/				.h("E", '*', (3, 5)).H(d: 'a').N(d: 'b').uuu;
+		_ = _/**/	.N("B", "blo }  sen exp", (1, 6), 1).u;
+		_ = _/**/.n(err: -1).H(null, "par )", (6, 5), -1).N(null, "blo }  sen exp", (7, 6), -1).uU;
 		_ = ser.Parse("({b;");
-		_ = _/**/	.h("S", "sen ;", (0, 4), 1).h("E", "plo )", (0, 4), 1);
-		_ = _/**/								.h("S", j: (2, 4)).H("E", 'b').u;
-		_ = _/**/								.N("B", "blo }  sen exp", (1, 4), 1).uuu;
-		_ = _/**/.n(err: -1).H(null, "blo }  sen exp", (4, 4), -1).N(null, "plo )", (4, 4), -1);
-		_ = _/**/			.N(null, "sen ;", (4, 4), -1).uU;
-		_ = ser.Parse("{({b");
 		_ = _/**/	.h("S", "sen ;", (1, 4), 1).h("E", "plo )", (1, 4), 1);
-		_ = _/**/								.h("S", "sen ;", (3, 4), 1).H("E", 'b', (3, 4)).u;
-		_ = _/**/								.N("B", "blo }  sen exp", (2, 4), 1).uu;
-		_ = _/**/	.N("B", "blo }  sen exp", (0, 4), 1).u;
-		_ = _/**/.n(err: -1).H(null, "sen ;", (4, 4), -1).N(null, "blo }  sen exp", (4, 4), -1);
-		_ = _/**/			.N(null, "plo )", (4, 4), -1).N(null, "sen ;", (4, 4), -1);
-		_ = _/**/			.N(null, "blo }  sen exp", (4, 4), -1).uU;
+		_ = _/**/								.h("S", j: (3, 4)).H("E", 'b').u;
+		_ = _/**/								.N("B", "blo }  sen exp", (2, 4), 1).uuu;
+		_ = _/**/.n(err: -1).H(null, "blo }  sen exp", (5, 4), -1).N(null, "plo )", (5, 4), -1);
+		_ = _/**/			.N(null, "sen ;", (5, 4), -1).uU;
+		_ = ser.Parse("{({b");
+		_ = _/**/	.h("S", "sen ;", (2, 4), 1).h("E", "plo )", (2, 4), 1);
+		_ = _/**/								.h("S", "sen ;", (4, 4), 1).H("E", 'b', (4, 4)).u;
+		_ = _/**/								.N("B", "blo }  sen exp", (3, 4), 1).uu;
+		_ = _/**/	.N("B", "blo }  sen exp", (1, 4), 1).u;
+		_ = _/**/.n(err: -1).H(null, "sen ;", (5, 4), -1).N(null, "blo }  sen exp", (5, 4), -1);
+		_ = _/**/			.N(null, "plo )", (5, 4), -1).N(null, "sen ;", (5, 4), -1);
+		_ = _/**/			.N(null, "blo }  sen exp", (5, 4), -1).uU;
 	}
 
 	[TestMethod]
@@ -644,24 +644,24 @@ public class TestSerMaker : IDisposable
 		var z = SerMaker<char, string>.ErrZ; SerMaker<char, string>.ErrZ = 2;
 		DoRecover3();
 		SerMaker<char, string>.ErrZ = z;
-		var _ = ser.Parse("+;").H("S", "sen blo  sen exp ...", (0, 2), 1).u;
-		_ = ser.Parse("*b;").H("S", "sen blo  sen exp ...", (0, 3), 1).u;
+		var _ = ser.Parse("+;").H("S", "sen blo  sen exp ...", (1, 2), 1).u;
+		_ = ser.Parse("*b;").H("S", "sen blo  sen exp ...", (1, 3), 1).u;
 		_ = ser.Parse("a+;").Eq("Z");
-		_ = _/**/	.h("S", "add exp", (0, 3), 1).H("E", 'a', (0, 1)).uu;
-		_ = _/**/.n(err: -1).H(null, "add exp", (2, 3), -1).uU;
+		_ = _/**/	.h("S", "add exp", (1, 3), 1).H("E", 'a', (1, 1)).uu;
+		_ = _/**/.n(err: -1).H(null, "add exp", (3, 3), -1).uU;
 		_ = ser.Parse("*+;a+;");
-		_ = _/**/	.h("S", "add exp", (0, 6), 1).H("S", "sen blo  sen exp ...", (0, 3), 1);
-		_ = _/**/								.N("E", 'a', (3, 4)).uu;
-		_ = _/**/.n(err: -1).H(null, "sen blo  sen exp ...", (0, 1), -1).N(null, "add exp", (5, 6), -1).uU;
+		_ = _/**/	.h("S", "add exp", (1, 6), 1).H("S", "sen blo  sen exp ...", (1, 3), 1);
+		_ = _/**/								.N("E", 'a', (4, 4)).uu;
+		_ = _/**/.n(err: -1).H(null, "sen blo  sen exp ...", (1, 1), -1).N(null, "add exp", (6, 6), -1).uU;
 		_ = ser.Parse("a+b;a*;+b;");
-		_ = _/**/	.h("S", "sen exp", (0, 10), 1).h("S", "mul exp", (0, 7), 1);
-		_ = _/**/									.h("S", j: (0, 4)).h("E", "a+b", (0, 3)).u;
+		_ = _/**/	.h("S", "sen exp", (1, 10), 1).h("S", "mul exp", (1, 7), 1);
+		_ = _/**/									.h("S", j: (1, 4)).h("E", "a+b", (1, 3)).u;
 		_ = _/**/									.N(d: 'a').uuu;
-		_ = _/**/.n(err: -1).H(null, "mul exp", (6, 7), -1).N(null, "sen exp", (7, 8), -1).uU;
+		_ = _/**/.n(err: -1).H(null, "mul exp", (7, 7), -1).N(null, "sen exp", (8, 8), -1).uU;
 		_ = ser.Parse("a+b*a+");
-		_ = _/**/	.h("S", "add exp", (0, 6), 1).h("E", '+', (0, 5)).H("E", 'a', (0, 1));
+		_ = _/**/	.h("S", "add exp", (1, 6), 1).h("E", '+', (1, 5)).H("E", 'a', (1, 1));
 		_ = _/**/											.n(d: '*').H(d: 'b').N(d: 'a').uuuu;
-		_ = _/**/.n(err: -1).H(null, "add exp", (6, 6), -1).uU;
+		_ = _/**/.n(err: -1).H(null, "add exp", (7, 6), -1).uU;
 	}
 
 	[TestMethod]
@@ -669,24 +669,24 @@ public class TestSerMaker : IDisposable
 	{
 		DoRecover3();
 		var _ = ser.Parse("()}");
-		_ = _/**/	.h("S", "sen ;", (0, 3), 1).H("E", "plo blo  par exp", (0, 2), 1).uu;
-		_ = _/**/.n(err: -1).H(null, "plo blo  par exp", (1, 2), -1).N(null, "sen ;", (2, 3), -1).uU;
+		_ = _/**/	.h("S", "sen ;", (1, 3), 1).H("E", "plo blo  par exp", (1, 2), 1).uu;
+		_ = _/**/.n(err: -1).H(null, "plo blo  par exp", (2, 2), -1).N(null, "sen ;", (3, 3), -1).uU;
 		_ = ser.Parse("b+();a;");
-		_ = _/**/	.h("S").h("S").h(d: '+').H(d: 'b').N("E", "plo blo  par exp", (2, 4), 1).uu;
-		_ = _/**/			.N("E", 'a', (5, 6)).uu;
-		_ = _/**/.n(err: -1).H(null, "plo blo  par exp", (3, 4), -1).uU;
+		_ = _/**/	.h("S").h("S").h(d: '+').H(d: 'b').N("E", "plo blo  par exp", (3, 4), 1).uu;
+		_ = _/**/			.N("E", 'a', (6, 6)).uu;
+		_ = _/**/.n(err: -1).H(null, "plo blo  par exp", (4, 4), -1).uU;
 		_ = ser.Parse("a;b+(a*);b{");
-		_ = _/**/	.h("S", "sen ;", (0, 11), 1);
+		_ = _/**/	.h("S", "sen ;", (1, 11), 1);
 		_ = _/**/		.h("S").h("S").H(d: 'a').u;
-		_ = _/**/				.n(d: '+').H(d: 'b').n("E", "mul exp", (4, 8), 1).H(d: 'a').uuu;
-		_ = _/**/		.N("E", 'b', (9, 10)).uu;
-		_ = _/**/.n(err: -1).H(null, "mul exp", (7, 8), -1).N(null, "sen ;", (10, 11), -1).uU;
+		_ = _/**/				.n(d: '+').H(d: 'b').n("E", "mul exp", (5, 8), 1).H(d: 'a').uuu;
+		_ = _/**/		.N("E", 'b', (10, 10)).uu;
+		_ = _/**/.n(err: -1).H(null, "mul exp", (8, 8), -1).N(null, "sen ;", (11, 11), -1).uU;
 		_ = ser.Parse("a;b+(a*)b;a+;");
-		_ = _/**/	.h("S", "add exp", (0, 13), 1);
-		_ = _/**/		.h("S", "sen ;", (0, 10), 1).h("S").H(d: 'a').u;
-		_ = _/**/					.n(d: '+').H(d: 'b').n("E", "mul exp", (4, 8), 1).H(d: 'a').uuu;
-		_ = _/**/		.N("E", 'a', (10, 11)).uu;
-		_ = _/**/.n(err: -1).H(null, "mul exp", (7, 8), -1).N(null, "sen ;", (8, 9), -1);
-		_ = _/**/			.N(null, "add exp", (12, 13), -1).uU;
+		_ = _/**/	.h("S", "add exp", (1, 13), 1);
+		_ = _/**/		.h("S", "sen ;", (1, 10), 1).h("S").H(d: 'a').u;
+		_ = _/**/					.n(d: '+').H(d: 'b').n("E", "mul exp", (5, 8), 1).H(d: 'a').uuu;
+		_ = _/**/		.N("E", 'a', (11, 11)).uu;
+		_ = _/**/.n(err: -1).H(null, "mul exp", (8, 8), -1).N(null, "sen ;", (9, 9), -1);
+		_ = _/**/			.N(null, "add exp", (13, 13), -1).uU;
 	}
 }

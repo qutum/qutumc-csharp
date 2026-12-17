@@ -15,28 +15,28 @@ public interface Lexers<L> : Lexer<L>, IEnum<L>
 	/// <summary>inclusive index to <see cref="Current"/>, like <see cref="IJot{X}.to"/></summary>
 	X<L> to { get; }
 
-	IRead<X<L>, L, X0> Lexs { get; }
+	IRead<X<L>, L, X1> Lexs { get; }
 	IEnumerator<L> IEnumerable<L>.GetEnumerator() => this;
 }
 
 public struct LerRead<L> : Lexers<L>
 {
-	public readonly Read<X<L>, L, X0> read;
-	Read<X<L>, L, X0> s;
-	public LerRead(Read<X<L>, L, X0> read) { this.read = read; s = read.Jot(default); }
+	public readonly Read<X<L>, L, X1> read;
+	Read<X<L>, L, X1> s;
+	public LerRead(Read<X<L>, L, X1> read) { this.read = read; s = read.Jot(Jot<X<L>>.l); }
 	public readonly void Dispose() { }
 
 	public bool MoveNext() => s.via < read.via && true._(s = read.Jot((s.on, s.via + 1)));
 	public readonly L Current => s.tail;
 	public readonly X<L> to => s.to;
-	public readonly IRead<X<L>, L, X0> Lexs => s;
+	public readonly IRead<X<L>, L, X1> Lexs => s;
 }
 
 // lexic token
 public partial struct Lexi<K> : IJot<Bytex> where K : struct
 {
 	public K key;
-	public BytexJ j; // jot of read: on >=0, jot of error read: on <0
+	public BytexJ j; // jot of read
 	public int err; // error: <0, no error: >=0
 	public object value;
 
@@ -55,7 +55,7 @@ public partial class Lexier<K> : Lexers<Lexi<K>> where K : struct
 {
 	protected Lexers<byte> read;
 	protected LerWad<K> wad;
-	Arr<X<Lexi<K>>, Lexi<K>, X0> lexs = [];
+	Arr<X<Lexi<K>>, Lexi<K>, X1> lexs = [];
 	public List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
 	public virtual void Dispose() { wad.Dispose(); lexs.Clear(); errs?.Clear(); }
@@ -92,7 +92,7 @@ public partial class Lexier<K> : Lexers<Lexi<K>> where K : struct
 	public Lexi<K> Current => lexs.tail;
 	public X<Lexi<K>> to => lexs.to;
 
-	public IRead<X<Lexi<K>>, Lexi<K>, X0> Lexs => lexs;
+	public IRead<X<Lexi<K>>, Lexi<K>, X1> Lexs => lexs;
 
 	public Lexier(LerUnit<K> New) => wad = new(New);
 }
@@ -119,7 +119,7 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 {
 	readonly LerUnit<K> begin;
 	public Lexers<byte> read;
-	Buf<Bytex, byte, X0> bs = new(LexGram<K>.Alt.ConBytez + 1); // { latest bytes }
+	Buf<Bytex, byte, X1> bs = new(LexGram<K>.Alt.ConBytez + 1); // { latest bytes }
 	LerUnit<K> u;
 	BytexJ wj; // jot of read for current wad and lexi
 	Bytex lon;
@@ -138,7 +138,7 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 	public virtual void Dispose()
 	{
 		read?.Dispose(); read = null; bs.Clear();
-		wj = BytexJ.Z; lon = wj.on; wad = (default, Wadx.Z, WadOk.ok, end: true, wj, wj);
+		wj = BytexJ.l; lon = wj.on; wad = (default, Wadx.Z, WadOk.ok, end: true, wj, wj);
 	}
 
 	public bool MoveNext()
@@ -189,17 +189,17 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 public class LerLine<L, J> : Lexers<L> where L : struct, INumberBase<L> where J : IJot<X<L>>
 {
 	Lexers<L> read;
-	List0<X<J>, J> jots;
-	List1<int, J> errs;
-	Arr<int, X<L>, X0> lines = []; // { 0, read.x after first eol ... }
+	Func<IRead<X<J>, J, X1>> jots;
+	Func<IRead<int, J, X1>> errs;
+	Arr<int, X<L>, X1> lines = []; // { read.to at each line start... }
 
-	public IDisposable Begin(Lexers<L> read, List0<X<J>, J> jots, List1<int, J> errs)
+	public IDisposable Begin(Lexers<L> read, Func<IRead<X<J>, J, X1>> jots, Func<IRead<int, J, X1>> errs)
 	{
 		Dispose();
 		this.read = read; this.jots = jots; this.errs = errs;
 		return this;
 	}
-	public virtual void Dispose() { read?.Dispose(); lines.Clear(); lines.Ad(X<L>.Z); }
+	public virtual void Dispose() { read?.Dispose(); lines.Clear(); lines.Ad(X<L>.l); }
 
 	public bool MoveNext()
 	{
@@ -210,35 +210,37 @@ public class LerLine<L, J> : Lexers<L> where L : struct, INumberBase<L> where J 
 	}
 	public L Current => read.Current;
 	public X<L> to => read.to;
-	public IRead<X<L>, L, X0> Lexs => read.Lexs;
+	public IRead<X<L>, L, X1> Lexs => read.Lexs;
 
-	// first line and column are 1, column is X<L> inside line
-	public (int line, X<L> col) LineCol(X<L> readLoc)
+	// 1 based line and column, column is X<L> inside line
+	public (int line, X<L> col) LineCol(X<L> readx)
 	{
-		if (lines.BinFind(readLoc, out var line))
-			line++;
-		return (line, readLoc - lines[line - 1] + 1);
+		if (!lines.BinFind(readx, out var line))
+			line--;
+		return (line, readx - lines[line] + 1);
 	}
-	public (int line, X<L> col) LineCol(X<J> j) => LineCol(jots[j].on);
+	public (int line, X<L> col) LineCol(X<J> j) => LineCol(jots()[j].on);
 
-	// first line and column are 1, column is X<L> inside line, error: ~err index
+	// 1 based line and column, column is X<L> inside line, error: -err index
 	public (Jot line, Jot<X<L>> col) LineCol(Jot<X<J>> j)
 	{
-		X<L> xo, xv;
+		X<L> ro, rv;
 		if (j.on >= 0) {
-			if (jots?.nil ?? true) return default;
-			var (on, _, via) = j;
-			xo = on < jots.via ? jots[on].on : jots[on - 1].via;
-			xv = on < via ? jots[via - 1].via.Max(xo) : xo;
+			var s = jots();
+			if (s.nil) return (Jot.l, (X<L>.l, X<L>.Z));
+			var (on, to, _) = j;
+			if (on > s.to) ro = rv = s.tail.via;
+			else { ro = s[on].on; rv = on <= to ? s[to].via : ro; }
 		}
 		else {
-			if (errs?.nil ?? true) return default;
-			var (on, _, via) = (Jot)j;
-			on = ~on; via = ~via;
-			xo = on < errs.via ? errs[on].on : errs[on - 1].via;
-			xv = on < via ? errs[via - 1].via.Max(xo) : xo;
+			var s = errs();
+			if (s.nil) return (Jot.l, (X<L>.l, X<L>.Z));
+			var (on, to, _) = (Jot)j;
+			on = -on; to = -to;
+			if (on > s.to) ro = rv = s.tail.via;
+			else { ro = s[on].on; rv = on <= to ? s[to].via : ro; }
 		}
-		var (lo, co) = LineCol(xo); var (lt, cv) = LineCol(xv);
+		var (lo, co) = LineCol(ro); var (lt, cv) = LineCol(rv);
 		return ((lo, lt, ..), (co, cv));
 	}
 }

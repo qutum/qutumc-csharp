@@ -31,14 +31,14 @@ public readonly struct Ser(Synt t, Synter s)
 		public static Dec operator +(Dec a, int b) => a.d + b;
 	}
 
-	public readonly Ser Eq(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
+	public readonly Ser Eq(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
 	{
 		IsNotNull(t);
 		AreEqual(err, t.err);
 		if (name != null) AreEqual(name, t.name);
 		var (line, col) = s.ler.read.LineCol(t.j);
 		if (j?.on.d >= 0) AreEqual($"{j?.on.d}", $"{line.on}.{col.on}");
-		if (j?.via.d >= 0) AreEqual($"{j?.via.d}", $"{line.to}.{col.via}");
+		if (j?.to.d >= 0) AreEqual($"{j?.to.d}", $"{line.to}.{col.to}");
 		if (err != 0 && d is string aim && t.info?.ToString() is string test) {
 			var ts = test.Split(SerMaker<char, string>.ErrMore);
 			var As = aim.Split("  ");
@@ -74,14 +74,14 @@ public readonly struct Ser(Synt t, Synter s)
 		return this;
 	}
 
-	public Ser h(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
+	public Ser h(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
 		=> new Ser(t.head, s).Eq(name, d, j, err).Vine;
-	public Ser n(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
+	public Ser n(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
 		=> new Ser(t.next, s).Eq(name, d, j, err).Vine;
 
-	public Ser H(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
+	public Ser H(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
 		=> new Ser(t.head, s).Eq(name, d, j, err).Leaf;
-	public Ser N(N? name = null, object d = null, Jot<Dec>? j = null, int err = 0)
+	public Ser N(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
 		=> new Ser(t.next, s).Eq(name, d, j, err).Leaf;
 
 	public Ser Vine { get { IsNotNull(t.head); return this; } }
@@ -99,7 +99,7 @@ public readonly struct Ser(Synt t, Synter s)
 
 	public Ser e(int err = -1) => n(err: err);
 
-	public Ser j(object d = null, Jot<Dec>? j = null, int err = 0)
+	public Ser j(object d = null, (Dec on, Dec to)? j = null, int err = 0)
 		=> n(Syn.junc, d, j, err).h(Syn.block);
 }
 
@@ -149,7 +149,7 @@ public class TestSynter : IDisposable
 		_ = _/**/	.h(B).H(N.sen, err: 1);
 		_ = _/**/		.n(Nr).h(N).H(P, (K.INT, 1)).uu;
 		_ = _/**/		.n(N).H(P, (K.INT, 2)).uuu;
-		_ = _/**/.e().H(null, "block sentence", (1.1, 1.1), -1).uU;
+		_ = _/**/.e().H(null, "block sentence", (1.1, 1.0m), -1).uU;
 	}
 
 	[TestMethod]
@@ -183,7 +183,7 @@ public class TestSynter : IDisposable
 		_ = _/**/		.j(K.ADD).H(P, (K.INT, 2)).uu;
 		_ = _/**/		.j(K.DIV).H(P, (K.INT, 3)).uuu;
 		_ = _/**/	.n(B).H(P, (K.INT, 4)).uu;
-		_ = _/**/.e().H(null, "block sentence", (1.1, 1.1), -1).uU;
+		_ = _/**/.e().H(null, "block sentence", (1.1, 1.0m), -1).uU;
 	}
 
 	[TestMethod]
@@ -267,8 +267,8 @@ public class TestSynter : IDisposable
 		_ = _/**/		.n(N).H(N.sen, err: 1);
 		_ = _/**/			.n(N).H(N.sen, err: 1).uu;
 		_ = _/**/		.n(N).H(P, (K.INT, 2)).uuu;
-		_ = _/**/.e().H(null, "sentence expression", (2.2, 2.3), -1);
-		_ = _/**/	.N(null, "sentence expression", (3.3, 3.4), -1).uU;
+		_ = _/**/.e().H(null, "sentence expression", (2.2, 2.2), -1);
+		_ = _/**/	.N(null, "sentence expression", (3.3, 3.3), -1).uU;
 		_ = Parse("""
 			1
 				-
@@ -280,8 +280,8 @@ public class TestSynter : IDisposable
 		_ = _/**/			.j(K.SUB).H(N.sen, err: 1);
 		_ = _/**/					.n(N).H(P, (K.INT, 2)).uuuu;
 		_ = _/**/		.n(N).H(P, (K.INT, 3)).uuu;
-		_ = _/**/.e().H(null, "sentence expression", (2.2, 2.2), -1);
-		_ = _/**/	.N(null, "junction block", (3.1, 3.1), -1).uU;
+		_ = _/**/.e().H(null, "sentence expression", (2.2, 2.1), -1);
+		_ = _/**/	.N(null, "junction block", (3.1, 3.0m), -1).uU;
 	}
 
 	[TestMethod]
@@ -309,7 +309,7 @@ public class TestSynter : IDisposable
 		_ = _/**/				.n(Nr).h(N).H(P, (K.INT, 3)).uuu;
 		_ = _/**/			.n(N).H(P, (K.INT, 4)).uu;
 		_ = _/**/		.n(N).H(P, (K.INT, 5)).uuu;
-		_ = _/**/.e(-3).H(null, K.INDR, (4.1, 4.3), -3).uU;
+		_ = _/**/.e(-3).H(null, K.INDR, (4.1, 4.2), -3).uU;
 	}
 
 	[TestMethod]
@@ -358,7 +358,7 @@ public class TestSynter : IDisposable
 			""");
 		_ = _/**/	.h(B).H(P, (K.INT, 1)).N(N.sen, err: 1);
 		_ = _/**/		.n(Nr).h(N).H(P, (K.INT, 2)).uuuu;
-		_ = _/**/.e().H(null, "arithmetic expression", (1.4, 1.5), -1).uU;
+		_ = _/**/.e().H(null, "arithmetic expression", (1.4, 1.4), -1).uU;
 	}
 
 	[TestMethod]
@@ -372,7 +372,7 @@ public class TestSynter : IDisposable
 		_ = _/**/	.h(B).H(P, (K.INT, 1));
 		_ = _/**/		.n(I);
 		_ = _/**/			.h(E, K.NOTB).h(E, K.POSI).H(P, (K.INT, 2)).uu.uuu;
-		_ = _/**/.e(-3).H(null, K.NOTB, (1.2, 1.4), -3).uU;
+		_ = _/**/.e(-3).H(null, K.NOTB, (1.2, 1.3), -3).uU;
 	}
 
 	[TestMethod]
@@ -463,8 +463,8 @@ public class TestSynter : IDisposable
 		_ = _/**/				.n(J).H(N.jpost, (K.RUN, "c"));
 		_ = _/**/					.n(B).H(N.sen, err: 1);
 		_ = _/**/						.n(J).H(N.jpost, (K.RUN, "")).uuuu.uuu;
-		_ = _/**/.e().H(null, "block sentence", (2.8, 2.9), -1);
-		_ = _/**/	.N(null, "block sentence", (5.3, 5.3), -1).uU;
+		_ = _/**/.e().H(null, "block sentence", (2.8, 2.8), -1);
+		_ = _/**/	.N(null, "block sentence", (5.3, 5.2), -1).uU;
 	}
 
 	[TestMethod]
@@ -527,7 +527,7 @@ public class TestSynter : IDisposable
 			""");
 		_ = _/**/	.h(B).H(P, (K.INT, 1));
 		_ = _/**/		.N(J, err: 1).uu;
-		_ = _/**/.e().H(null, "junction block", (2.2, 2.2), -1).uU;
+		_ = _/**/.e().H(null, "junction block", (2.2, 2.1), -1).uU;
 		_ = Parse("""
 			1
 				+
@@ -544,11 +544,11 @@ public class TestSynter : IDisposable
 		_ = _/**/				.n(B).H(P, (K.INT, 3)).uu;
 		_ = _/**/			.j(K.DIV).H(P, (K.INT, 4)).N(N.sen, err: 1).uuu;
 		_ = _/**/		.j(K.SUB).H(N.sen, err: 1).uuuu;
-		_ = _/**/.e().H(null, "sentence expression", (2.2, 2.2), -1);
-		_ = _/**/	.N(null, "junction block", (3.3, 3.3), -1);
-		_ = _/**/	.N(null, "arithmetic operator expression", (3.6, 4.1), -1);
-		_ = _/**/	.N(null, "arithmetic operator expression", (5.6, 6.1), -1);
-		_ = _/**/	.N(null, "prefix operator expression", (7.3, 7.4), -1).uU;
+		_ = _/**/.e().H(null, "sentence expression", (2.2, 2.1), -1);
+		_ = _/**/	.N(null, "junction block", (3.3, 3.2), -1);
+		_ = _/**/	.N(null, "arithmetic operator expression", (3.6, 4.0m), -1);
+		_ = _/**/	.N(null, "arithmetic operator expression", (5.6, 6.0m), -1);
+		_ = _/**/	.N(null, "prefix operator expression", (7.3, 7.3), -1).uU;
 	}
 
 	[TestMethod]
@@ -568,14 +568,14 @@ public class TestSynter : IDisposable
 	{
 		var _ = Parse(@"(1");
 		_ = _/**/	.h(B).H(P, (K.INT, 1)).N(N.phr, err: 1).uu;
-		_ = _/**/.e().H(null, "parenth RP", (1.3, 1.3), -1).uU;
+		_ = _/**/.e().H(null, "parenth RP", (1.3, 1.2), -1).uU;
 		_ = Parse(@"-(-1/(2+)3)/)");
 		_ = _/**/	.h(B).h(E, K.NEGA).h(E, K.NEGA).H(P, (K.INT, 1)).u;
 		_ = _/**/					.n(E, K.DIV).H(P, (K.INT, 2)).N(N.phr, err: 1);
 		_ = _/**/								.n(I).H(P, (K.INT, 3)).uuu;
 		_ = _/**/		.N(N.sen, err: 1).uu;
-		_ = _/**/.e().H(N.phr, "arithmetic expression", (1.9, 1.10m), -1);
-		_ = _/**/	.N(N.sen, "arithmetic expression", (1.13, 1.14), -1).uU;
+		_ = _/**/.e().H(N.phr, "arithmetic expression", (1.9, 1.9), -1);
+		_ = _/**/	.N(N.sen, "arithmetic expression", (1.13, 1.13), -1).uU;
 		_ = Parse(@"( 1*[ 2 / [(3+4] - 5");
 		_ = _/**/	.h(B).H(P, (K.INT, 1));
 		_ = _/**/		.n(E, K.MUL).h(N.squ, err: 1);
@@ -585,9 +585,9 @@ public class TestSynter : IDisposable
 		_ = _/**/									.N(P, err: 1).uu;
 		_ = _/**/				.n(E, K.SUB).H(P, (K.INT, 5)).uuu;
 		_ = _/**/		.N(P, err: 1).uu;
-		_ = _/**/.e().H(null, "parenth RP", (1.16, 1.16), -1);
-		_ = _/**/	.N(null, "square bracket RSB", (1.21, 1.21), -1);
-		_ = _/**/	.N(null, "parenth RP", (1.21, 1.21), -1).uU;
+		_ = _/**/.e().H(null, "parenth RP", (1.16, 1.15), -1);
+		_ = _/**/	.N(null, "square bracket RSB", (1.21, 1.20m), -1);
+		_ = _/**/	.N(null, "parenth RP", (1.21, 1.20m), -1).uU;
 	}
 
 	[TestMethod]
@@ -622,8 +622,8 @@ public class TestSynter : IDisposable
 		_ = _/**/		.j(K.LSB).H(N.Jsqu, err: 1).uu;
 		_ = _/**/		.j(K.LSB).H(N.Jsqu, err: 1).uuu;
 		_ = _/**/	.n(B).H(P, (K.INT, 2)).uu;
-		_ = _/**/.e().H(null, "bracket junction expression", (2.2, 3.1), -1);
-		_ = _/**/	.N(null, "bracket junction expression", (3.2, 3.3), -1).uU;
+		_ = _/**/.e().H(null, "bracket junction expression", (2.2, 3.0m), -1);
+		_ = _/**/	.N(null, "bracket junction expression", (3.2, 3.2), -1).uU;
 		_ = Parse("""
 			1
 			[2] 3
@@ -640,10 +640,10 @@ public class TestSynter : IDisposable
 		_ = _/**/		.j(K.LSB).H(P, (K.INT, 6)).N(N.Jsqu, err: 1);
 		_ = _/**/				.j(K.LSB).H(N.Jsqu, err: 1).uuu;
 		_ = _/**/			.n(B).H(P, (K.INT, 8)).uuuu;
-		_ = _/**/.e().H(null, "bracket junction EOL", (2.5, 2.6), -1);
-		_ = _/**/	.N(null, "bracket junction EOL", (3.6, 3.7), -1);
-		_ = _/**/	.N(null, "bracket junction RSB", (4.3, 5.1), -1);
-		_ = _/**/	.N(null, "bracket junction expression", (5.3, 5.4), -1).uU;
+		_ = _/**/.e().H(null, "bracket junction EOL", (2.5, 2.5), -1);
+		_ = _/**/	.N(null, "bracket junction EOL", (3.6, 3.6), -1);
+		_ = _/**/	.N(null, "bracket junction RSB", (4.3, 5.0m), -1);
+		_ = _/**/	.N(null, "bracket junction expression", (5.3, 5.3), -1).uU;
 	}
 
 	[TestMethod]

@@ -22,13 +22,13 @@ using Nord = ushort;
 
 public readonly struct Ser(SyntStr t, SynterStr s)
 {
-	public readonly Ser Eq(string name = null, object d = null, Jot? j = null, int err = 0)
+	public readonly Ser Eq(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
 	{
 		IsNotNull(t);
 		AreEqual(err, t.err);
 		if (name != null) AreEqual(name, t.name);
 		if (j?.on >= 0) AreEqual(j?.on, +t.j.on);
-		if (j?.via >= 0) AreEqual(j?.via, +t.j.via);
+		if (j?.to >= 0) AreEqual(j?.to, +t.j.to);
 		if (err != 0 && d is string aim && t.info?.ToString() is string test) {
 			var ts = test.Split(SerMaker<char, string>.ErrMore);
 			var As = aim.Split("  ");
@@ -42,14 +42,14 @@ public readonly struct Ser(SyntStr t, SynterStr s)
 		return this;
 	}
 
-	public Ser h(string name = null, object d = null, Jot? j = null, int err = 0)
+	public Ser h(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
 		=> new Ser(t.head, s).Eq(name, d, j, err).Vine;
-	public Ser n(string name = null, object d = null, Jot? j = null, int err = 0)
+	public Ser n(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
 		=> new Ser(t.next, s).Eq(name, d, j, err).Vine;
 
-	public Ser H(string name = null, object d = null, Jot? j = null, int err = 0)
+	public Ser H(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
 		=> new Ser(t.head, s).Eq(name, d, j, err).Leaf;
-	public Ser N(string name = null, object d = null, Jot? j = null, int err = 0)
+	public Ser N(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
 		=> new Ser(t.next, s).Eq(name, d, j, err).Leaf;
 
 	public readonly Ser Vine { get { IsNotNull(t.head); return this; } }
@@ -131,10 +131,10 @@ public class TestSynter : IDisposable
 		False("ab"); False("a+"); False("+b");
 		False("a+b+"); False("+a+b"); False("a++b");
 		var _ = Parse("a+b+a");
-		_ = _/**/.Eq("S", j: (0, 5)).h("E");
-		_ = _/**/				.H("T", 'a', (0, 1));
-		_ = _/**/				.n("E", '+', (2, 5)).H("T", 'b', (2, 3));
-		_ = _/**/									.n("E").H("T", 'a', (4, 5)).uuuuU;
+		_ = _/**/.Eq("S", j: (1, 5)).h("E");
+		_ = _/**/				.H("T", 'a', (1, 1));
+		_ = _/**/				.n("E", '+', (3, 5)).H("T", 'b', (3, 3));
+		_ = _/**/									.n("E").H("T", 'a', (5, 5)).uuuuU;
 	}
 
 	[TestMethod]
@@ -167,8 +167,8 @@ public class TestSynter : IDisposable
 		False("a*=*b"); False("*b=a*"); False("*a*=b");
 		False("a==b"); False("*a==*b");
 		var _ = Parse("**a");
-		_ = _/**/.Eq("Z", j: (0, 3)).h("V", '*').h("V", '*').H("V", 'a').uuuU;
-		_ = Parse("**b=***a").Eq("Z", j: (0, 8));
+		_ = _/**/.Eq("Z", j: (1, 3)).h("V", '*').h("V", '*').H("V", 'a').uuuU;
+		_ = Parse("**b=***a").Eq("Z", j: (1, 8));
 		_ = _/**/.h("S", '=').h("V", '*').h("V", '*').H("V", 'b').uu;
 		_ = _/**/				.n("V", '*').h("V", '*').h("V", '*').H("V", 'a').uuuuuU;
 	}
@@ -203,17 +203,17 @@ public class TestSynter : IDisposable
 		False("(a"); False("b)"); False("a,"); False(",b");
 		False("(a,b))"); False("((a)"); False("(b,)");
 		False("((a,b)"); False("((a,(b,a)),b");
-		var _ = Parse("((a,b),((a,(b,a)),b),(a,b))").Eq("Z", j: (0, 27));
+		var _ = Parse("((a,b),((a,(b,a)),b),(a,b))").Eq("Z", j: (1, 27));
 		_ = _/**/.h("S", '(').h("L", ',');
-		_ = _/**/	.h("L", ',').h("S", '(', (1, 6));
+		_ = _/**/	.h("L", ',').h("S", '(', (2, 6));
 		_ = _/**/						.h("L", ',').H("S", 'a').N("S", 'b').uu;
-		_ = _/**/			.n("S", '(', (7, 20));
-		_ = _/**/				.h("L", ',').h("S", '(', (8, 17));
+		_ = _/**/			.n("S", '(', (8, 20));
+		_ = _/**/				.h("L", ',').h("S", '(', (9, 17));
 		_ = _/**/									.h("L", ',').H("S", 'a');
-		_ = _/**/										.n("S", '(', (11, 16)).h("L", ',');
+		_ = _/**/										.n("S", '(', (12, 16)).h("L", ',');
 		_ = _/**/											.H("S", 'b').N("S", 'a').uuuu;
 		_ = _/**/								.N("S", 'b').uuu;
-		_ = _/**/	.n("S", '(', (21, 26)).h("L", ',');
+		_ = _/**/	.n("S", '(', (22, 26)).h("L", ',');
 		_ = _/**/						.H("S", 'a').N("S", 'b').uuuuuU;
 	}
 
@@ -246,8 +246,8 @@ public class TestSynter : IDisposable
 		False("(b)a"); False("a*((b"); False("b+a)"); False("(a*)+b");
 		var _ = Parse("a+b*((b*a+b)*b)");
 		_ = _/**/.Eq(d: '+').H(d: 'a');
-		_ = _/**/		.n("E", '*', (2, 15)).H(d: 'b');
-		_ = _/**/						.n("E", '*', (5, 14)).h("E", '+', (6, 11));
+		_ = _/**/		.n("E", '*', (3, 15)).H(d: 'b');
+		_ = _/**/						.n("E", '*', (6, 14)).h("E", '+', (7, 11));
 		_ = _/**/												.h(d: '*').H(d: 'b').N(d: 'a').u;
 		_ = _/**/												.N(d: 'b').u;
 		_ = _/**/											.N(d: 'b').uuuU;
