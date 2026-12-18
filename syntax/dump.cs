@@ -32,8 +32,8 @@ public partial class Lexier
 				env.WriteLine($"{nameof(LexierGet)}: {string.Join(" ",
 					G.lexs.Select(t => t.Dump(null)))}");
 		return string.Join(" ",
-			(!all ? (IEnumerable<Lexi<K>>)lexs.Jot((Lexix.l, to, ..)) :
-				(errs ?? []).Concat(lexs.Jot((Lexix.l, lexs.via))).Concat(blanks ?? []).OrderBy(l => l.j.on))
+			(!all ? (IEnumerable<Lexi<K>>)lexs.Jot((Lexix.l, to)) :
+				(errs ?? []).Concat(lexs.Jot((Lexix.l, lexs.to))).Concat(blanks ?? []).OrderBy(l => l.j.on))
 			.Select(l => l.Dump(hex ? DumpsHex : Dumps)).ToArray());
 	}
 

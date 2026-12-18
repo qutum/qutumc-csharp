@@ -75,56 +75,58 @@ public interface IJot<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperato
 	/// <summary>(<see cref="on"/>, <see cref="via"/>)</summary>
 	Jot<X> jot { get; }
 }
-
-/// <summary>jot of data, [on,to] inclusive end, [on,via) exclusive end, default size should be 0</summary>
+/// <summary>jot of data, [on,to] inclusive end, [on,via) exclusive end, default size is 0 or 1</summary>
 /// <typeparam name="X">typed index (or int)</typeparam>
 public partial struct Jot<X> : IJot<X>, IEnum<X>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
-	/// <summary>index on head, [_o]==head</summary>
-	X O;
-	/// <summary>exclusive index via tail, tail==[_v-1]</summary>
-	X V; // should not be int.MinValue since to==_v-1 overflow
-
-	public X on { readonly get => O; set => O = value; }
-	public X to { readonly get => V + -1; set => V = checked(value + 1); }
-	public X via { readonly get => V; set => V = value; }
-	public readonly bool any => +O < +V;
-	public readonly bool nil => +O >= +V;
-	public readonly X size => V + -+O;
-	public readonly Jot<X> jot => this;
-	public readonly Range range => +O..+V;
-	public readonly void Deconstruct(out X on, out X to, out X via) => (on, to, via) = (O, this.to, V);
-
+	X o;
+	/// <summary>should not be int.MinValue since to=via-1 overflow, default size 0</summary>
+	X v;
+	/// <summary>[0,-1,0), size 0</summary>
 	public static readonly Jot<X> Z = default;
-	public static readonly Jot<X> l = X1.J<X>();
-	public static implicit operator Jot<X>((X on, X to, Range) j) => (j.on, checked(j.to + 1));
-	public static implicit operator Jot<X>((X on, X via) j) => new() { O = j.on, V = j.via };
-	public static explicit operator Jot<int>(Jot<X> j) => (+j.O, +j.V);
-	public static explicit operator Jot<X>(Jot<int> j) => (Z.O + j.O, Z.V + j.V);
-	public static Jot<X> operator +(Jot<X> a, Jot<X> b) => (a.on + +b.on, a.via + +b.via);
-	public static Jot<X> operator -(Jot<X> a, Jot<X> b) => (a.on + -+b.on, a.via + -+b.via);
-	public static Jot<X> operator +(Jot<X> a, X b) => (a.on + +b, a.via + +b);
-	public static Jot<X> operator -(Jot<X> a, X b) => (a.on + -+b, a.via + -+b);
+	/// <summary>[1,0,1), size 0</summary>
+	public static readonly Jot<X> l = new() { o = Z.o + 1, v = Z.o + 1 };
+
+	public X on { readonly get => o; set => o = value; }
+	public X to { readonly get => v + -1; set => v = checked(value + 1); }
+	public X via { readonly get => v; set => v = (checked(value + -1), v:value).v; }
+	public readonly bool any => +o < +v;
+	public readonly bool nil => +o >= +v;
+	public readonly X size => v + -+o;
+	public readonly Jot<X> jot => this;
+	public readonly Range range => +o..+v;
+	public readonly void Deconstruct(out X on, out X to, out X via) => (on, to, via) = (o, v + -1, v);
+
+	public static implicit operator Jot<X>((X on, X to) j)
+		=> new() { o = j.on, v = checked(j.to + 1) };
+	public static implicit operator Jot<X>((X on, Range, X via) j)
+		=> new() { o = j.on, v = (checked(j.via + -1), v: j.via).v };
+	public static implicit operator Jot<X>((X on, Index z) j)
+		=> (j.on, .., checked(j.on + (j.z.IsFromEnd ? j.z.Value : throw new())));
+	public static explicit operator Jot<int>(Jot<X> j) => new() { o = +j.o, v = +j.v };
+	public static explicit operator Jot<X>(Jot<int> j) => new() { o = Z.o + j.o, v = Z.o + j.v };
+	public static Jot<X> operator +(Jot<X> a, X x) => (checked(a.o + +x), .., checked(a.v + +x));
+	public static Jot<X> operator -(Jot<X> a, X x) => (checked(a.o + -+x), .., checked(a.v + -+x));
 
 	/// <summary>0 based</summary>
 	public readonly int At(int x, long to = -1)
 	{
-		long at = +on + (long)(uint)x; if (at > +via + to) throw new ArithmeticException();
+		long at = +o + (long)(uint)x; if (at > +v + to) throw new ArithmeticException();
 		return (int)at;
 	}
 	/// <summary>0 based backward</summary>
 	public readonly int AtBack(int x, long to = -1)
 	{
-		long at = +via + to - (long)(uint)+x;
-		if (at < +on) throw new ArithmeticException();
+		long at = +v + to - (long)(uint)+x;
+		if (at < +o) throw new ArithmeticException();
 		return (int)at;
 	}
 	/// <summary>0 based</summary>
-	public readonly Jot At(Jot<X> In) => (At(+In.on, 0), At(+In.via, 0));
+	public readonly Jot At(Jot<X> In) => (At(+In.o, 0), .., At(+In.v, 0));
 
 	/// <summary>enumerate a copy of this jot</summary>
-	public readonly IEnumerator<X> GetEnumerator() { for (X x = on; +x < +via; x += 1) yield return x; }
+	public readonly IEnumerator<X> GetEnumerator() { for (X x = o; +x < +v; x += 1) yield return x; }
 }
 
 /// <summary>array jot at typed index (or int); X: typed index; On: which based</summary>
@@ -189,7 +191,7 @@ public partial struct Read<X, D, On> : IRead<X, D, On>
 	public readonly bool any => j.any;
 	public readonly bool nil => j.nil;
 	public readonly X size => j.size;
-	public readonly Jot<X> jot => (on, via);
+	public readonly Jot<X> jot => (on, to);
 
 	public readonly D this[X x] => s.Span[j.At(+x - On.I)];
 	/// <summary>read at head, ==[on]</summary>
@@ -213,7 +215,7 @@ public partial struct Read<X, D, On> : IRead<X, D, On>
 
 	public readonly ReadOnlySpan<D> Span => s.Span.Slice(+j.on, +j.size);
 	/// <inheritdoc cref="IRead{X, D, On}.Jot(Jot{X})"/>
-	public readonly Read<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.J<X>()));
+	public readonly Read<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.X<X>()));
 	public readonly IRead<X, D, ON> AsOn<ON>() where ON : Const => new Read<X, D, ON>(s, j);
 	readonly IRead<X, D, On> IRead<X, D, On>.Jot(Jot<X> j) => Jot(j);
 
@@ -261,7 +263,7 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 	public readonly bool any => j.any;
 	public readonly bool nil => j.nil;
 	public readonly X size => j.size;
-	public readonly Jot<X> jot => (on, via);
+	public readonly Jot<X> jot => (on, to);
 
 	public readonly ref D this[X x] => ref s[j.At(+x - On.I)];
 	/// <summary>read or write at head, ==[on]</summary>
@@ -308,12 +310,12 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 		j.via = v; return this;
 	}
 	/// <summary>drop a data, move data else; implicit 'ref this'</summary>
-	public Arr<X, D, On> Drop(X x) => Drop((x, x, ..));
+	public Arr<X, D, On> Drop(X x) => Drop((x, x));
 	/// <summary>drop jot of data, move data else; implicit 'ref this'</summary>
 	public Arr<X, D, On> Drop(Jot<X> j)
 	{
 		if (j.nil) return this;
-		j = (Jot<X>)this.j.At(j - On.J<X>());
+		j = (Jot<X>)this.j.At(j - On.X<X>());
 		Array.Copy(s, +j.via, s, +j.on, +this.j.via - +j.via);
 		this.j.via += -+j.size;
 		return this;
@@ -329,7 +331,7 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 	/// <summary>0 based span of array jot for read and write, and check jot</summary>
 	public readonly Span<D> Span => new(s, +j.on, +j.size);
 	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
-	public readonly Arr<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.J<X>()));
+	public readonly Arr<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.X<X>()));
 	public readonly IRead<X, D, ON> AsOn<ON>() where ON : Const => new Arr<X, D, ON>(s, j);
 	readonly ReadOnlySpan<D> IRead<X, D, On>.Span => Span;
 	readonly IArr<X, D, On> IArr<X, D, On>.Jot(Jot<X> j) => Jot(j);
@@ -460,7 +462,7 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 
 	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
 	public readonly Buf<X, D, On> Jot(Jot<X> j)
-		=> new(s, (Jot<X>)(j.any ? this.j : (On.X<X>(), this.j.via)).At(j - j.on));
+		=> new(s, (Jot<X>)(j.any ? this.j : (On.X<X>(), this.j.to)).At(j - j.on));
 	public readonly IRead<X, D, ON> AsOn<ON>() where ON : Const
 		=> new Buf<X, D, ON>(j + (ON.X<X>() + -On.I), s);
 	readonly ReadOnlySpan<D> IRead<X, D, On>.Span => Span;
@@ -566,12 +568,12 @@ public struct X0 : Const
 	public static int I => 0;
 	public static X X<X>() where X : IAdditionOperators<X, int, X> => default;
 	public static Jot<X> J<X>() where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
-		=> default;
+		=> Jot<X>.Z;
 }
 public struct X1 : Const
 {
 	public static int I => 1;
 	public static X X<X>() where X : IAdditionOperators<X, int, X> => default(X) + 1;
 	public static Jot<X> J<X>() where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
-		=> Jot<X>.Z + X<X>();
+		=> Jot<X>.l;
 }

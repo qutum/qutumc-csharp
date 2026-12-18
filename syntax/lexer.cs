@@ -52,7 +52,7 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 		switch (k) {
 
 		case default(K):
-			Indent(Bytex.Z, (G.left.j.via, G.left.j.via)); // eor
+			Indent(Bytex.Z, (G.left.j.via, ^0)); // eor
 			break;
 		case K.IND:
 			break;
@@ -81,13 +81,13 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 	}
 	public Lexi<K> Current => lexs[To];
 	public Lexix to => To;
-	public IRead<Lexix, Lexi<K>, X1> Lexs => lexs.Jot((Lexix.l, lexs.via)).AsOn<X1>();
+	public IRead<Lexix, Lexi<K>, X1> Lexs => lexs.Jot((Lexix.l, lexs.to)).AsOn<X1>();
 
 	void Lexi(K k, BytexJ j, object v)
 	{
 		// indent at start of line
 		if (G.left.key == K.EOL)
-			Indent(Bytex.Z, (j.on, j.on));
+			Indent(Bytex.Z, (j.on, ^0));
 		else if (G.left.key == K.IND)
 			Indent((Bytex)G.left.value, G.left.j);
 
@@ -102,14 +102,14 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 
 		// junct at start of line
 		if (G.left.key is K.EOL or K.IND && k.InGroup(K.Junct)) {
-			Indent((G.left.key == K.IND ? (Bytex)G.left.value : Bytex.Z) + 3, (j.on, j.on), true); // between 2 and 4 column
+			Indent((G.left.key == K.IND ? (Bytex)G.left.value : Bytex.Z) + 3, (j.on, ^0), true); // between 2 and 4 column
 			Add(k, j, v);
 			while (G.right.key.InKind(K.POST)) { // multi post as junct
 				(k, j, v) = G.Get(out var _);
 				Add(k, j, v);
 			}
 			if (!k.InGroup(K.Proem))
-				Add(K.EOL, (j.via, j.via), null);
+				Add(K.EOL, (j.via, ^0), null);
 			indLx = lexs.via; // junct indent start lexi
 		}
 		else
@@ -120,13 +120,12 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 	// indent column from 0
 	void Indent(Bytex ind, BytexJ j, bool junct = false)
 	{
-		inds.Jot((1, inds.via)).BinFind(ind + IndMin, out int x); x++; // add half width
+		inds.Jot((1, inds.to)).BinFind(ind + IndMin, out int x); x++; // add half width
 		var col = ind - inds[x - 1];
 		// for x <= y <= inds.to, drop these indents
 		for (var y = inds.to; x <= y; y = inds.Less(1).to)
 			if (x < y || col < IndrMin)
-				Add(inds[y] - inds[y - 1] < IndrMin ? K.DED : K.DEDR,
-					(j.on, j.on), inds[y]);
+				Add(inds[y] - inds[y - 1] < IndrMin ? K.DED : K.DEDR, (j.on, ^0), inds[y]);
 			else { // indent-right remains
 				G.Error(K.INDR, j, "indent-right expected same as upper lines");
 				inds[x] = ind;
@@ -135,7 +134,7 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 		// add indent
 		if (col >= IndMin) {
 			if (indLx == lexs.via) // indent at start lexi, insert eol
-				Add(K.EOL, (j.on, j.on), 'I');
+				Add(K.EOL, (j.on, ^0), 'I');
 			Add(col < IndrMin ? junct ? K.INDJ : K.IND : K.INDR, j, ind);
 			inds.More(x - inds.to); // aseert x - inds.to == 1;
 			inds[x] = ind;
@@ -270,7 +269,7 @@ sealed class LexierGet : LerWad<K>
 			}
 			if (j.size != block - lj.on || read.Lexs[j.on] != '"') // check end wad size
 				return;
-			end = true; Read((block, j.on));
+			end = true; Read((block, .., j.on));
 			break;
 
 		case K.STR:
@@ -324,7 +323,7 @@ sealed class LexierGet : LerWad<K>
 			var split = end || read.Lexs[j.on] == '.';
 			if (split) {
 				if (bs.size > 40) {
-					Error(K.NAME, (j.via - 1, j.via - 1), "too long");
+					Error(K.NAME, (j.to, ^0), "too long");
 					bs.Less(bs.size - 40);
 				}
 				path.Ad(Encoding.UTF8.GetString(bs.Span));
@@ -387,14 +386,14 @@ sealed class LexierGet : LerWad<K>
 				if (bs[x] != '_')
 					if (v < 21_4748_364 || v == 21_4748_364 && bs[x] <= '8') v = v * 10 + bs[x] - '0';
 					else {
-						Error(key, (lj.on, lj.on + ni), "integer out of range");
+						Error(key, (lj.on, ^+ni), "integer out of range");
 						return 0;
 					}
 			return v;
 		}
 		key = K.FLOAT; // as FLOAT
 		if (bs.size > 256) {
-			Error(key, (lj.on, lj.on + bs.size), "float out of length");
+			Error(key, (lj.on, ^+bs.size), "float out of length");
 			return 0f;
 		}
 		for (; x <= ni; x++)
@@ -412,7 +411,7 @@ sealed class LexierGet : LerWad<K>
 			for (x = (char)bs[eo] is '-' or '+' ? eo + 1 : eo; x <= ne; x++)
 				if (e <= 9_9999_999) e = e * 10 + bs[x] - '0';
 				else {
-					Error(key, (lj.on, lj.on + ne), "exponent out of range");
+					Error(key, (lj.on, ^+ne), "exponent out of range");
 					return 0f;
 				}
 			if (bs[eo] == '-')
@@ -423,7 +422,7 @@ sealed class LexierGet : LerWad<K>
 			return e < -54 ? 0f : e < -38 ? v / Exps[-e - 38] / Exps[38] : v / Exps[-e];
 		float d = v * Exps[e < 39 ? e : 39];
 		if (float.IsInfinity(d)) {
-			Error(key, (lj.on, lj.on + bs.size), "float out of range");
+			Error(key, (lj.on, ^+bs.size), "float out of range");
 			return 0f;
 		}
 		return d;
@@ -448,14 +447,14 @@ sealed class LexierGet : LerWad<K>
 				if (bs[x] != '_')
 					if (v <= 0xffff_fff) v = v << 4 | Hex(x);
 					else {
-						Error(key, (lj.on, lj.on + ni), "hexadecimal out of range");
+						Error(key, (lj.on, ^+ni), "hexadecimal out of range");
 						return 0;
 					}
 			return v;
 		}
 		key = K.FLOAT; // as FLOAT
 		if (bs.size > 256) {
-			Error(key, (lj.on, lj.on + bs.size), "float out of length");
+			Error(key, (lj.on, ^+bs.size), "float out of length");
 			return 0f;
 		}
 		for (; x <= ni; x++)
@@ -475,7 +474,7 @@ sealed class LexierGet : LerWad<K>
 				if (hex ? e <= 0x6fff_fff : e <= 9_9999_999)
 					e = hex ? e << 4 | Hex(x) : e * 10 + bs[x] - '0';
 				else {
-					Error(key, (lj.on, lj.on + ni), "exponent out of range");
+					Error(key, (lj.on, ^+ni), "exponent out of range");
 					return 0f;
 				}
 			if (bs[eo] == '-')
@@ -486,7 +485,7 @@ sealed class LexierGet : LerWad<K>
 			return e < -181 ? 0f : e < -126 ? v / Pows[-e - 126] / Pows[126] : v / Pows[-e];
 		float d = v * Pows[e < 128 ? e : 128];
 		if (float.IsInfinity(d)) {
-			Error(key, (lj.on, lj.on + bs.size), "float out of range");
+			Error(key, (lj.on, ^+bs.size), "float out of range");
 			return 0f;
 		}
 		return d;

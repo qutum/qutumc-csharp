@@ -293,7 +293,7 @@ public struct BitSet<X> : IJot<X>, IEnum<X>
 	public readonly X size => via;
 	public readonly bool any => len > 0;
 	public readonly bool nil => len == 0;
-	public readonly Jot<X> jot => (on, via);
+	public readonly Jot<X> jot => (on, to);
 	readonly int len => bits?.Length ?? 0;
 	public override readonly int GetHashCode() => HashCode.Combine(bits?[0] ?? 0, bits?[^1] ?? 0);
 

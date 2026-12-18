@@ -26,7 +26,7 @@ public struct LerRead<L> : Lexers<L>
 	public LerRead(Read<X<L>, L, X1> read) { this.read = read; s = read.Jot(Jot<X<L>>.l); }
 	public readonly void Dispose() { }
 
-	public bool MoveNext() => s.via < read.via && true._(s = read.Jot((s.on, s.via + 1)));
+	public bool MoveNext() => s.via < read.via && true._(s = read.Jot((s.on, s.to + 1)));
 	public readonly L Current => s.tail;
 	public readonly X<L> to => s.to;
 	public readonly IRead<X<L>, L, X1> Lexs => s;
@@ -170,12 +170,12 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 			wad = (u.key, u.wad,
 				WadOk.ok,
 				end: u.go == begin,
-				wj, (lon = u.wad == 1 ? wj.on : lon, wj.via));
+				wj, (lon = u.wad == 1 ? wj.on : lon, wj.to));
 		else { // error wad
 			wad = (u.key, u.wad,
 				wj.via >= bs.via ? WadOk.errEor : bs[wj.via],
 				end: u.go == begin,
-				wj, (lon = u.wad == 1 ? wj.on : lon, wj.via));
+				wj, (lon = u.wad == 1 ? wj.on : lon, wj.to));
 			++wj.via; // shift a byte
 		}
 		return true;
@@ -227,20 +227,20 @@ public class LerLine<L, J> : Lexers<L> where L : struct, INumberBase<L> where J 
 		X<L> ro, rv;
 		if (j.on >= 0) {
 			var s = jots();
-			if (s.nil) return (Jot.l, (X<L>.l, X<L>.Z));
+			if (s.nil) return ((1, 1), Jot<X<L>>.l);
 			var (on, to, _) = j;
 			if (on > s.to) ro = rv = s.tail.via;
 			else { ro = s[on].on; rv = on <= to ? s[to].via : ro; }
 		}
 		else {
 			var s = errs();
-			if (s.nil) return (Jot.l, (X<L>.l, X<L>.Z));
+			if (s.nil) return ((1, 1), Jot<X<L>>.l);
 			var (on, to, _) = (Jot)j;
 			on = -on; to = -to;
 			if (on > s.to) ro = rv = s.tail.via;
 			else { ro = s[on].on; rv = on <= to ? s[to].via : ro; }
 		}
 		var (lo, co) = LineCol(ro); var (lt, cv) = LineCol(rv);
-		return ((lo, lt, ..), (co, cv));
+		return ((lo, lt), (co, .., cv));
 	}
 }

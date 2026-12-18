@@ -74,10 +74,10 @@ internal class Stack<L, T> : List1<Stax, (SerForm form, X<L> ton, T synt)>
 	internal void Pops(Stax? on = null, Conx? tail = null)
 	{
 		var o = on ?? (via - (Stax)(+tail ?? 1));
-		Drop((o, via));
+		Drop((o, to));
 		foreach (var (ss, x) in recSs.Each()) {
 			var y = ss.to; for (; o <= ss[y]; y--) ;
-			recSs[x].Drop((y + 1, ss.via));
+			recSs[x].Drop((y + 1, ss.to));
 		}
 	}
 	internal Arr<Krecx, Arr<int, Stax, X0>, X1> RecStax(Krecx krecSize)
@@ -85,7 +85,7 @@ internal class Stack<L, T> : List1<Stax, (SerForm form, X<L> ton, T synt)>
 		if (recSs.any || krecSize == 0) return recSs;
 		recSs = new(krecSize);
 		foreach (var (_, x) in recSs.Each())
-			recSs[x] = new(+size + 1, (0, 1));
+			recSs[x] = new(+size + 1, (0, 0));
 		foreach (var ((f, _, _), x) in Each())
 			foreach (var a in f.recs)
 				recSs[altRec(a.alt)].Ad(x);
@@ -243,7 +243,7 @@ public partial class Synter<K, L, N, T, Ler>
 			ton = e.j.on; // recovery synt start
 		bool make = alt.synt >= AltSynt.make || alt.synt == AltSynt.ser && this.synt;
 		T synt = make || redu.err > 0 ? new() { // for omitted recovery synt, append it
-			name = alt.syntName, j = (ton, ler.to + (key != default ? 0 : 1)),
+			name = alt.syntName, j = (ton, ler.to + (key != default ? -1 : 0)),
 			err = redu.err, info = redu.info,
 			dump = dump >= 3 ? alt : alt.label,
 		} : null;
@@ -273,7 +273,7 @@ public partial class Synter<K, L, N, T, Ler>
 				return (0, Conx.Z, null);
 			}
 		T e = new() {
-			j = (ler.to + (key != default ? 0 : 1), ler.to + 1), err = -1,
+			j = (ler.to + (key != default ? 0 : 1), ler.to), err = -1,
 			info = (int)errs.info == 100 ? "more than 100 errors ..."
 				: form.err ?? (go.X(out Altx _) ? SerMaker<K, N>.ErrEor : "unknown error"),
 		};

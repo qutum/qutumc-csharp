@@ -97,7 +97,7 @@ public static class ByteSet
 								W = new bool[129],  // word, decimal or alphabet or _
 								O = new bool[129];  // operator
 	public static readonly string ALL, LINE, LINES, DEC, HEX, ALPHA, WORD, OP;
-	public static readonly string[] BYTE; // [each byte]
+	public static readonly string[] BYTE; // {each byte: byte as char as string}
 
 	public static readonly One All, Line, Lines, Dec, Hex, Alpha, Word, Op;
 
