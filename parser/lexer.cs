@@ -146,9 +146,9 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 		if (wad.ok.Is(WadOk.eor))
 			return false;
 		u = wad.end ? begin : u.go;
-		wj.on = wj.via;
+		wj.on = wj.to + 1;
 	Read:
-		if (wj.via >= bs.via)
+		if (wj.to >= bs.to)
 			if (read.MoveNext())
 				bs.Ad(read.Current);
 			else if (u == begin || wad.ok.Is(WadOk.errEor)) { // eor and lexi end
@@ -157,14 +157,14 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 			}
 			else // eor but lexi not end
 				goto Go;
-		byte b = bs[wj.via];
+		byte b = bs[wj.to + 1];
 		if (u.next[b < 128 ? b : 128] is LerUnit<K> n) { // one byte by one, even for utf
-			u = n; ++wj.via;
+			u = n; ++wj.to;
 			if (u.next != null)
 				goto Read;
 		}
 	Go: if (u.how.X(out var x)) { // failed to greedy
-			wj.via -= x; u = u.go; // backward bytes directly
+			wj.to -= x; u = u.go; // backward bytes directly
 		}
 		if (u.how.Is(UnitHow.match)) // match a wad
 			wad = (u.key, u.wad,
@@ -173,10 +173,10 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 				wj, (lon = u.wad == 1 ? wj.on : lon, wj.to));
 		else { // error wad
 			wad = (u.key, u.wad,
-				wj.via >= bs.via ? WadOk.errEor : bs[wj.via],
+				wj.to >= bs.to ? WadOk.errEor : bs[wj.to + 1],
 				end: u.go == begin,
 				wj, (lon = u.wad == 1 ? wj.on : lon, wj.to));
-			++wj.via; // shift a byte
+			++wj.to; // shift a byte
 		}
 		return true;
 	}
@@ -222,25 +222,24 @@ public class LerLine<L, J> : Lexers<L> where L : struct, INumberBase<L> where J 
 	public (int line, X<L> col) LineCol(X<J> j) => LineCol(jots()[j].on);
 
 	// 1 based line and column, column is X<L> inside line, error: -err index
-	public (Jot line, Jot<X<L>> col) LineCol(Jot<X<J>> j)
+	public (Jot line, X<L> oCol, X<L> tCol) LineCol(Jot<X<J>> j)
 	{
 		X<L> ro, rv;
 		if (j.on >= 0) {
 			var s = jots();
-			if (s.nil) return ((1, 1), Jot<X<L>>.l);
+			if (s.nil) return ((1, 1), X<L>.l, X<L>.Z);
 			var (on, to, _) = j;
 			if (on > s.to) ro = rv = s.tail.via;
 			else { ro = s[on].on; rv = on <= to ? s[to].via : ro; }
 		}
 		else {
 			var s = errs();
-			if (s.nil) return ((1, 1), Jot<X<L>>.l);
-			var (on, to, _) = (Jot)j;
-			on = -on; to = -to;
+			if (s.nil) return ((1, 1), X<L>.l, X<L>.Z);
+			var (on, to, _) = (Jot)j; on = -on; to = -to;
 			if (on > s.to) ro = rv = s.tail.via;
 			else { ro = s[on].on; rv = on <= to ? s[to].via : ro; }
 		}
-		var (lo, co) = LineCol(ro); var (lt, cv) = LineCol(rv);
-		return ((lo, lt), (co, .., cv));
+		var (lo, oc) = LineCol(ro); var (lt, tc) = LineCol(rv);
+		return ((lo, lt), oc, tc - 1);
 	}
 }

@@ -91,7 +91,7 @@ internal class Stack<L, T> : List1<Stax, (SerForm form, X<L> ton, T synt)>
 				recSs[altRec(a.alt)].Ad(x);
 		return recSs;
 	}
-	public override Stack<L, T> Clear() { base.Clear(); recSs = default; return this; }
+	public override Stack<L, T> Clear() { base.Clear(); recSs = []; return this; }
 }
 
 // syntax parser

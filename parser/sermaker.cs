@@ -498,6 +498,6 @@ public partial class SerMaker<K, N>
 			foreach (var (c, x) in a.Each())
 				a[x] = c.K(out _) ? new(Key(c.k), c.k) : new(Name(c.n), c.n);
 		firsts = new(names.size);
-		firstAs = new(alts.size);
+		(firstAs = new(alts.size)).Span.Fill(new());
 	}
 }

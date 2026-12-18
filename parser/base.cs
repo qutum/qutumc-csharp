@@ -81,52 +81,53 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	X o;
-	/// <summary>should not be int.MinValue since to=via-1 overflow, default size 0</summary>
-	X v;
-	/// <summary>[0,-1,0), size 0</summary>
-	public static readonly Jot<X> Z = default;
-	/// <summary>[1,0,1), size 0</summary>
-	public static readonly Jot<X> l = new() { o = Z.o + 1, v = Z.o + 1 };
+	/// <summary>should not be int.MaxValue since via=to+1 overflow, default size 1</summary>
+	X t;
+	static X T(X o, X t) { int z = checked(+t + 1) - +o; _ = checked((uint)z); return t; }
+	static X V(X o, X v) { var t = checked(v + -1); int z = +v - +o; _ = checked((uint)z); return t; }
 
 	public X on { readonly get => o; set => o = value; }
-	public X to { readonly get => v + -1; set => v = checked(value + 1); }
-	public X via { readonly get => v; set => v = (checked(value + -1), v:value).v; }
-	public readonly bool any => +o < +v;
-	public readonly bool nil => +o >= +v;
-	public readonly X size => v + -+o;
+	public X to { readonly get => t; set => t = T(o, value); }
+	public X via { readonly get => t + 1; set => t = V(o, value); }
+	public readonly bool any => +o <= +t;
+	public readonly bool nil => +o > +t;
+	public readonly X size => t + (1 - +o);
 	public readonly Jot<X> jot => this;
-	public readonly Range range => +o..+v;
-	public readonly void Deconstruct(out X on, out X to, out X via) => (on, to, via) = (o, v + -1, v);
+	public readonly Range range => +o..(+t + 1);
+	public readonly void Deconstruct(out X on, out X to, out X via) => (on, to, via) = (o, t, t + 1);
 
-	public static implicit operator Jot<X>((X on, X to) j)
-		=> new() { o = j.on, v = checked(j.to + 1) };
-	public static implicit operator Jot<X>((X on, Range, X via) j)
-		=> new() { o = j.on, v = (checked(j.via + -1), v: j.via).v };
+	/// <summary>[0,-1,0), size 0</summary>
+	public static readonly Jot<X> Z = new() { o = default, t = default(X) + -1 };
+	/// <summary>[1,0,1), size 0</summary>
+	public static readonly Jot<X> l = new() { o = default(X) + 1, t = default };
+
+	public static implicit operator Jot<X>((X on, X to) j) => new() { o = j.on, t = T(j.on, j.to) };
+	public static implicit operator Jot<X>((X on, Range, X via) j) => new() { o = j.on, t = V(j.on, j.via) };
 	public static implicit operator Jot<X>((X on, Index z) j)
 		=> (j.on, .., checked(j.on + (j.z.IsFromEnd ? j.z.Value : throw new())));
-	public static explicit operator Jot<int>(Jot<X> j) => new() { o = +j.o, v = +j.v };
-	public static explicit operator Jot<X>(Jot<int> j) => new() { o = Z.o + j.o, v = Z.o + j.v };
-	public static Jot<X> operator +(Jot<X> a, X x) => (checked(a.o + +x), .., checked(a.v + +x));
-	public static Jot<X> operator -(Jot<X> a, X x) => (checked(a.o + -+x), .., checked(a.v + -+x));
+	public static explicit operator Jot<int>(Jot<X> j) => new() { o = +j.o, t = +j.t };
+	public static explicit operator Jot<X>(Jot<int> j) => new() { o = Z.o + j.o, t = Z.o + j.t };
+	public static Jot<X> operator +(Jot<X> a, X x) => (checked(a.o + +x), a.t + +x);
+	public static Jot<X> operator -(Jot<X> a, X x) => (checked(a.o + -+x), a.t + -+x);
 
 	/// <summary>0 based</summary>
-	public readonly int At(int x, long to = -1)
+	public readonly int At(int x, long via = 0)
 	{
-		long at = +o + (long)(uint)x; if (at > +v + to) throw new ArithmeticException();
+		long at = +o + (long)(uint)x; if (at > +t + via) throw new ArithmeticException();
 		return (int)at;
 	}
 	/// <summary>0 based backward</summary>
-	public readonly int AtBack(int x, long to = -1)
+	public readonly int AtBack(int x, long via = 0)
 	{
-		long at = +v + to - (long)(uint)+x;
+		long at = +t + via - (long)(uint)+x;
 		if (at < +o) throw new ArithmeticException();
 		return (int)at;
 	}
 	/// <summary>0 based</summary>
-	public readonly Jot At(Jot<X> In) => (At(+In.o, 0), .., At(+In.v, 0));
+	public readonly Jot At(Jot<X> In) => (At(+In.o, 1), .., At(+In.t + 1, 1));
 
 	/// <summary>enumerate a copy of this jot</summary>
-	public readonly IEnumerator<X> GetEnumerator() { for (X x = o; +x < +v; x += 1) yield return x; }
+	public readonly IEnumerator<X> GetEnumerator() { for (X x = o; +x <= +t; x += 1) yield return x; }
 }
 
 /// <summary>array jot at typed index (or int); X: typed index; On: which based</summary>
@@ -182,7 +183,7 @@ public partial struct Read<X, D, On> : IRead<X, D, On>
 	/// <summary>actual array 0 head 0 based, may large than jot</summary>
 	readonly ReadOnlyMemory<D> s;
 	/// <summary>jot of <see cref="s"/>, 0 head 0 based</summary>
-	Jot<X> j = Jot<X>.Z;
+	Jot<X> j;
 
 	/// <summary><see cref="On.I"/> based</summary>
 	public readonly X on => On.X<X>();
@@ -201,17 +202,17 @@ public partial struct Read<X, D, On> : IRead<X, D, On>
 
 	static readonly ReadOnlyMemory<D> empty = On.I == 0 ? [] : new D[On.I]; // for Span
 	/// <summary>empty array</summary>
-	public Read() => s = empty; // used by Read s = []
+	public Read() { s = empty; j = Jot<X>.Z; } // used by Read s = []
 	/// <summary>new array with size, jot is full</summary>
 	public Read(X size) : this(+size > 0 ? new D[+size] : empty) { }
 	/// <summary>new array with an actual one, jot is full</summary>
-	public Read(ReadOnlyMemory<D> s) { this.s = s; j.via += s.Length; }
+	public Read(ReadOnlyMemory<D> s) { this.s = s; j = (default(X), ^s.Length); }
 	/// <summary>new array with an actual one, jot is full</summary>
 	public Read(D[] s) : this(s.AsMemory()) { }
 	/// <summary>new array with size and jot</summary>
 	public Read(X size, Jot<X> j) : this(+size > 0 ? new D[+size] : empty, j) { }
 	/// <summary>array with an actual one and jot</summary>
-	public Read(ReadOnlyMemory<D> s, Jot<X> j) { this.s = s; this.j = j; _ = Span; }
+	Read(ReadOnlyMemory<D> s, Jot<X> j) { this.s = s; this.j = j; _ = Span; }
 
 	public readonly ReadOnlySpan<D> Span => s.Span.Slice(+j.on, +j.size);
 	/// <inheritdoc cref="IRead{X, D, On}.Jot(Jot{X})"/>
@@ -222,13 +223,13 @@ public partial struct Read<X, D, On> : IRead<X, D, On>
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<D> GetEnumerator()
 	{
-		for (int x = +j.on; x < +j.via; x++) yield return s.Span[x];
+		for (int x = +j.on; x <= +j.to; x++) yield return s.Span[x];
 	}
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerable<(D d, X x)> Each()
 	{
 		int x = +j.on; X o = On.X<X>() + -x;
-		for (; x < +j.via; x++) yield return (s.Span[x], o + x);
+		for (; x <= +j.to; x++) yield return (s.Span[x], o + x);
 	}
 
 	/// <summary>use <see cref="Span.BinarySearch{T}()"/> to search data in this array jot.
@@ -254,7 +255,7 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 	/// <summary>actual array may large than jot, 0 based <see cref="On.I"/> default head for debug</summary>
 	D[] s;
 	/// <summary>jot of <see cref="s"/>, <see cref="On.I"/> head 0 based</summary>
-	Jot<X> j = On.J<X>();
+	Jot<X> j;
 
 	/// <summary><see cref="On.I"/> based</summary>
 	public readonly X on => On.X<X>();
@@ -273,7 +274,7 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 
 	static readonly D[] empty = On.I == 0 ? [] : new D[On.I]; // for Span
 	/// <summary>empty array</summary>
-	public Arr() => s = empty; // used by Arr s = []
+	public Arr() { s = empty; j = On.J<X>(); } // used by Arr s = []
 	/// <summary>new array with size, jot is full</summary>
 	public Arr(X size) : this(+size > 0 ? new D[+size + On.I] : empty) { }
 	/// <summary>new array of data, like [..s], jot is full</summary>
@@ -281,11 +282,11 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 		: throw new NotSupportedException(typeof(On).Name))
 	{ }
 	/// <summary>new array with an actual one, jot is full</summary>
-	public Arr(D[] s) { this.s = s; _ = s.Length >= On.I ? j.via += s.Length - On.I : throw new(); }
+	public Arr(D[] s) { this.s = s; j = (On.X<X>(), ^(s.Length - On.I)); } // if len < On throw
 	/// <summary>new array with size and jot</summary>
 	public Arr(X size, Jot<X> j) : this(+size > 0 ? new D[+size + On.I] : empty, j) { }
 	/// <summary>array with an actual one and jot</summary>
-	public Arr(D[] s, Jot<X> j) { this.s = s; this.j = j; _ = Span; }
+	Arr(D[] s, Jot<X> j) { this.s = s; this.j = j; _ = Span; }
 
 	/// <summary>add a data after tail, resize the actual array if required; implicit 'ref this'</summary>
 	public Arr<X, D, On> Ad(D d)
@@ -297,18 +298,13 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 	/// <summary>extend jot for more data after tail; implicit 'ref this'</summary>
 	public Arr<X, D, On> More(X z)
 	{
-		if (+z <= 0) return this;
+		_ = checked((uint)+z);
 		if (+(j.via += +z) > s.Length)
 			Array.Resize(ref s, Math.Max(+j.via, s.Length + s.Length >> 2) + 4095 & ~4095);
 		return this;
 	}
 	/// <summary>shrink jot for less data before tail; implicit 'ref this'</summary>
-	public Arr<X, D, On> Less(X z)
-	{
-		if (+z <= 0) return this;
-		X v = j.via + -+z; if (+v < +j.on) throw new ArithmeticException();
-		j.via = v; return this;
-	}
+	public Arr<X, D, On> Less(X z) { _ = checked((uint)+z); j.to += -+z; return this; }
 	/// <summary>drop a data, move data else; implicit 'ref this'</summary>
 	public Arr<X, D, On> Drop(X x) => Drop((x, x));
 	/// <summary>drop jot of data, move data else; implicit 'ref this'</summary>
@@ -316,8 +312,8 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 	{
 		if (j.nil) return this;
 		j = (Jot<X>)this.j.At(j - On.X<X>());
-		Array.Copy(s, +j.via, s, +j.on, +this.j.via - +j.via);
-		this.j.via += -+j.size;
+		Array.Copy(s, +j.via, s, +j.on, +this.j.to - +j.to);
+		this.j.to += -+j.size;
 		return this;
 	}
 	/// <summary>drop all data, zero jot; implicit 'ref this'</summary>
@@ -339,13 +335,13 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<D> GetEnumerator()
 	{
-		for (int x = +j.on; x < +j.via; x++) yield return s[x];
+		for (int x = +j.on; x <= +j.to; x++) yield return s[x];
 	}
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerable<(D d, X x)> Each()
 	{
 		int x = +j.on; X o = On.X<X>() + -x;
-		for (; x < +j.via; x++) yield return (s[x], o + x);
+		for (; x <= +j.to; x++) yield return (s[x], o + x);
 	}
 	public abstract class Enum : IEnum<D>
 	{
@@ -353,13 +349,13 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 		/// <summary>enumerate this array, jot to/via may change</summary>
 		public IEnumerator<D> GetEnumerator()
 		{
-			for (int x = +s.j.on; x < +s.j.via; x++) yield return s.s[x]; // s.j.via may change
+			for (int x = +s.j.on; x <= +s.j.to; x++) yield return s.s[x]; // s.j.via may change
 		}
 		/// <summary>enumerate this array, jot to/via may change</summary>
 		public IEnumerable<(D d, X x)> Each()
 		{
 			int x = +s.j.on; X o = s.on + -x;
-			for (; x < +s.j.via; x++) yield return (s.s[x], o + x); // s.j.via may change
+			for (; x <= +s.j.to; x++) yield return (s.s[x], o + x); // s.j.via may change
 		}
 	}
 
@@ -384,7 +380,7 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 	/// <summary>actual rolling array 0 based in fixed length, [index & Length-1]</summary>
 	readonly D[] s;
 	/// <summary>jot of self, <see cref="On.I"/> based, vs <see cref="Arr{X, T, On}.j"/></summary>
-	Jot<X> j = On.J<X>();
+	Jot<X> j;
 
 	/// <summary><see cref="On.I"/> based</summary>
 	public readonly X on => j.on;
@@ -404,34 +400,33 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 
 	public static int BufSize(int z) => 1 << (32 - int.LeadingZeroCount(z - 1)); // 1<<32==1 for z<=1
 	/// <summary>new array with tail size, jot is empty</summary>
-	public Buf(X size) => s = +size > 0 ? new D[BufSize(+size)] : [];
+	public Buf(X size) { s = +size > 0 ? new D[BufSize(+size)] : []; j = On.J<X>(); }
 	/// <summary>new array with an actual one, jot is empty</summary>
-	public Buf(D[] s) { if (s.Length != BufSize(s.Length)) throw new(); this.s = s; }
+	public Buf(D[] s) { if (s.Length != BufSize(s.Length)) throw new(); this.s = s; j = On.J<X>(); }
 	/// <summary>new array with tail size and jot</summary>
-	public Buf(X size, Jot<X> j) : this(j, +size > 0 ? new D[BufSize(+size)] : []) { }
+	public Buf(X size, Jot<X> j) : this(+size > 0 ? new D[BufSize(+size)] : [], j) { }
 	/// <summary>array with an actual one and jot</summary>
-	public Buf(D[] s, Jot<X> j) : this(j, s) { if (s.Length != BufSize(s.Length)) throw new(); }
-	private Buf(Jot<X> j, D[] s) { if (+j.size > s.Length) throw new(); this.s = s; this.j = j; }
+	Buf(D[] s, Jot<X> j) { if (+j.size > s.Length) throw new(); this.s = s; this.j = j; }
 
 	/// <summary>add a data after tail; on may changes for fixed length tails; implicit 'ref this'</summary>
 	public Buf<X, D, On> Ad(D d)
 	{
-		s[+j.via & s.Length - 1] = d; j.via += 1;
+		s[+(j.to += 1) & s.Length - 1] = d;
 		if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
 		return this;
 	}
 	IArr<X, D, On> IArr<X, D, On>.Ad(D d) => Ad(d);
 	public Buf<X, D, On> More(X z)
 	{
-		if (+z <= 0) return this;
-		j.via = checked(j.via + +z); if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
+		_ = checked((uint)+z);
+		j.to += +z; if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
 		return this;
 	}
 	public Buf<X, D, On> Less(X z)
 	{
-		if (+z <= 0) return this;
-		X v = j.via + -+z; if (+v < On.I) throw new ArithmeticException();
-		j.via = v; if (+v < +j.on) j.on = v; return this;
+		_ = checked((uint)+z);
+		X v = j.via + -+z; _ = checked((uint)unchecked(+v - On.I));
+		j = (j.on.Min(v), .., v); return this;
 	}
 	/// <summary>drop all data, zero jot; implicit 'ref this'</summary>
 	public Buf<X, D, On> Clear()
@@ -439,24 +434,25 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 		Array.Clear(s); j = On.J<X>(); return this;
 	}
 
-	readonly bool split(out (int o1, int z1, int o2, int z2, int d2) x)
+	readonly bool split(out (int o1, int z1, int o2, int z2) x)
 	{
-		int o = +j.on & s.Length - 1, v = +j.via & s.Length - 1;
-		if (o <= v) return true._(x = (o, v - o, 0, 0, 0));
-		return false._(x = (o, s.Length - o, 0, v, v - o));
+		if (nil) return true._(x = default);
+		int o = +j.on & s.Length - 1, t = +j.to & s.Length - 1;
+		if (o <= t) return true._(x = (o, t - o + 1, 0, 0));
+		return false._(x = (o, s.Length - o, 0, t + 1));
 	}
 	public readonly ReadOnlySpan<D> Span {
 		get {
 			if (split(out var x)) return new(s, x.o1, x.z1);
 			Span<D> S = new D[+j.size];
-			new Span<D>(s, x.o1, x.z1).CopyTo(S); new Span<D>(s, x.o2, x.z2).CopyTo(S[x.d2..]);
+			new Span<D>(s, x.o1, x.z1).CopyTo(S); new Span<D>(s, x.o2, x.z2).CopyTo(S[x.z1..]);
 			return S;
 		}
 	}
 	public readonly Buf<X, D, On> CopyTo(Span<D> S)
 	{
 		if (split(out var x)) new Span<D>(s, x.o1, x.z1).CopyTo(S);
-		else { new Span<D>(s, x.o1, x.z1).CopyTo(S); new Span<D>(s, x.o2, x.z2).CopyTo(S[x.d2..]); }
+		else { new Span<D>(s, x.o1, x.z1).CopyTo(S); new Span<D>(s, x.o2, x.z2).CopyTo(S[x.z1..]); }
 		return this;
 	}
 
@@ -464,19 +460,19 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 	public readonly Buf<X, D, On> Jot(Jot<X> j)
 		=> new(s, (Jot<X>)(j.any ? this.j : (On.X<X>(), this.j.to)).At(j - j.on));
 	public readonly IRead<X, D, ON> AsOn<ON>() where ON : Const
-		=> new Buf<X, D, ON>(j + (ON.X<X>() + -On.I), s);
+		=> new Buf<X, D, ON>(s, j + (ON.X<X>() + -On.I));
 	readonly ReadOnlySpan<D> IRead<X, D, On>.Span => Span;
 	readonly IArr<X, D, On> IArr<X, D, On>.Jot(Jot<X> j) => Jot(j);
 
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerator<D> GetEnumerator()
 	{
-		for (int x = +j.on; x < +j.via; x++) yield return s[x & s.Length - 1];
+		for (int x = +j.on; x <= +j.to; x++) yield return s[x & s.Length - 1];
 	}
 	/// <summary>enumerate this array of a jot copy</summary>
 	public readonly IEnumerable<(D d, X x)> Each()
 	{
-		for (X x = j.on; +x < +j.via; x += 1) yield return (s[+x & s.Length - 1], x);
+		for (X x = j.on; +x <= +j.to; x += 1) yield return (s[+x & s.Length - 1], x);
 	}
 }
 

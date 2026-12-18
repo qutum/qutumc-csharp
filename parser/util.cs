@@ -4,8 +4,6 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-using System.Runtime.CompilerServices;
-
 namespace qutum.parser;
 
 public readonly partial struct EX<TE, TX>
@@ -59,14 +57,12 @@ public readonly partial struct XX<A, B>
 
 public static partial class Util
 {
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static bool _<A>(this bool ok, A _) => ok;
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static bool _<A, B>(this bool ok, A _, B __) => ok;
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static bool _<A, B, C>(this bool ok, A _, B __, C ___) => ok;
 
-	public static X<_> Min<_>(this X<_> a, X<_> b) => a < b ? a : b;
+	public static X Min<X>(this X a, X b) where X : IUnaryPlusOperators<X, int>
+			=> +a < +b ? a : b;
 	public static X<_> Max<_>(this X<_> a, X<_> b) => a < b ? b : a;
 	/// <summary>if i &lt; z then ++i, may == z</summary><returns>out i &lt; z</returns>
 	public static bool IncLess<X>(this ref X i, X z)

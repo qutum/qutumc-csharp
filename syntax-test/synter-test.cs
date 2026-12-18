@@ -36,9 +36,9 @@ public readonly struct Ser(Synt t, Synter s)
 		IsNotNull(t);
 		AreEqual(err, t.err);
 		if (name != null) AreEqual(name, t.name);
-		var (line, col) = s.ler.read.LineCol(t.j);
-		if (j?.on.d >= 0) AreEqual($"{j?.on.d}", $"{line.on}.{col.on}");
-		if (j?.to.d >= 0) AreEqual($"{j?.to.d}", $"{line.to}.{col.to}");
+		var (line, oCol, tCol) = s.ler.read.LineCol(t.j);
+		if (j?.on.d >= 0) AreEqual($"{j?.on.d}", $"{line.on}.{oCol}");
+		if (j?.to.d >= 0) AreEqual($"{j?.to.d}", $"{line.to}.{tCol}");
 		if (err != 0 && d is string aim && t.info?.ToString() is string test) {
 			var ts = test.Split(SerMaker<char, string>.ErrMore);
 			var As = aim.Split("  ");

@@ -272,9 +272,9 @@ public partial class Synter<K, L, N, T, Ler>
 				t.dump = (Dumper.Str)(string)s;
 				s.s.Clear();
 			}
-			return t.Dump((ler as LerLine<byte, Lexi<K>>)?.LineCol((Jot<X<Lexi<K>>>)(object)t.j) is var (l, c)
-				? s.Use() + l.on + '.' + c.on + ':' + l.to + '.' + c.via
-				: s, Dumps);
+			if ((ler as LerLine<byte, Lexi<K>>)?.LineCol((Jot<X<Lexi<K>>>)(object)t.j) is var (l, oc, tc))
+				return t.Dump(s.Use() + l.on + '.' + oc + ':' + l.to + '.' + tc, Dumps);
+			return t.Dump(s, Dumps);
 		}
 		return d.ToString();
 	}
