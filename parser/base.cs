@@ -52,7 +52,7 @@ public readonly partial struct X<_> : IUnaryPlusOperators<X<_>, int>,
 	public static bool operator >=(X<_> a, int b) => a.x >= b;
 	public readonly int CompareTo(X<_> that) => x - that.x;
 	public override readonly bool Equals(object obj) => obj is X<_> x && this.x == x.x;
-	public override readonly int GetHashCode() => x;
+	public override readonly int GetHashCode() => HashCode.Combine(x);
 }
 
 /// <summary>jot of data, [on,to] inclusive end, [on,via) exclusive end</summary>
@@ -69,10 +69,10 @@ public interface IJot<X> where X : IUnaryPlusOperators<X, int>, IAdditionOperato
 	bool any { get; }
 	/// <summary>empty, on > to, on >= via, also size &lt;= 0 if no overflow</summary>
 	bool nil { get; }
-	/// <summary>to - on + 1, via - on, may overflow, size==via if on==0, size==to if on==1</summary>
+	/// <summary>to - on + 1, via - on, should not overflow, size==via if on==0, size==to if on==1</summary>
 	X size { get; }
 
-	/// <summary>(<see cref="on"/>, <see cref="via"/>)</summary>
+	/// <summary>[<see cref="on"/>,<see cref="to"/>]</summary>
 	Jot<X> jot { get; }
 }
 /// <summary>jot of data, [on,to] inclusive end, [on,via) exclusive end, default size is 0 or 1</summary>
@@ -81,9 +81,11 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
 	X o;
-	/// <summary>should not be int.MaxValue since via=to+1 overflow, default size 1</summary>
+	/// <summary>is not int.MaxValue since via=to+1 overflow, default size 1</summary>
 	X t;
+	/// <summary>check no overflow and <see cref="size"/> >= 0</summary>
 	static X T(X o, X t) { (checked(+t + 1) - +o).zpos(); return t; }
+	/// <summary>check no underflow and <see cref="size"/> >= 0</summary>
 	static X V(X o, X v) { var t = checked(v + -1); (+v - +o).zpos(); return t; }
 
 	public X on { readonly get => o; set => o = value; }
@@ -96,42 +98,51 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	public readonly Range range => +o..(+t + 1);
 	public readonly void Deconstruct(out X on, out X to, out X via) => (on, to, via) = (o, t, t + 1);
 
-	/// <summary>[0,-1,0), size 0</summary>
+	/// <summary>[0,-1] [0,0) size 0</summary>
 	public static readonly Jot<X> Z = new() { o = default, t = default(X) + -1 };
-	/// <summary>[1,0,1), size 0</summary>
+	/// <summary>[1,0] [1,1) size 0</summary>
 	public static readonly Jot<X> l = new() { o = default(X) + 1, t = default };
 
+	/// <summary>given (on,to), check and make jot</summary>
 	public static implicit operator Jot<X>((X on, X to) j) => new() { o = j.on, t = T(j.on, j.to) };
+	/// <summary>given (on, .., via), check and make jot</summary>
 	public static implicit operator Jot<X>((X on, Range, X via) j) => new() { o = j.on, t = V(j.on, j.via) };
-	public static implicit operator Jot<X>((X on, Index z) j) => (j.on, .., j.on + j.z.Value); //already z>=0
+	/// <summary>given (on, ^size), check and make jot [on,on+size), size >= 0</summary>
+	public static implicit operator Jot<X>((X on, Index size) j) => (j.on, .., j.on + j.size.Value);
 	public static explicit operator Jot<int>(Jot<X> j) => new() { o = +j.o, t = +j.t };
 	public static explicit operator Jot<X>(Jot<int> j) => new() { o = Z.o + j.o, t = Z.o + j.t };
+	/// <summary>check and make jot [on+x, to+x]</summary>
 	public static Jot<X> operator +(Jot<X> a, X x) => (checked(a.o + +x), a.t + +x);
+	/// <summary>check and make jot [on-x, to-x]</summary>
 	public static Jot<X> operator -(Jot<X> a, X x) => (checked(a.o + -+x), a.t + -+x);
-	public static Jot<X> operator *(Jot<X> a, X z) { a.to += z.zpos(); return a; }
-	public static Jot<X> operator /(Jot<X> a, X z) { a.to += -z.zpos(); return a; }
+	/// <summary>check and make jot [on, to+more]</summary>
+	public static Jot<X> operator *(Jot<X> a, X more) { a.to += more.zpos(); return a; }
+	/// <summary>check and make jot [on, to-less]</summary>
+	public static Jot<X> operator /(Jot<X> a, X less) { a.to += -less.zpos(); return a; }
 
-	/// <summary>0 based</summary>
-	public readonly int At(int x, long via = 0)
+	/// <summary>given 0 based x inside [on,to], check and get +on+x</summary>
+	public readonly int At(int x)
 	{
-		long at = +o + (long)(uint)x; if (at > +t + via) throw new ArithmeticException();
+		long at = +o + (long)(uint)x; if (at > +t) throw new ArithmeticException();
 		return (int)at;
 	}
-	/// <summary>0 based backward</summary>
-	public readonly int AtBack(int x, long via = 0)
+	/// <summary>given 0 based backward x inside [on,to], check and get +to-x</summary>
+	public readonly int AtBack(int x)
 	{
-		long at = +t + via - (long)(uint)+x;
-		if (at < +o) throw new ArithmeticException();
+		long at = +t - (long)(uint)+x; if (at < +o) throw new ArithmeticException();
 		return (int)at;
 	}
-	/// <summary>0 based</summary>
-	public readonly Jot At(Jot<X> In) => (At(+In.o, 1), .., At(+In.t + 1, 1));
+	/// <summary>given 0 based j inside [on,via], check and make jot [+on+j.on,+on+j.to]</summary>
+	public readonly Jot At(Jot<X> j)
+	{
+		Jot<X> v = new() { o = o, t = t + 1 }; return new() { o = v.At(+j.o), t = v.At(+j.t + 1) - 1 };
+	}
 
 	/// <summary>enumerate a copy of this jot</summary>
 	public readonly IEnumerator<X> GetEnumerator() { for (X x = o; +x <= +t; x += 1) yield return x; }
 }
 
-/// <summary>array jot at typed index (or int); X: typed index; On: which based</summary>
+/// <summary>read array jot at typed index (or int); X: typed index; On: which based</summary>
 public interface IRead<X, D, On> : IJot<X>, IEnum<D>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
@@ -140,37 +151,41 @@ public interface IRead<X, D, On> : IJot<X>, IEnum<D>
 
 	/// <summary>read at typed index of <see cref="jot"/></summary>
 	D this[X x] { get; }
-	/// <summary>read head, ==[on]</summary>
+	/// <summary>read head, this[on]</summary>
 	D head { get; }
-	/// <summary>read tail, ==[to]</summary>
+	/// <summary>read tail, this[to]</summary>
 	D tail { get; }
-	/// <summary>read at <see cref="On.I"/> based backward typed index, ==[to-(x-On.I)]</summary>
+	/// <summary>read at <see cref="On.I"/> based backward typed index, this[to-(x-On.I)]</summary>
 	D Tail(X x);
 
 	/// <summary>0 based span of array jot for read, and check jot</summary>
 	ReadOnlySpan<D> Span { get; }
-	/// <summary>array with <see cref="On.I"/> based jot of <see cref="jot"/></summary>
+	/// <summary>make array with <see cref="On.I"/> based j of <see cref="jot"/> for read</summary>
 	IRead<X, D, On> Jot(Jot<X> j);
-	IRead<X, D, ON> AsOn<ON>() where ON : Const;
+	/// <summary>make array with <see cref="ON.I"/> based <see cref="jot"/> for read,
+	/// same size and data</summary>
+	IRead<X, D, ON> As<ON>() where ON : Const;
 }
+/// <summary>read write array jot at typed index (or int); X: typed index; On: which based</summary>
 public interface IArr<X, D, On> : IRead<X, D, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
-	/// <summary>read or write at typed index of <see cref="jot"/></summary>
+	/// <summary>read write at typed index of <see cref="jot"/></summary>
 	new ref D this[X x] { get; }
-	/// <summary>read or write head, ==[on]</summary>
+	/// <summary>read write head, this[on]</summary>
 	new ref D head { get; }
-	/// <summary>read or write tail, ==[to]</summary>
+	/// <summary>read write tail, this[to]</summary>
 	new ref D tail { get; }
-	/// <summary>read or write at <see cref="On.I"/> based backward typed index, ==[to-(x-On.I)]</summary>
+	/// <summary>read write at <see cref="On.I"/> based backward typed index, this[to-(x-On.I)]</summary>
 	new ref D Tail(X x);
 	D IRead<X, D, On>.this[X x] => this[x];
 	D IRead<X, D, On>.head => head;
 	D IRead<X, D, On>.tail => tail;
 	D IRead<X, D, On>.Tail(X x) => Tail(x);
 
+	/// <summary>add a data after tail, resize the actual array if required</summary>
 	IArr<X, D, On> Ad(D d);
-	/// <inheritdoc cref="IRead{X, D, On}.Jot(Jot{X})"/>
+	/// <summary>make array with <see cref="On.I"/> based j of <see cref="jot"/> for read write</summary>
 	new IArr<X, D, On> Jot(Jot<X> j);
 	IRead<X, D, On> IRead<X, D, On>.Jot(Jot<X> j) => Jot(j);
 }
@@ -218,7 +233,7 @@ public partial struct Read<X, D, On> : IRead<X, D, On>
 	public readonly ReadOnlySpan<D> Span => s.Span.Slice(+j.on, +j.size);
 	/// <inheritdoc cref="IRead{X, D, On}.Jot(Jot{X})"/>
 	public readonly Read<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.X<X>()));
-	public readonly IRead<X, D, ON> AsOn<ON>() where ON : Const => new Read<X, D, ON>(s, j);
+	public readonly IRead<X, D, ON> As<ON>() where ON : Const => new Read<X, D, ON>(s, j);
 	readonly IRead<X, D, On> IRead<X, D, On>.Jot(Jot<X> j) => Jot(j);
 
 	/// <summary>enumerate this array of a jot copy</summary>
@@ -328,7 +343,7 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 	public readonly Span<D> Span => new(s, +j.on, +j.size);
 	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
 	public readonly Arr<X, D, On> Jot(Jot<X> j) => new(s, (Jot<X>)this.j.At(j - On.X<X>()));
-	public readonly IRead<X, D, ON> AsOn<ON>() where ON : Const => new Arr<X, D, ON>(s, j);
+	public readonly IRead<X, D, ON> As<ON>() where ON : Const => new Arr<X, D, ON>(s, j);
 	readonly ReadOnlySpan<D> IRead<X, D, On>.Span => Span;
 	readonly IArr<X, D, On> IArr<X, D, On>.Jot(Jot<X> j) => Jot(j);
 
@@ -456,7 +471,7 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
 	public readonly Buf<X, D, On> Jot(Jot<X> j)
 		=> new(s, (Jot<X>)(j.any ? this.j : (On.X<X>(), this.j.to)).At(j - j.on));
-	public readonly IRead<X, D, ON> AsOn<ON>() where ON : Const
+	public readonly IRead<X, D, ON> As<ON>() where ON : Const
 		=> new Buf<X, D, ON>(s, j + (ON.X<X>() + -On.I));
 	readonly ReadOnlySpan<D> IRead<X, D, On>.Span => Span;
 	readonly IArr<X, D, On> IArr<X, D, On>.Jot(Jot<X> j) => Jot(j);
@@ -511,7 +526,7 @@ public abstract partial class List<X, D, On, S> : Arr<X, D, On>.Enum, IArr<X, D,
 	public Span<D> Span => s.Span;
 	/// <inheritdoc cref="IArr{X, D, On}.Jot(Jot{X})"/>
 	public abstract S Jot(Jot<X> j);
-	public IRead<X, D, ON> AsOn<ON>() where ON : Const => s.AsOn<ON>();
+	public IRead<X, D, ON> As<ON>() where ON : Const => s.As<ON>();
 	ReadOnlySpan<D> IRead<X, D, On>.Span => Span;
 	IArr<X, D, On> IArr<X, D, On>.Jot(Jot<X> j) => Jot(j);
 }

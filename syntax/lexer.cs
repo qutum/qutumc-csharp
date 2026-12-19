@@ -41,6 +41,11 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 		return this;
 	}
 
+	public Lexi<K> Current => lexs[To];
+	public Lexix to => To;
+	public IRead<Lexix, Lexi<K>, X1> Lexs => lexs.Jot((Lexix.l, lexs.to)).As<X1>();
+	Lexi<K> Left => lexs.tail;
+
 	public bool MoveNext()
 	{
 		if (To.LessInc(lexs.to)) return true;
@@ -76,9 +81,6 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 			}
 		return To.LessInc(lexs.to);
 	}
-	public Lexi<K> Current => lexs[To];
-	public Lexix to => To;
-	public IRead<Lexix, Lexi<K>, X1> Lexs => lexs.Jot((Lexix.l, lexs.to)).AsOn<X1>();
 
 	void Lexi(K k, BytexJ j, object v)
 	{
@@ -138,8 +140,6 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 			indLx = lexs.via;
 		}
 	}
-
-	Lexi<K> Left => lexs.tail;
 
 	public static Kord Ordin(Lexier ler) => ler.Current.key.Ordin();
 }

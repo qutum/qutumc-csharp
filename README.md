@@ -4,7 +4,7 @@ Under the terms of the Creative Commons BY-SA 4.0 http://creativecommons.org/lic
 http://qutum.com  http://qutum.cn
 -->
 
-# Qutum compiler and interpreter running on .Net 10
+# Qutum compiler and interpreter running on .Net
 
 
 ## 词法
