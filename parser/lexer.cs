@@ -186,6 +186,20 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 	public void BackByte(Bytex via) => wj.via = bs.on <= via ? via : throw new("back too much bytes");
 }
 
+/// <summary>1 based line and column, column is index of read inside line</summary>
+public readonly struct LineCol<R, C> :
+	IUnaryPlusOperators<LineCol<R, C>, int>, IAdditionOperators<LineCol<R, C>, int, LineCol<R, C>>
+{
+	/// <summary>index of read</summary>
+	public readonly X<R> readx;
+	public readonly int line;
+	public readonly X<C> col;
+
+	public LineCol(X<R> readx, int line, X<C> col) { this.readx = readx; this.line = line; this.col = col; }
+	public static int operator +(LineCol<R, C> x) => +x.readx;
+	public static LineCol<R, C> operator +(LineCol<R, C> a, int b) => new(a.readx + b, a.line, a.col + b);
+	public LineCol<R2, C> New<R2>(X<R2> readx) => new(default(X<R2>) + +readx, line, col);
+}
 public class LerLine<L, J> : Lexers<L> where L : struct, INumberBase<L> where J : IJot<X<L>>
 {
 	Lexers<L> read;
@@ -212,34 +226,31 @@ public class LerLine<L, J> : Lexers<L> where L : struct, INumberBase<L> where J 
 	public X<L> to => read.to;
 	public IRead<X<L>, L, X1> Lexs => read.Lexs;
 
-	// 1 based line and column, column is X<L> inside line
-	public (int line, X<L> col) LineCol(X<L> readx)
+	public LineCol<L, L> LineCol(X<L> readx)
 	{
 		if (!lines.BinFind(readx, out var line))
 			line--;
-		return (line, readx - lines[line] + 1);
+		return new(readx, line, readx - lines[line] + 1);
 	}
-	public (int line, X<L> col) LineCol(X<J> j) => LineCol(jots()[j].on);
+	public LineCol<J, L> LineCol(X<J> j) => LineCol(jots()[j].on).New(j);
 
-	// 1 based line and column, column is X<L> inside line, error: -err index
-	public (Jot line, X<L> oCol, X<L> tCol) LineCol(Jot<X<J>> j)
+	/// <summary>j for <see cref="jots"/>,
+	/// or j for <see cref="errs"/>: on == -to, to == -on</summary>
+	public Jot<LineCol<J, L>> LineCol(Jot<X<J>> j)
 	{
-		X<L> ro, rv;
-		if (j.on >= 0) {
-			var s = jots();
-			if (s.nil) return ((1, 1), X<L>.l, X<L>.Z);
-			var (on, to, _) = j;
-			if (on > s.to) ro = rv = s.tail.via;
-			else { ro = s[on].on; rv = on <= to ? s[to].via : ro; }
-		}
-		else {
-			var s = errs();
-			if (s.nil) return ((1, 1), X<L>.l, X<L>.Z);
-			var (on, to, _) = (Jot)j; on = -on; to = -to;
-			if (on > s.to) ro = rv = s.tail.via;
-			else { ro = s[on].on; rv = on <= to ? s[to].via : ro; }
-		}
-		var (lo, oc) = LineCol(ro); var (lt, tc) = LineCol(rv);
-		return ((lo, lt), oc, tc - 1);
+		var (on, to, via) = j;
+		if (j.on >= 0 ? Readj(jots(), on, to, out var rj)
+					: Readj(errs(), -+to, -+on, out rj))
+			return (LineCol(rj.on).New(on), .., LineCol(rj.via).New(via));
+		return (new LineCol<J, L>(on, 1, X<L>.l), .., new LineCol<J, L>(via, 1, X<L>.l));
+	}
+	static bool Readj<R>(IRead<R, J, X1> s, R on, R to, out Jot<X<L>> readj)
+		where R : IUnaryPlusOperators<R, int>, IAdditionOperators<R, int, R>
+	{
+		if (s.nil)
+			return false._(readj = Jot<X<L>>.Z);
+		if (+on > +s.to)
+			return true._(readj = (s.tail.via, ^0));
+		return true._(readj = (s[on].on, .., +on <= +to ? s[to].via : s[on].on));
 	}
 }

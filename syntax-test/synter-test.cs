@@ -31,14 +31,14 @@ public readonly struct Ser(Synt t, Synter s)
 		public static Dec operator +(Dec a, int b) => a.d + b;
 	}
 
-	public readonly Ser Eq(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
+	public readonly Ser Eq(N? name = null, object d = null, Jot<Dec>? lc = null, int err = 0)
 	{
 		IsNotNull(t);
 		AreEqual(err, t.err);
 		if (name != null) AreEqual(name, t.name);
-		var (line, oCol, tCol) = s.ler.read.LineCol(t.j);
-		if (j?.on.d >= 0) AreEqual($"{j?.on.d}", $"{line.on}.{oCol}");
-		if (j?.to.d >= 0) AreEqual($"{j?.to.d}", $"{line.to}.{tCol}");
+		var (lco, lct, _) = s.ler.read.LineCol(t.j);
+		if (lc?.on.d >= 0) AreEqual($"{lc?.on.d}", $"{lco.line}.{lco.col}");
+		if (lc?.to.d >= 0) AreEqual($"{lc?.to.d}", $"{lct.line}.{lct.col}");
 		if (err != 0 && d is string aim && t.info?.ToString() is string test) {
 			var ts = test.Split(SerMaker<char, string>.ErrMore);
 			var As = aim.Split("  ");
@@ -70,19 +70,19 @@ public readonly struct Ser(Synt t, Synter s)
 			else
 				ds.tail.value = d;
 		AreEqual(s.dumps(ds), // TODO SerMaker dump lexis
-			s.dumps(t.j.on >= 0 ? s.ler.Lexs.Jot(t.j) : s.ler.errs.Jot((-+t.j.on, -+t.j.to))));
+			s.dumps(t.j.on >= 0 ? s.ler.Lexs.Jot(t.j) : s.ler.errs.Jot((-+t.j.to, -+t.j.on))));
 		return this;
 	}
 
-	public Ser h(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
-		=> new Ser(t.head, s).Eq(name, d, j, err).Vine;
-	public Ser n(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
-		=> new Ser(t.next, s).Eq(name, d, j, err).Vine;
+	public Ser h(N? name = null, object d = null, Jot<Dec>? lc = null, int err = 0)
+		=> new Ser(t.head, s).Eq(name, d, lc, err).Vine;
+	public Ser n(N? name = null, object d = null, Jot<Dec>? lc = null, int err = 0)
+		=> new Ser(t.next, s).Eq(name, d, lc, err).Vine;
 
-	public Ser H(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
-		=> new Ser(t.head, s).Eq(name, d, j, err).Leaf;
-	public Ser N(N? name = null, object d = null, (Dec on, Dec to)? j = null, int err = 0)
-		=> new Ser(t.next, s).Eq(name, d, j, err).Leaf;
+	public Ser H(N? name = null, object d = null, Jot<Dec>? lc = null, int err = 0)
+		=> new Ser(t.head, s).Eq(name, d, lc, err).Leaf;
+	public Ser N(N? name = null, object d = null, Jot<Dec>? lc = null, int err = 0)
+		=> new Ser(t.next, s).Eq(name, d, lc, err).Leaf;
 
 	public Ser Vine { get { IsNotNull(t.head); return this; } }
 	public Ser Leaf { get { IsNull(t.head); return this; } }
@@ -99,8 +99,8 @@ public readonly struct Ser(Synt t, Synter s)
 
 	public Ser e(int err = -1) => n(err: err);
 
-	public Ser j(object d = null, (Dec on, Dec to)? j = null, int err = 0)
-		=> n(Syn.junc, d, j, err).h(Syn.block);
+	public Ser j(object d = null, Jot<Dec>? lc = null, int err = 0)
+		=> n(Syn.junc, d, lc, err).h(Syn.block);
 }
 
 [TestClass]

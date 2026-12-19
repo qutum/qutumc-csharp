@@ -22,7 +22,7 @@ using Nord = ushort;
 
 public readonly struct Ser(SyntStr t, SynterStr s)
 {
-	public readonly Ser Eq(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
+	public readonly Ser Eq(string name = null, object d = null, Jot? j = null, int err = 0)
 	{
 		IsNotNull(t);
 		AreEqual(err, t.err);
@@ -42,14 +42,14 @@ public readonly struct Ser(SyntStr t, SynterStr s)
 		return this;
 	}
 
-	public Ser h(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
+	public Ser h(string name = null, object d = null, Jot? j = null, int err = 0)
 		=> new Ser(t.head, s).Eq(name, d, j, err).Vine;
-	public Ser n(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
+	public Ser n(string name = null, object d = null, Jot? j = null, int err = 0)
 		=> new Ser(t.next, s).Eq(name, d, j, err).Vine;
 
-	public Ser H(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
+	public Ser H(string name = null, object d = null, Jot? j = null, int err = 0)
 		=> new Ser(t.head, s).Eq(name, d, j, err).Leaf;
-	public Ser N(string name = null, object d = null, (int on, int to)? j = null, int err = 0)
+	public Ser N(string name = null, object d = null, Jot? j = null, int err = 0)
 		=> new Ser(t.next, s).Eq(name, d, j, err).Leaf;
 
 	public readonly Ser Vine { get { IsNotNull(t.head); return this; } }
