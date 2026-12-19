@@ -45,39 +45,36 @@ public sealed partial class Lexier : Lexers<Lexi<K>>
 	{
 		if (To.LessInc(lexs.to)) return true;
 		var via = lexs.via;
-	Next:
-		if (via < lexs.via || G.Get(out var ok) is var (k, j, v) && !ok)
-			return To.LessInc(lexs.to);
+		while (lexs.via <= via && G.Get(out var ok) is var (k, j, v) && ok)
+			switch (k) {
 
-		switch (k) {
+			case default(K):
+				Indent(Bytex.Z, (G.left.j.via, ^0)); // eor
+				break;
+			case K.IND:
+				break;
 
-		case default(K):
-			Indent(Bytex.Z, (G.left.j.via, ^0)); // eor
-			break;
-		case K.IND:
-			break;
+			case K.EOL:
+				if (Left.key is >= K.EOL and <= K.INDR)
+					G.Blank(k, j, null); // no eol for empty line, so no empty indent block
+				else
+					Add(k, j, v);
+				break;
 
-		case K.EOL:
-			if (Left.key is >= K.EOL and <= K.INDR)
-				G.Blank(k, j, null); // no eol for empty line, so no empty indent block
-			else
-				Add(k, j, v);
-			break;
+			case K.ADD:
+			case K.SUB:
+				if ((Left.j.via < j.on || Left.key.InGroup(K.Proem | K.Blank))
+					&& j.via == G.right.j.on && !G.right.key.InGroup(K.Blank))
+					// left not dense and right dense, binary as prefix
+					k = k switch { K.ADD => K.POSI, K.SUB => K.NEGA, _ => throw new() };
+				Lexi(k, j, v);
+				break;
 
-		case K.ADD:
-		case K.SUB:
-			if ((Left.j.via < j.on || Left.key.InGroup(K.Proem | K.Blank))
-				&& j.via == G.right.j.on && !G.right.key.InGroup(K.Blank))
-				// left not dense and right dense, binary as prefix
-				k = k switch { K.ADD => K.POSI, K.SUB => K.NEGA, _ => throw new() };
-			Lexi(k, j, v);
-			break;
-
-		default:
-			Lexi(k, j, v);
-			break;
-		}
-		goto Next;
+			default:
+				Lexi(k, j, v);
+				break;
+			}
+		return To.LessInc(lexs.to);
 	}
 	public Lexi<K> Current => lexs[To];
 	public Lexix to => To;
@@ -166,7 +163,8 @@ sealed class LexierGet : LerWad<K>
 
 	internal (K key, BytexJ lj, object v) Get(out bool yes)
 	{
-	Wad: if (MoveNext()) {
+		while (lexs.to < to + 2 // lookahead
+				&& MoveNext()) {
 			var (key, wad, ok, end, wj, lj) = Current;
 			if (ok.Is(WadOk.eor)) {
 				if (lexs.size == 1 || lexs[lexs.to].key != K.EOL)
@@ -184,8 +182,6 @@ sealed class LexierGet : LerWad<K>
 					key = K.NAME; // TODO
 				Error(key, wj, ok.X(out var b) ? (char)b : null);
 			}
-			if (to + 2 > lexs.to) // lookahead
-				goto Wad;
 		}
 		if (!(yes = to.LessInc(lexs.to)))
 			return default;

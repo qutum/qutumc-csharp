@@ -61,6 +61,7 @@ public static partial class Util
 	public static bool _<A, B>(this bool ok, A _, B __) => ok;
 	public static bool _<A, B, C>(this bool ok, A _, B __, C ___) => ok;
 
+	public static int zpos<X>(this X x) where X : IUnaryPlusOperators<X, int> => (int)checked((uint)+x);
 	public static X Min<X>(this X a, X b) where X : IUnaryPlusOperators<X, int>
 			=> +a < +b ? a : b;
 	public static X<_> Max<_>(this X<_> a, X<_> b) => a < b ? b : a;

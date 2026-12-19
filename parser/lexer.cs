@@ -69,25 +69,26 @@ public partial class Lexier<K> : Lexers<Lexi<K>> where K : struct
 
 	public virtual bool MoveNext()
 	{
-	Read: if (!wad.MoveNext())
-			return false;
-		var (key, _, ok, end, _, lj) = wad.Current;
-		if (ok.Is(WadOk.eor))
-			return false;
-		Lexi<K> l;
-		if (ok.Is(WadOk.ok)) {
-			if (!end)
-				goto Read;
-			l = new() { key = key, j = lj, value = Encoding.UTF8.GetString(read.Lexs.Jot(lj).Span) };
-		}
-		else {
-			l = new() { key = key, j = lj, value = ok.X(out var b) ? (char)b : null, err = -1 };
-			if (errs != null) {
-				errs.Ad(l); goto Read;
+		while (wad.MoveNext()) {
+			var (k, _, ok, end, _, lj) = wad.Current;
+			if (ok.Is(WadOk.eor))
+				return false;
+			Lexi<K> l;
+			if (ok.Is(WadOk.ok)) {
+				if (!end)
+					continue;
+				l = new() { key = k, j = lj, value = Encoding.UTF8.GetString(read.Lexs.Jot(lj).Span) };
 			}
+			else {
+				l = new() { key = k, j = lj, value = ok.X(out var b) ? (char)b : null, err = -1 };
+				if (errs != null) {
+					errs.Ad(l); continue;
+				}
+			}
+			lexs.Ad(l);
+			return true;
 		}
-		lexs.Ad(l);
-		return true;
+		return false;
 	}
 	public Lexi<K> Current => lexs.tail;
 	public X<Lexi<K>> to => lexs.to;
@@ -147,24 +148,25 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 			return false;
 		u = wad.end ? begin : u.go;
 		wj.on = wj.to + 1;
-	Read:
-		if (wj.to >= bs.to)
-			if (read.MoveNext())
-				bs.Ad(read.Current);
-			else if (u == begin || wad.ok.Is(WadOk.errEor)) { // eor and lexi end
-				wad = (default, Wadx.Z, WadOk.eor, end: true, wj, wj);
-				return true;
-			}
-			else // eor but lexi not end
-				goto Go;
-		byte b = bs[wj.to + 1];
-		if (u.next[b < 128 ? b : 128] is LerUnit<K> n) { // one byte by one, even for utf
+		for (; ; ) {
+			if (wj.to >= bs.to)
+				if (read.MoveNext())
+					bs.Ad(read.Current);
+				else if (u == begin || wad.ok.Is(WadOk.errEor)) { // eor and lexi end
+					wad = (default, Wadx.Z, WadOk.eor, end: true, wj, wj);
+					return true;
+				}
+				else // eor but lexi not end
+					break;
+			byte b = bs[wj.to + 1];
+			if (u.next[b < 128 ? b : 128] is not LerUnit<K> n) // one byte by one, even for utf
+				break;
 			u = n; ++wj.to;
-			if (u.next != null)
-				goto Read;
+			if (u.next == null)
+				break;
 		}
-	Go: if (u.how.X(out var x)) { // failed to greedy
-			wj.to -= x; u = u.go; // backward bytes directly
+		if (u.how.X(out var x)) { // failed to greedy
+			wj /= x; u = u.go; // backward bytes directly
 		}
 		if (u.how.Is(UnitHow.match)) // match a wad
 			wad = (u.key, u.wad,

@@ -83,8 +83,8 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 	X o;
 	/// <summary>should not be int.MaxValue since via=to+1 overflow, default size 1</summary>
 	X t;
-	static X T(X o, X t) { int z = checked(+t + 1) - +o; _ = checked((uint)z); return t; }
-	static X V(X o, X v) { var t = checked(v + -1); int z = +v - +o; _ = checked((uint)z); return t; }
+	static X T(X o, X t) { (checked(+t + 1) - +o).zpos(); return t; }
+	static X V(X o, X v) { var t = checked(v + -1); (+v - +o).zpos(); return t; }
 
 	public X on { readonly get => o; set => o = value; }
 	public X to { readonly get => t; set => t = T(o, value); }
@@ -103,12 +103,13 @@ public partial struct Jot<X> : IJot<X>, IEnum<X>
 
 	public static implicit operator Jot<X>((X on, X to) j) => new() { o = j.on, t = T(j.on, j.to) };
 	public static implicit operator Jot<X>((X on, Range, X via) j) => new() { o = j.on, t = V(j.on, j.via) };
-	public static implicit operator Jot<X>((X on, Index z) j)
-		=> (j.on, .., checked(j.on + (j.z.IsFromEnd ? j.z.Value : throw new())));
+	public static implicit operator Jot<X>((X on, Index z) j) => (j.on, .., j.on + j.z.Value); //already z>=0
 	public static explicit operator Jot<int>(Jot<X> j) => new() { o = +j.o, t = +j.t };
 	public static explicit operator Jot<X>(Jot<int> j) => new() { o = Z.o + j.o, t = Z.o + j.t };
 	public static Jot<X> operator +(Jot<X> a, X x) => (checked(a.o + +x), a.t + +x);
 	public static Jot<X> operator -(Jot<X> a, X x) => (checked(a.o + -+x), a.t + -+x);
+	public static Jot<X> operator *(Jot<X> a, X z) { a.to += z.zpos(); return a; }
+	public static Jot<X> operator /(Jot<X> a, X z) { a.to += -z.zpos(); return a; }
 
 	/// <summary>0 based</summary>
 	public readonly int At(int x, long via = 0)
@@ -298,13 +299,12 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 	/// <summary>extend jot for more data after tail; implicit 'ref this'</summary>
 	public Arr<X, D, On> More(X z)
 	{
-		_ = checked((uint)+z);
-		if (+(j.via += +z) > s.Length)
+		if (+(j *= z).via > s.Length)
 			Array.Resize(ref s, Math.Max(+j.via, s.Length + s.Length >> 2) + 4095 & ~4095);
 		return this;
 	}
 	/// <summary>shrink jot for less data before tail; implicit 'ref this'</summary>
-	public Arr<X, D, On> Less(X z) { _ = checked((uint)+z); j.to += -+z; return this; }
+	public Arr<X, D, On> Less(X z) { j /= z; return this; }
 	/// <summary>drop a data, move data else; implicit 'ref this'</summary>
 	public Arr<X, D, On> Drop(X x) => Drop((x, x));
 	/// <summary>drop jot of data, move data else; implicit 'ref this'</summary>
@@ -313,7 +313,7 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 		if (j.nil) return this;
 		j = (Jot<X>)this.j.At(j - On.X<X>());
 		Array.Copy(s, +j.via, s, +j.on, +this.j.to - +j.to);
-		this.j.to += -+j.size;
+		this.j /= j.size;
 		return this;
 	}
 	/// <summary>drop all data, zero jot; implicit 'ref this'</summary>
@@ -411,21 +411,18 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 	/// <summary>add a data after tail; on may changes for fixed length tails; implicit 'ref this'</summary>
 	public Buf<X, D, On> Ad(D d)
 	{
-		s[+(j.to += 1) & s.Length - 1] = d;
-		if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
+		More(default(X) + 1); s[+j.to & s.Length - 1] = d;
 		return this;
 	}
 	IArr<X, D, On> IArr<X, D, On>.Ad(D d) => Ad(d);
 	public Buf<X, D, On> More(X z)
 	{
-		_ = checked((uint)+z);
-		j.to += +z; if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
+		j *= z; if (+j.size - s.Length is int oz && oz > 0) j.on += oz;
 		return this;
 	}
 	public Buf<X, D, On> Less(X z)
 	{
-		_ = checked((uint)+z);
-		X v = j.via + -+z; _ = checked((uint)unchecked(+v - On.I));
+		X v = j.via + -z.zpos(); (+v - On.I).zpos();
 		j = (j.on.Min(v), .., v); return this;
 	}
 	/// <summary>drop all data, zero jot; implicit 'ref this'</summary>
