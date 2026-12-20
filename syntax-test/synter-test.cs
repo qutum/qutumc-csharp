@@ -111,13 +111,12 @@ public class TestSynter : IDisposable
 
 	public void Dispose() => env.Dispose();
 
-	readonly Synter ser = new Synter { dump = 1 }.Begin(new());
+	readonly Synter ser = new Synter { dump = 1 }.Use(new());
 
 	Ser Parse(string read)
 	{
 		env.WriteLine(read);
-		ser.ler.Dispose();
-		ser.ler.Begin(new LerRead<byte>(new(Encoding.UTF8.GetBytes(read))));
+		using var _ = ser.ler.Use(new LerRead<byte>(new(Encoding.UTF8.GetBytes(read))));
 		var t = ser.Parse();
 		if (ser.dump >= 1)
 			env.WriteLine(ser.ler.Dump(false));

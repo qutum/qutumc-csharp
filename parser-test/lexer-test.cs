@@ -38,7 +38,7 @@ public class TestLexer : IDisposable
 
 	void Check(byte[] read, string s)
 	{
-		using var __ = ler.Begin(new LerRead<byte>(new(read)));
+		using var __ = ler.Use(new LerRead<byte>(new(read)));
 		while (ler.MoveNext()) ;
 		var ls = ler.Dump(null);
 		env.WriteLine(ls);

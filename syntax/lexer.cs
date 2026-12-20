@@ -22,23 +22,19 @@ public sealed partial class Lexier : Lexers<Lexi>
 
 	public Lexier() { E = new(new LerMaker<K>(Grammar).Make(), this); }
 
-	public void Dispose()
+	public Lexier Use(Lexers<byte> read)
 	{
 		var bz = (Lexix)(dump ? 65536 : 8);
 		E.lexs = bz != E.lexs.bufSize ? new(bz) : E.lexs.Clear();
-		E.Dispose();
 		inds.Clear(); inds.Ad(Bytex.Z);
 		lexs.Clear(); Add(K.IND, default, inds.head); // whole read is indent 0
 		blanks?.Clear(); errs?.Clear();
 		To = lexs.to; indLx = lexs.via;
-	}
-	public IDisposable Begin(Lexers<byte> read)
-	{
-		Dispose();
-		line.Begin(read, () => Lexs, () => errs);
-		E.Begin(line);
+		line.Use(read, () => Lexs, () => errs);
+		E.Use(line);
 		return this;
 	}
+	public void Dispose() => E.Dispose();
 
 	public Lexi Current => lexs[To];
 	public Lexix to => To;
@@ -146,11 +142,12 @@ sealed class LerEach : LerWad<K, LerLine<byte, Lexi>>
 
 	internal LerEach(LerUnit<K> New, Lexier ler) : base(New) => this.ler = ler;
 
-	public override void Dispose()
+	public override LerEach Use(LerLine<byte, Lexi> read)
 	{
-		base.Dispose();
+		base.Use(read);
 		lexs.Clear(); lexs.Ad(new() { key = K.EOL }); // eol at start of read, here size == 1
 		to = lexs.to; bs.Clear(); crlf = false; indent = 0; path.Clear();
+		return this;
 	}
 
 	internal (K key, BytexJ lj, object info) Each(out bool yes)

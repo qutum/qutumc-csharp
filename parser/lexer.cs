@@ -6,12 +6,13 @@
 //
 namespace qutum.parser;
 
+/// <summary>lexic parser base</summary>
 public interface Lexer<L> : IEnumer<L>
 {
+	new L Current { get; } // redefine for code search
 }
 public interface Lexers<L> : Lexer<L>, IEnum<L>
 {
-	new L Current { get; } // redefine for code search
 	/// <summary>inclusive index to <see cref="Current"/>, like <see cref="IJot{X}.to"/></summary>
 	X<L> to { get; }
 	IRead<X<L>, L, X1> Lexs { get; }
@@ -28,6 +29,7 @@ public struct LerRead<L> : Lexers<L>
 	public readonly L Current => s.tail;
 	public readonly X<L> to => s.to;
 	public readonly IRead<X<L>, L, X1> Lexs => s;
+
 	public bool MoveNext() => s.via < read.via && true._(s = read.Jot((s.on, s.to + 1)));
 }
 
@@ -57,8 +59,8 @@ public partial class Lexier<K> : Lexers<Lexi<K>> where K : struct
 	public List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
 	public Lexier(LerUnit<K> New) => wad = new(New);
-	public virtual void Dispose() { wad.Dispose(); lexs.Clear(); errs?.Clear(); }
-	public IDisposable Begin(Lexers<byte> read) { Dispose(); wad.Begin(read); return this; }
+	public Lexier<K> Use(Lexers<byte> read) { lexs.Clear(); errs?.Clear(); wad.Use(read); return this; }
+	public void Dispose() => wad.Dispose();
 
 	public Lexi<K> Current => lexs.tail;
 	public X<Lexi<K>> to => lexs.to;
@@ -119,16 +121,17 @@ public partial class LerWad<K, R> :
 	(K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj) wad;
 
 	public LerWad(LerUnit<K> New) => begin = New;
-	public virtual void Dispose()
+	public virtual LerWad<K, R> Use(R read)
 	{
-		read?.Dispose(); bs.Clear();
+		this.read = read; bs.Clear();
 		wj = BytexJ.l; lon = wj.on; wad = (default, Wadx.Z, WadOk.ok, end: true, wj, wj);
+		return this;
 	}
-	public IDisposable Begin(R read) { Dispose(); this.read = read; return this; }
+	public virtual void Dispose() => read.Dispose();
 
 	public (K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj) Current => wad;
 
-	public virtual bool MoveNext()
+	public bool MoveNext()
 	{
 		if (wad.ok.Is(WadOk.eor))
 			return false;
@@ -193,13 +196,13 @@ public class LerLine<L, J> : Lexers<L> where L : struct, INumberBase<L> where J 
 	Func<IRead<int, J, X1>> errs;
 	Arr<int, X<L>, X1> lines = []; // { read.to at each line start... }
 
-	public virtual void Dispose() { read?.Dispose(); lines.Clear(); lines.Ad(X<L>.l); }
-	public IDisposable Begin(Lexers<L> read, Func<IRead<X<J>, J, X1>> jots, Func<IRead<int, J, X1>> errs)
+	public LerLine<L, J> Use(Lexers<L> read, Func<IRead<X<J>, J, X1>> jots, Func<IRead<int, J, X1>> errs)
 	{
-		Dispose();
 		this.read = read; this.jots = jots; this.errs = errs;
+		lines.Clear(); lines.Ad(X<L>.l);
 		return this;
 	}
+	public void Dispose() => read.Dispose();
 
 	public L Current => read.Current;
 	public X<L> to => read.to;

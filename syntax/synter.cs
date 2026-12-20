@@ -32,7 +32,7 @@ public sealed partial class Synter : Synter<K, N, Synt, Lexier>
 		synt = false;
 	}
 
-	public override Synter Begin(Lexier ler) => (Synter)base.Begin(ler);
+	public override Synter Use(Lexier ler) => (Synter)base.Use(ler);
 
 	public override Synt Parse()
 	{

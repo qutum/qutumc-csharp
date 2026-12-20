@@ -114,7 +114,7 @@ public record struct SynterNew<N>
 // syntax parser using LR algorithm
 // K for lexical key i.e lexeme, L for lexical token
 // N for syntax name i.e synteme, T for syntax tree
-public partial class Synter<K, L, N, T, Ler>
+public partial class Synter<K, L, N, T, Ler> : IDisposable
 	where K : struct where T : Synt<N, T, L>, new() where Ler : Lexers<L>
 {
 	readonly Arr<Altx, SerAlt<N>, X1> alts; // reduce [1] by eor: accept
@@ -144,7 +144,8 @@ public partial class Synter<K, L, N, T, Ler>
 		InitDump();
 	}
 
-	public virtual Synter<K, L, N, T, Ler> Begin(Ler ler) { this.ler = ler; return this; }
+	public virtual Synter<K, L, N, T, Ler> Use(Ler ler) { this.ler = ler; return this; }
+	public virtual void Dispose() => ler.Dispose();
 
 	readonly Stack<L, T> stack;
 

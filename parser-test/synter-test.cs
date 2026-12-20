@@ -99,14 +99,16 @@ public class TestSynter : IDisposable
 	static XX<Formx, Altx> Go(int x) => x > 0 ? (Formx)x : x < 0 ? (Altx)~x : default;
 	const int _ = 0;
 
-	public void True(string read) => IsTrue(Begin(read).Check());
-	public void False(string read) => IsFalse(Begin(read).Check());
-	public Ser Parse(string read) => new(Begin(read).Parse().Dumper(), ser);
+	public void True(string read) => IsTrue(Use(read).Check());
+	public void False(string read) => IsFalse(Use(read).Check());
+	public Ser Parse(string read) => new(Use(read).Parse().Dumper(), ser);
 
-	private SynterStr Begin(string read)
+	private SynterStr Use(string read)
 	{
-		using (var env = EnvWriter.Use()) env.WriteLine(read);
-		return (SynterStr)ser.Begin(new LerRead<char>(new(read.AsMemory())));
+		using (var env = EnvWriter.Use())
+			env.WriteLine(read);
+		using var ler = new LerRead<char>(new(read.AsMemory()));
+		return (SynterStr)ser.Use(ler);
 	}
 
 	[TestMethod]
