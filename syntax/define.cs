@@ -15,6 +15,7 @@ global using Bytex = qutum.parser.X<byte>;
 global using BytexJ = qutum.parser.Jot<qutum.parser.X<byte>>;
 global using K = qutum.syntax.Lek;
 global using Kord = char;
+global using Lexi = qutum.parser.Lexi<qutum.syntax.Lek>;
 global using Lexix = qutum.parser.X<qutum.parser.Lexi<qutum.syntax.Lek>>;
 global using N = qutum.syntax.Syn;
 global using Nord = ushort;

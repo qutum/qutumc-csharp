@@ -52,7 +52,7 @@ public partial struct Lexi<K> : IJot<Bytex> where K : struct
 // K for lexic key i.e lexeme
 public partial class Lexier<K> : Lexers<Lexi<K>> where K : struct
 {
-	protected LerWad<K> wad;
+	protected LerWad<K, Lexers<byte>> wad;
 	Arr<X<Lexi<K>>, Lexi<K>, X1> lexs = [];
 	public List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
@@ -106,11 +106,12 @@ public sealed partial class LerUnit<K> where K : struct
 }
 
 /// <summary>lexic wad parser; K for lexic key i.e lexeme</summary>
-public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj)>
-	where K : struct
+public partial class LerWad<K, R> :
+	Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj)>
+	where K : struct where R : Lexers<byte>
 {
 	readonly LerUnit<K> begin;
-	public Lexers<byte> read;
+	public R read;
 	Buf<Bytex, byte, X1> bs = new(LexGram<K>.Alt.ConBytez + 1); // { latest bytes }
 	LerUnit<K> u;
 	BytexJ wj; // jot of read for current wad and lexi
@@ -120,10 +121,10 @@ public partial class LerWad<K> : Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool
 	public LerWad(LerUnit<K> New) => begin = New;
 	public virtual void Dispose()
 	{
-		read?.Dispose(); read = null; bs.Clear();
+		read?.Dispose(); bs.Clear();
 		wj = BytexJ.l; lon = wj.on; wad = (default, Wadx.Z, WadOk.ok, end: true, wj, wj);
 	}
-	public IDisposable Begin(Lexers<byte> read) { Dispose(); this.read = read; return this; }
+	public IDisposable Begin(R read) { Dispose(); this.read = read; return this; }
 
 	public (K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj) Current => wad;
 

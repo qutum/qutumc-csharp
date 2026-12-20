@@ -6,7 +6,7 @@
 //
 namespace qutum.syntax;
 
-public class Synt : Synt<N, Synt, Lexi<K>>
+public class Synt : Synt<N, Synt, Lexi>
 {
 }
 

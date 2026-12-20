@@ -16,6 +16,7 @@ using static Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 namespace qutum.test.syntax;
 
 using K = Lek;
+using Lexi = Lexi<Lek>;
 using N = Syn;
 
 public readonly struct Ser(Synt t, Synter s)
@@ -36,7 +37,7 @@ public readonly struct Ser(Synt t, Synter s)
 		IsNotNull(t);
 		AreEqual(err, t.err);
 		if (name != null) AreEqual(name, t.name);
-		var (lco, lct, _) = s.ler.read.LineCol(t.j);
+		var (lco, lct, _) = s.ler.line.LineCol(t.j);
 		if (lc?.on.d >= 0) AreEqual($"{lc?.on.d}", $"{lco.line}.{lco.col}");
 		if (lc?.to.d >= 0) AreEqual($"{lc?.to.d}", $"{lct.line}.{lct.col}");
 		if (err != 0 && d is string aim && t.info?.ToString() is string test) {
@@ -50,20 +51,20 @@ public readonly struct Ser(Synt t, Synter s)
 		else if (d is (K key, object value))
 			D(key, value);
 		else if (d != null)
-			AreEqual(d, d is K && t.info is Lexi<K> l ? l.key : t.info);
+			AreEqual(d, d is K && t.info is Lexi l ? l.key : t.info);
 		return this;
 	}
 	public Ser D(K key, object value)
 	{
-		AreEqual(s.dumps(new Lexi<K>() {
+		AreEqual(s.dumps(new Lexi() {
 			key = key,
-			value = "".Equals(value) && t.info is Lexi<K> l && l.value == null ? null : value
+			value = "".Equals(value) && t.info is Lexi l && l.value == null ? null : value
 		}), s.dumps(t.info));
 		return this;
 	}
 	public Ser D(params ReadOnlySpan<object> Ds)
 	{
-		var ds = new Arr<int, Lexi<K>, X0>(Ds.Length, default);
+		var ds = new Arr<int, Lexi, X0>(Ds.Length, default);
 		foreach (var d in Ds)
 			if (d is K l)
 				ds.Ad(new() { key = l });

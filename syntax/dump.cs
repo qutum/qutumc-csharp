@@ -29,10 +29,10 @@ public partial class Lexier
 	{
 		if (dump)
 			using (var env = EnvWriter.Use())
-				env.WriteLine($"{nameof(LexierGet)}: {string.Join(" ",
-					G.lexs.Select(t => t.Dump(null)))}");
+				env.WriteLine($"{nameof(LerEach)}: {string.Join(" ",
+					E.lexs.Select(t => t.Dump(null)))}");
 		return string.Join(" ",
-			(!all ? (IEnumerable<Lexi<K>>)lexs.Jot((Lexix.l, to)) :
+			(!all ? (IEnumerable<Lexi>)lexs.Jot((Lexix.l, to)) :
 				(errs ?? []).Concat(lexs.Jot((Lexix.l, lexs.to))).Concat(blanks ?? []).OrderBy(l => l.j.on))
 			.Select(l => l.Dump(hex ? DumpsHex : Dumps)).ToArray());
 	}
