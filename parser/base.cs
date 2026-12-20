@@ -251,14 +251,14 @@ public partial struct Read<X, D, On> : IRead<X, D, On>
 	/// <summary>use <see cref="Span.BinarySearch{T}()"/> to search data in this array jot.
 	/// </summary>
 	/// <returns>typed index if found, or throw exception</returns>
-	public readonly X BinFind(D v)
-		=> Span.BinarySearch(v, Comparer<D>.Default) is var x && x >= 0
+	public readonly X BinFind(D d)
+		=> Span.BinarySearch(d, Comparer<D>.Default) is var x && x >= 0
 			? on + x : throw new KeyNotFoundException();
 	/// <summary>use <see cref="Span.BinarySearch{T}()"/> to search data in this array jot.
 	/// </summary>
 	/// <returns>typed index if found, or non-negative typed index to insert before</returns>
-	public readonly bool BinFind(D v, out X x)
-		=> Span.BinarySearch(v, Comparer<D>.Default) is var y && y >= 0
+	public readonly bool BinFind(D d, out X x)
+		=> Span.BinarySearch(d, Comparer<D>.Default) is var y && y >= 0
 			? true._(x = on + y) : false._(x = on + ~y);
 }
 
@@ -376,13 +376,13 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 
 	/// <summary>use <see cref="Span.BinarySearch{T}()"/> to search data in this array jot;
 	/// return typed index if found, or throw exception</summary>
-	public readonly X BinFind(D v)
-		=> Span.BinarySearch(v, Comparer<D>.Default) is var x && x >= 0
+	public readonly X BinFind(D d)
+		=> Span.BinarySearch(d, Comparer<D>.Default) is var x && x >= 0
 			? on + x : throw new KeyNotFoundException();
 	/// <summary>use <see cref="Span.BinarySearch{T}()"/> to search data in this array jot.
 	/// return if found and typed index, or non-negative typed index to insert before</summary>
-	public readonly bool BinFind(D v, out X x)
-		=> Span.BinarySearch(v, Comparer<D>.Default) is var y && y >= 0
+	public readonly bool BinFind(D d, out X x)
+		=> Span.BinarySearch(d, Comparer<D>.Default) is var y && y >= 0
 			? true._(x = on + y) : false._(x = on + ~y);
 }
 

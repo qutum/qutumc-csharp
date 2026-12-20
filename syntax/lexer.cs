@@ -49,8 +49,8 @@ public sealed partial class Lexier : Lexers<Lexi>
 	{
 		if (To.LessInc(lexs.to)) return true;
 		var via = lexs.via;
-		while (lexs.via <= via && E.Each(out var ok) is var (k, j, v) && ok)
-			switch (k) {
+		while (lexs.via <= via && E.Each(out var ok) is var (key, j, info) && ok)
+			switch (key) {
 			case default(K):
 				Indent(Bytex.Z, (E.left.j.via, ^0)); // eor
 				break;
@@ -58,55 +58,55 @@ public sealed partial class Lexier : Lexers<Lexi>
 				break;
 			case K.EOL:
 				if (Left.key is >= K.EOL and <= K.INDR)
-					E.Blank(k, j, null); // no eol for empty line, so no empty indent block
+					E.Blank(key, j, null); // no eol for empty line, so no empty indent block
 				else
-					Add(k, j, v);
+					Add(key, j, info);
 				break;
 			default:
-				Lexi(k, j, v);
+				Lexi(key, j, info);
 				break;
 			}
 		return To.LessInc(lexs.to);
 	}
 
-	void Add(K k, BytexJ j, object value) => lexs.Ad(new() { key = k, j = j, value = value });
-	void Lexi(K k, BytexJ j, object v)
+	void Add(K key, BytexJ j, object info) => lexs.Ad(new() { key = key, j = j, info = info });
+	void Lexi(K key, BytexJ j, object info)
 	{
-		if (k is K.ADD or K.SUB)
+		if (key is K.ADD or K.SUB)
 			if ((Left.j.via < j.on || Left.key.InGroup(K.Proem | K.Blank))
 				&& j.via == E.right.j.on && !E.right.key.InGroup(K.Blank))
 				// left not dense and right dense, binary as prefix
-				k = k switch { K.ADD => K.POSI, K.SUB => K.NEGA, _ => throw new() };
+				key = key switch { K.ADD => K.POSI, K.SUB => K.NEGA, _ => throw new() };
 
 		// indent at start of line
 		if (E.left.key == K.EOL)
 			Indent(Bytex.Z, (j.on, ^0));
 		else if (E.left.key == K.IND)
-			Indent((Bytex)E.left.value, E.left.j);
+			Indent((Bytex)E.left.info, E.left.j);
 
 		// left dense
 		if (Left.j.via == j.on)
-			if (k.InKind(K.POST) && Left.key.InGroup(K.Phr)) // postfix densely follows phrase, higher precedence
-				k = (K)((int)k ^ (int)K.POST << 8 | (int)K.POSTD << 8);
-			else if (k.InKind(K.LIT) && Left.key.InKind(K.LIT))
-				E.Error(k, j, "literal can not densely follow literal");
-			else if (k.InKind(K.PRE) && !Left.key.InGroup(K.Proem | K.Blank))
-				E.Error(k, j, "prefix operator can densely follow proem or blank only");
+			if (key.InKind(K.POST) && Left.key.InGroup(K.Phr)) // postfix densely follows phrase, higher precedence
+				key = (K)((int)key ^ (int)K.POST << 8 | (int)K.POSTD << 8);
+			else if (key.InKind(K.LIT) && Left.key.InKind(K.LIT))
+				E.Error(key, j, "literal can not densely follow literal");
+			else if (key.InKind(K.PRE) && !Left.key.InGroup(K.Proem | K.Blank))
+				E.Error(key, j, "prefix operator can densely follow proem or blank only");
 
 		// junct at start of line
-		if (E.left.key is K.EOL or K.IND && k.InGroup(K.Junct)) {
-			Indent((E.left.key == K.IND ? (Bytex)E.left.value : Bytex.Z) + 3, (j.on, ^0), true); // between 2 and 4 column
-			Add(k, j, v);
+		if (E.left.key is K.EOL or K.IND && key.InGroup(K.Junct)) {
+			Indent((E.left.key == K.IND ? (Bytex)E.left.info : Bytex.Z) + 3, (j.on, ^0), true); // between 2 and 4 column
+			Add(key, j, info);
 			while (E.right.key.InKind(K.POST)) { // multi post as junct
-				(k, j, v) = E.Each(out var _);
-				Add(k, j, v);
+				(key, j, info) = E.Each(out var _);
+				Add(key, j, info);
 			}
-			if (!k.InGroup(K.Proem))
+			if (!key.InGroup(K.Proem))
 				Add(K.EOL, (j.via, ^0), null);
 			indLx = lexs.via; // junct indent start lexi
 		}
 		else
-			Add(k, j, v);
+			Add(key, j, info);
 	}
 	// indent column from 0
 	void Indent(Bytex ind, BytexJ j, bool junct = false)
@@ -153,7 +153,7 @@ sealed class LerEach : LerWad<K, LerLine<byte, Lexi>>
 		to = lexs.to; bs.Clear(); crlf = false; indent = 0; path.Clear();
 	}
 
-	internal (K key, BytexJ lj, object v) Each(out bool yes)
+	internal (K key, BytexJ lj, object info) Each(out bool yes)
 	{
 		while (lexs.to < to + 2 // lookahead
 				&& MoveNext()) {
@@ -180,18 +180,18 @@ sealed class LerEach : LerWad<K, LerLine<byte, Lexi>>
 		left = lexs[to - 1];
 		right = to + 1 <= lexs.to ? lexs[to + 1] : default;
 		var lex = lexs[to];
-		return (lex.key, lex.j, lex.value);
+		return (lex.key, lex.j, lex.info);
 	}
 
-	void Lexi(K key, BytexJ j, object value)
-		=> lexs.Ad(new() { key = key, j = j, value = value });
-	internal void Error(K key, BytexJ j, object value)
+	void Lexi(K key, BytexJ j, object info)
+		=> lexs.Ad(new() { key = key, j = j, info = info });
+	internal void Error(K key, BytexJ j, object info)
 	{
-		if (ler.errs == null) lexs.Ad(new() { key = key, j = j, value = value, err = -1 });
-		else ler.errs.Ad(new() { key = key, j = j, value = value, err = -1 });
+		if (ler.errs == null) lexs.Ad(new() { key = key, j = j, info = info, err = -1 });
+		else ler.errs.Ad(new() { key = key, j = j, info = info, err = -1 });
 	}
-	internal void Blank(K key, BytexJ j, object value)
-		=> ler.blanks?.Ad(new() { key = key, j = j, value = value, err = 1 });
+	internal void Blank(K key, BytexJ j, object info)
+		=> ler.blanks?.Ad(new() { key = key, j = j, info = info, err = 1 });
 
 	Arr<Bytex, byte, X1> bs = new((Bytex)4096); // buffer inside read for lexi
 	bool crlf; // \r\n found

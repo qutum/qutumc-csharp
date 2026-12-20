@@ -48,17 +48,17 @@ public readonly struct Ser(Synt t, Synter s)
 					.IsSubsetOf(ea.Second.Split(' ').ToCount().ToHashSet())))
 				Fail($"Expected Error <{aim}> Actual <{test.Replace("\n", "  ")}>");
 		}
-		else if (d is (K key, object value))
-			D(key, value);
+		else if (d is (K key, object info))
+			D(key, info);
 		else if (d != null)
 			AreEqual(d, d is K && t.info is Lexi l ? l.key : t.info);
 		return this;
 	}
-	public Ser D(K key, object value)
+	public Ser D(K key, object info)
 	{
 		AreEqual(s.dumps(new Lexi() {
 			key = key,
-			value = "".Equals(value) && t.info is Lexi l && l.value == null ? null : value
+			info = "".Equals(info) && t.info is Lexi l && l.info == null ? null : info
 		}), s.dumps(t.info));
 		return this;
 	}
@@ -69,7 +69,7 @@ public readonly struct Ser(Synt t, Synter s)
 			if (d is K l)
 				ds.Ad(new() { key = l });
 			else
-				ds.tail.value = d;
+				ds.tail.info = d;
 		AreEqual(s.dumps(ds), // TODO SerMaker dump lexis
 			s.dumps(t.j.on >= 0 ? s.ler.Lexs.Jot(t.j) : s.ler.errs.Jot((-+t.j.to, -+t.j.on))));
 		return this;

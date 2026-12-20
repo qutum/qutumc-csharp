@@ -37,7 +37,7 @@ public partial struct Lexi<K> : IJot<Bytex> where K : struct
 	public K key;
 	public BytexJ j; // jot of read
 	public int err; // error: <0, no error: >=0
-	public object value;
+	public object info;
 
 	public readonly Bytex on => j.on;
 	public readonly Bytex to => j.to;
@@ -74,10 +74,10 @@ public partial class Lexier<K> : Lexers<Lexi<K>> where K : struct
 			if (ok.Is(WadOk.ok)) {
 				if (!end)
 					continue;
-				l = new() { key = k, j = lj, value = Encoding.UTF8.GetString(wad.read.Lexs.Jot(lj).Span) };
+				l = new() { key = k, j = lj, info = Encoding.UTF8.GetString(wad.read.Lexs.Jot(lj).Span) };
 			}
 			else {
-				l = new() { key = k, j = lj, value = ok.X(out var b) ? (char)b : null, err = -1 };
+				l = new() { key = k, j = lj, info = ok.X(out var b) ? (char)b : null, err = -1 };
 				if (errs != null) {
 					errs.Ad(l); continue;
 				}

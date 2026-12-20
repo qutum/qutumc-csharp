@@ -62,8 +62,8 @@ public partial struct Lexi<K>
 {
 	public readonly string Dump(Func<object, string> dumpValue) =>
 		new StrMake(out var s) + key
-		+ (err < 0 ? "!" : err > 0 ? "?" : value != null ? "=" : "")
-		+ (value != null ? s + (dumpValue?.Invoke(value) ?? value.ToString()) : s);
+		+ (err < 0 ? "!" : err > 0 ? "?" : info != null ? "=" : "")
+		+ (info != null ? s + (dumpValue?.Invoke(info) ?? info.ToString()) : s);
 
 	public override readonly string ToString() => Dump(null);
 }

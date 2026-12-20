@@ -65,14 +65,14 @@ public static partial class Util
 	public static X Min<X>(this X a, X b) where X : IUnaryPlusOperators<X, int>
 			=> +a < +b ? a : b;
 	public static X<_> Max<_>(this X<_> a, X<_> b) => a < b ? b : a;
-	/// <summary>if i &lt; z then ++i, may == z</summary><returns>out i &lt; z</returns>
-	public static bool IncLess<X>(this ref X i, X z)
+	/// <summary>if x &lt; z then ++x, may == z</summary><returns>out x &lt; z</returns>
+	public static bool IncLess<X>(this ref X x, X z)
 		where X : struct, IAdditionOperators<X, int, X>, IComparisonOperators<X, X, bool>
-		=> i < z && (i += 1) < z;
-	/// <summary>if i &lt; max then ++i, may ==max</summary><returns>if i increased</returns>
-	public static bool LessInc<X>(this ref X i, X max)
+		=> x < z && (x += 1) < z;
+	/// <summary>if x &lt; max then ++x, may ==max</summary><returns>if x increased</returns>
+	public static bool LessInc<X>(this ref X x, X max)
 		where X : struct, IAdditionOperators<X, int, X>, IComparisonOperators<X, X, bool>
-		=> i < max && true._(i += 1);
+		=> x < max && true._(x += 1);
 
 	public static bool Adds<D>(this ISet<D> s, IEnumerable<D> add)
 	{

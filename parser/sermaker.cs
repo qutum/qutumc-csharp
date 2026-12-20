@@ -358,7 +358,7 @@ public partial class SerMaker<K, N>
 	public static string Err = "{0} wants {1}", ErrMore = " and\n", ErrEtc = " ...";
 	public static string ErrEor = "want end of read";
 
-	// make error info and recovery
+	// make error and recovery
 	void Error(Form f, SerForm F)
 	{
 		bool accept = false;
