@@ -109,7 +109,7 @@ public partial class LerMaker<K> where K : struct
 		}
 		foreach (var u in backs)
 			Back(u);
-		if (dumper) Dumper(units, units.on, "");
+		if (dumper) Dumper(units.on, "");
 	}
 
 	void Wad(LexGram<K>.Prod prod, K k)

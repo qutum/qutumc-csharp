@@ -490,7 +490,7 @@ public static partial class Util
 			if (key.InGroupAll(aim)) {
 				yield return key;
 				if (kinds && key.InKind() is var k and > 0)
-					ks.Or(k);
+					ks.Yes(k);
 			}
 		if (kinds)
 			foreach (var k in ks)

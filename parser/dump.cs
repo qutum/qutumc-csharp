@@ -109,36 +109,32 @@ public partial class LerMaker<K>
 {
 	private static partial string Kw(K key, Wadx wad) => $"{key}.{wad}";
 
-	static void Dumper(List1<Unitx, LerUnit<K>> us, Unitx ux, string pre, Dictionary<Unitx, bool> xs = null)
+	void Dumper(Unitx ux, string pre, BitSet<Unitx> dumped = default)
 	{
 		using var env = EnvWriter.Use();
-		var top = xs == null;
-		xs ??= [];
-		xs[ux] = false; // dumped
-		var u = us[ux];
-		if (u.x == us.on)
+		if ((ux == units.on) is var all && all)
+			dumped.Use(units.via);
+		dumped.Yes(ux);
+		var u = units[ux];
+		if (u.x == units.on)
 			env.WriteLine($"{nameof(LerUnit<>)}:");
 		env.WriteLine($"{u.x}: {Kw(u)} " + $"{(
 			u.how.X(out var x) ? "back" + x : u.how.Is(UnitHow.match) ? "ok" : "err"
 			)}:{u.go} < {pre}");
-		if (!xs.ContainsKey(u.go))
-			xs[u.go] = true; // not dumped yet
 		if (u.next == null)
 			return;
 		foreach (var n in u.next.Where(n => n.yes).Distinct()) {
-			var s = u.next.Where((nn, _) => nn == n).Select((_, b) => ByteSet.Esc((byte)b));
+			var s = u.next.Each().Where(N => N.d == n).Select(n => ByteSet.Esc((byte)n.x));
 			using var _ = EnvWriter.Indent("  ");
 			if (n == u.x)
 				env.WriteLine($"dup < {string.Join(' ', s)}");
 			else
-				Dumper(us, n, string.Join(' ', s), xs);
+				Dumper(n, string.Join(' ', s), dumped);
 		}
-	Go: if (top)
-			foreach (var go in xs)
-				if (go.Value) {
-					Dumper(us, go.Key, Kw(us[go.Key].key, us[go.Key].wad - 1), xs);
-					goto Go;
-				}
+		if (all)
+			foreach (var no in units)
+				if (!dumped[no.x])
+					Dumper(no.x, Kw(no.key, no.wad - 1), dumped);
 	}
 }
 

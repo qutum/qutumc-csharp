@@ -245,7 +245,7 @@ public partial class SerMaker<K, N>
 				f.goNs[nx] = go;
 			else {
 				f.clashs[kx].shift = go;
-				f.clashs[kx].shifts.Use(alts.via).Or(a.index);
+				f.clashs[kx].shifts.Use(alts.via).Yes(a.index);
 			}
 		}
 		addGos.Clear();
@@ -267,7 +267,7 @@ public partial class SerMaker<K, N>
 			foreach (var (a, want, heads, _) in f.Is)
 				if (want > a.to) // alt could be reduced
 					foreach (var head in heads)
-						f.clashs[head].redus.Use(alts.via).Or(a.index);
+						f.clashs[head].redus.Use(alts.via).Yes(a.index);
 		if (dumper)
 			Dumper(forms);
 	}
@@ -291,7 +291,7 @@ public partial class SerMaker<K, N>
 				// already solved
 				else if (clashs.TryGetValue(c, out var ok)) {
 					f.goKs[kx] = ok.go;
-					ok.keys.Or(kx);
+					ok.keys.Yes(kx);
 				}
 				// try to solve
 				else {

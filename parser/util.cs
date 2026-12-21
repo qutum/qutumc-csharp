@@ -293,9 +293,10 @@ public struct BitSet<X> : IJot<X>, IEnum<X>
 	public readonly Jot<X> jot => (on, to);
 	readonly int len => bits?.Length ?? 0;
 	public override readonly int GetHashCode() => HashCode.Combine(bits?[0] ?? 0, bits?[^1] ?? 0);
+	public readonly bool this[X x] => (bits[+x >> 6] & 1UL << (+x & 63)) != 0;
 
 	public BitSet<X> Use(X via) { bits ??= new ulong[(+via + 63) >> 6]; return this; }
-	public readonly BitSet<X> Or(X x) { bits[+x >> 6] |= 1UL << (+x & 63); return this; }
+	public readonly BitSet<X> Yes(X x) { bits[+x >> 6] |= 1UL << (+x & 63); return this; }
 	public readonly bool Or(BitSet<X> s)
 	{
 		if (bits == s.bits) return false;
@@ -306,8 +307,7 @@ public struct BitSet<X> : IJot<X>, IEnum<X>
 	}
 	public readonly BitSet<X> Or(IEnumerable<X> s)
 	{
-		foreach (var x in s ?? [])
-			Or(x);
+		foreach (var x in s ?? []) Yes(x);
 		return this;
 	}
 	public readonly BitSet<X> NewOr(BitSet<X> s, bool may = false)
@@ -333,7 +333,7 @@ public struct BitSet<X> : IJot<X>, IEnum<X>
 				return false;
 		return true;
 	}
-	public static BitSet<X> One(X via, X x) => new BitSet<X>().Use(via).Or(x);
+	public static BitSet<X> One(X via, X x) => new BitSet<X>().Use(via).Yes(x);
 
 	public readonly X Min()
 	{
