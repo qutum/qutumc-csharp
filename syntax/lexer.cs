@@ -140,7 +140,7 @@ sealed class LerEach : LerWad<K, LerLine<byte, Lexi>>
 	Lexix to;
 	internal Lexi left, right;
 
-	internal LerEach(LerUnit<K> New, Lexier ler) : base(New) => this.ler = ler;
+	internal LerEach(LexerNew<K> New, Lexier ler) : base(New) => this.ler = ler;
 
 	public override LerEach Use(LerLine<byte, Lexi> read)
 	{

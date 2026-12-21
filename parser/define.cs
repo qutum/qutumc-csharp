@@ -43,12 +43,15 @@ global using Nord = ushort;
 global using Nordx = qutum.parser.X<ushort>;
 // stack index
 global using Stax = qutum.parser.X<qutum.parser.Stack<char, qutum.parser.SyntStr>>;
+// unit index
+global using Unitx = qutum.parser.X<qutum.parser.XUnit>;
 
 namespace qutum.parser;
 
 public struct XWad { }
 public struct XAlt { }
 public struct XAltCon { }
+public struct XUnit { }
 struct XItem { }
 
 public enum WadOk : int
@@ -140,9 +143,8 @@ public static class ByteSet
 		public readonly int size => set.Length;
 		public readonly ReadOnlySpan<char> Span => set.Span;
 		public readonly IEnumerator<char> GetEnumerator()
-		{
-			for (var x = 0; x < set.Length; x++) yield return set.Span[x];
-		}
+		{ for (var x = 0; x < set.Length; x++) yield return set.Span[x]; }
+		public override readonly string ToString() => new(set.Span);
 	}
 
 	public static string Esc<K>(K k)

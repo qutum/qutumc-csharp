@@ -58,7 +58,7 @@ public partial class Lexier<K> : Lexers<Lexi<K>> where K : struct
 	Arr<X<Lexi<K>>, Lexi<K>, X1> lexs = [];
 	public List1<int, Lexi<K>> errs = []; // { error lexi }: not null, error in lexs: null
 
-	public Lexier(LerUnit<K> New) => wad = new(New);
+	public Lexier(LexerNew<K> New) => wad = new(New);
 	public Lexier<K> Use(Lexers<byte> read) { lexs.Clear(); errs?.Clear(); wad.Use(read); return this; }
 	public void Dispose() => wad.Dispose();
 
@@ -92,19 +92,24 @@ public partial class Lexier<K> : Lexers<Lexi<K>> where K : struct
 }
 
 // each unit is just before next byte or after latest byte of wad
-public sealed partial class LerUnit<K> where K : struct
+sealed partial class LerUnit<K> where K : struct
 {
-	internal int index;
+	internal Unitx x;
 	internal K key;
 	internal Wadx wad; // first is 1
 	internal int prez; // count bytes which next[byte] are this unit
-	internal LerUnit<K>[] next; // [next unit of byte], byte >= 128: [128]
-	internal LerUnit<K> go; // when next==null or next[byte]==null or backward
-							// go.next != null, go to begin: eor or error
+	internal Unitx[] next; // [next unit of byte], byte >= 128: [128]
+	internal Unitx go; // when next==null or next[byte].no or backward
+					   // go.next != null, go to begin: eor or error
 	internal EX<UnitHow, Bytex> how; // match: -1, mismatch to error: -3, mismatch to backward bytes: >=0
 									 // no backward cross wads nor duplicate bytes
 
-	internal LerUnit(ref int index) => this.index = ++index;
+	internal LerUnit(List1<Unitx, LerUnit<K>> us) { us.Ad(this); x = us.to; }
+}
+
+public struct LexerNew<K>() where K : struct
+{
+	internal List1<Unitx, LerUnit<K>> us;
 }
 
 /// <summary>lexic wad parser; K for lexic key i.e lexeme</summary>
@@ -112,7 +117,7 @@ public partial class LerWad<K, R> :
 	Lexer<(K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj)>
 	where K : struct where R : Lexers<byte>
 {
-	readonly LerUnit<K> begin;
+	readonly List1<Unitx, LerUnit<K>> us;
 	public R read;
 	Buf<Bytex, byte, X1> bs = new(LexGram<K>.Alt.ConBytez + 1); // { latest bytes }
 	LerUnit<K> u;
@@ -120,7 +125,7 @@ public partial class LerWad<K, R> :
 	Bytex lon;
 	(K key, Wadx wad, EX<WadOk, int> ok, bool end, BytexJ wj, BytexJ lj) wad;
 
-	public LerWad(LerUnit<K> New) => begin = New;
+	public LerWad(LexerNew<K> New) => us = New.us;
 	public virtual LerWad<K, R> Use(R read)
 	{
 		this.read = read; bs.Clear();
@@ -135,37 +140,37 @@ public partial class LerWad<K, R> :
 	{
 		if (wad.ok.Is(WadOk.eor))
 			return false;
-		u = wad.end ? begin : u.go;
+		u = wad.end ? us.head : us[u.go];
 		wj.on = wj.to + 1;
 		for (; ; ) {
 			if (wj.to >= bs.to)
 				if (read.MoveNext())
 					bs.Ad(read.Current);
-				else if (u == begin || wad.ok.Is(WadOk.errEor)) { // eor and lexi end
+				else if (u == us.head || wad.ok.Is(WadOk.errEor)) { // eor and lexi end
 					wad = (default, Wadx.Z, WadOk.eor, end: true, wj, wj);
 					return true;
 				}
 				else // eor but lexi not end
 					break;
 			byte b = bs[wj.to + 1];
-			if (u.next[b < 128 ? b : 128] is not LerUnit<K> n) // one byte by one, even for utf
+			if (u.next[b < 128 ? b : 128] is var n && n.no) // one byte by one, even for utf
 				break;
-			u = n; ++wj.to;
+			u = us[n]; ++wj.to;
 			if (u.next == null)
 				break;
 		}
 		if (u.how.X(out var x)) { // failed to greedy
-			wj /= x; u = u.go; // backward bytes directly
+			wj /= x; u = us[u.go]; // backward bytes directly
 		}
 		if (u.how.Is(UnitHow.match)) // match a wad
 			wad = (u.key, u.wad,
 				WadOk.ok,
-				end: u.go == begin,
+				end: u.go == us.on,
 				wj, (lon = u.wad == 1 ? wj.on : lon, wj.to));
 		else { // error wad
 			wad = (u.key, u.wad,
 				wj.to >= bs.to ? WadOk.errEor : bs[wj.to + 1],
-				end: u.go == begin,
+				end: u.go == us.on,
 				wj, (lon = u.wad == 1 ? wj.on : lon, wj.to));
 			++wj.to; // shift a byte
 		}

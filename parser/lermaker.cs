@@ -61,13 +61,12 @@ public partial class LexGram<K> where K : struct
 
 public partial class LerMaker<K> where K : struct
 {
-	int index;
+	readonly List1<Unitx, LerUnit<K>> units = new();
 	// { null, begin unit of wad 1, first unit of next wad, ..., begin unit for lexi end }
-	Arr<Wadx, LerUnit<K>, X0> firsts;
+	Arr<Wadx, Unitx, X0> firsts;
 	// { null, each wad: { alts last units having next }, ... }
-	Arr<Wadx, List<LerUnit<K>>, X0> lasts;
-	Arr<int, LerUnit<K>, X1> backs = [];
-	readonly LerUnit<K> begin;
+	Arr<Wadx, List<Unitx>, X0> lasts;
+	Arr<int, Unitx, X1> backs = [];
 
 	public LerMaker(LexGram<K> grammar, bool dumper = false)
 	{
@@ -75,18 +74,18 @@ public partial class LerMaker<K> where K : struct
 			throw new("No product");
 		if (dumper)
 			grammar.Dumper();
-		begin = new LerUnit<K>(ref index);
+		_ = new LerUnit<K>(units);
 		// build prod
 		foreach (var prod in grammar.prods) {
 			var k = prod.key;
 			if (prod.nil)
 				throw new($"No wad in {k}");
 			// build first units
-			firsts = new([null, begin,
-				..prod.Each().Skip(1).Select(w => new LerUnit<K>(ref index) { key = k, wad = w.x }),
-				begin]);
+			firsts = new([Unitx.Z, units.on,
+				..prod.Each().Skip(1).Select(w => new LerUnit<K>(units) { key = k, wad = w.x }.x),
+				units.on]);
 			foreach (var (wad, wx) in prod.Each()) {
-				var first = firsts[wx];
+				var first = units[firsts[wx]];
 				if (wad.nil)
 					throw new($"No altern in {Kw(k, wx)}");
 				if (wad.head.nil) // empty alt for option wad
@@ -102,15 +101,15 @@ public partial class LerMaker<K> where K : struct
 					if (wx == 1)
 						throw new($"Redo first wad {Kw(k)}");
 					else
-						(first.go, first.how) = (first, UnitHow.mismatch);
+						(first.go, first.how) = (first.x, UnitHow.mismatch);
 				else // no backward cross wads
-					(first.go, first.how) = (begin, UnitHow.mismatch);
+					(first.go, first.how) = (units.on, UnitHow.mismatch);
 			}
 			Wad(prod, k);
 		}
 		foreach (var u in backs)
 			Back(u);
-		if (dumper) Dumper(begin, "");
+		if (dumper) Dumper(units, units.on, "");
 	}
 
 	void Wad(LexGram<K>.Prod prod, K k)
@@ -130,24 +129,24 @@ public partial class LerMaker<K> where K : struct
 				var ok = !alt.loop ? firsts[wx + 1] // go for match
 					: wx > prod.on ? u
 					: throw new($"Can not loop first wad {Kw(k)}.{ax}");
-				var dup = wad.redo ? u : begin; // error for repeat
+				var dup = wad.redo ? u : units.on; // error for repeat
 				var bx = Bytex.Z; // build units from contents
 				foreach (var c in alt) {
 					for (int x = 0; x < c.str.Length; x++)
-						Byte(c.str.AsMemory(x, 1), ref u, k, wx, ++bx >= bz,
-							ok, c.dup && x == c.str.Length - 1 ? dup : null);
+						u = Byte(c.str.AsMemory(x, 1), u, k, wx, ++bx >= bz,
+							ok, c.dup && x == c.str.Length - 1 ? dup : Unitx.Z);
 					if (c.one.size > 0)
-						Byte(c.one, ref u, k, wx, ++bx >= bz, ok, c.dup ? dup : null);
+						u = Byte(c.one, u, k, wx, ++bx >= bz, ok, c.dup ? dup : Unitx.Z);
 				}
-				if (u.next != null)
+				if (units[u].next != null)
 					lasts[wx].Add(u); // alt last unit having next
 			}
-			var first = firsts[wx];
+			var first = units[firsts[wx]];
 			if (lasts[wx - 1] != null)
 				for (int b = 0; b <= 128; b++) {
-					if (first.next[b] == null) continue;
+					if (first.next[b].no) continue;
 					for (var wy = wx - 1; lasts[wy] != null; wy--)
-						if (lasts[wy].Any(last => last.next[b] != null))
+						if (lasts[wy].Any(last => units[last].next[b].yes))
 							throw new($"{Kw(k, wx)} and {Kw(k, wy)} clash over dup");
 				}
 			if (wad.head.any)
@@ -155,43 +154,46 @@ public partial class LerMaker<K> where K : struct
 		}
 	}
 
-	void Byte(ByteSet.One bs, ref LerUnit<K> u, K k, Wadx wx, bool end, LerUnit<K> ok, LerUnit<K> dup)
+	Unitx Byte(ByteSet.One bs, Unitx u, K k, Wadx wx, bool end, Unitx ok, Unitx dup)
 	{
 		// buid next
-		LerUnit<K> go; EX<UnitHow, Bytex> how;
+		Unitx go; EX<UnitHow, Bytex> how;
 		if (end) // is last byte of alt
 			(go, how) = (ok, UnitHow.match); // match wad
-		else if (dup != null) // inside duplicate bytes
+		else if (dup.yes) // inside duplicate bytes
 			(go, how) = (dup, UnitHow.mismatch); // mismatch to error
 		else
 			(go, how) = (u, Bytex.Z); // mismatch to backward
-		var next = Next(k, wx, u, bs.Span, go, how, false);
-		if (dup != null)
+		var next = Next(k, wx, units[u], bs.Span, go, how, false);
+		if (dup.yes)
 			Next(k, wx, next, bs.Span, go, how, true);
-		u = next;
+		return next.x;
 	}
 
 	LerUnit<K> Next(K k, Wadx wx, LerUnit<K> u, ReadOnlySpan<char> bs,
-		LerUnit<K> go, EX<UnitHow, Bytex> how, bool dup)
+		Unitx go, EX<UnitHow, Bytex> how, bool dup)
 	{
-		LerUnit<K> n = u.next?[bs[0]];
+		LerUnit<K> n = null;
 		if (u.next == null)
-			u.next = new LerUnit<K>[129];
-		else
+			u.next ??= new Unitx[129];
+		else {
+			if (u.next[bs[0]] is var nx && nx.yes)
+				n = units[nx];
 			// all exist nexts must be the same
 			for (int x = 1; x < bs.Length; x++)
-				if (u.next[bs[x]] != n)
-					throw new($"Prefix '{bs[x]}' of {Kw(k, wx)} and {Kw(n ?? u.next[bs[x]])}"
+				if (u.next[bs[x]] != nx)
+					throw new($"Prefix '{bs[x]}' of {Kw(k, wx)} and {Kw(n ?? units[u.next[bs[x]]])}"
 						+ " must be the same or distinct");
+		}
 		if (n == null) {
 			n = dup ? u // duplicate bytes
-				: new LerUnit<K>(ref index) { key = k, wad = wx, prez = bs.Length, go = go, how = how };
+				: new LerUnit<K>(units) { key = k, wad = wx, prez = bs.Length, go = go, how = how };
 			for (int x = 0; x < bs.Length; x++)
-				u.next[bs[x]] = n;
+				u.next[bs[x]] = n.x;
 			if (dup && u.how.Is(UnitHow.match) && how.Is(UnitHow.mismatch))
 				throw new($"{Kw(k, wx)} and {Kw(u)} clash over byte dup");
 			if (!dup && n.how.no)
-				backs.Ad(n);
+				backs.Ad(n.x);
 		}
 		// next exist
 		else if (n.prez != bs.Length) // all already nexts must be the same
@@ -204,7 +206,7 @@ public partial class LerMaker<K> where K : struct
 		return n;
 	}
 
-	static void How(K k, Wadx wx, LerUnit<K> n, LerUnit<K> go, EX<UnitHow, Bytex> how)
+	static void How(K k, Wadx wx, LerUnit<K> n, Unitx go, EX<UnitHow, Bytex> how)
 	{
 		// both match
 		if (n.how.Is(UnitHow.match) && how.Is(UnitHow.match))
@@ -224,16 +226,17 @@ public partial class LerMaker<K> where K : struct
 		}
 	}
 
-	static (EX<UnitHow, Bytex> how, LerUnit<K> go) Back(LerUnit<K> u)
+	(EX<UnitHow, Bytex> how, Unitx go) Back(Unitx ux)
 	{
+		var u = units[ux];
 		if (u.how.E(out _, out var x))
-			return (Bytex.l, u);
+			return (Bytex.l, ux);
 		if (x.yes)
 			return (x + 1, u.go);
 		return (u.how, u.go) = Back(u.go);
 	}
 
-	public LerUnit<K> Make() => begin;
+	public LexerNew<K> Make() => new() { us = units };
 
 	static string Kw(LerUnit<K> u) => Kw(u.key, u.wad);
 	static string Kw(K key) => Kw(key, Wadx.l);

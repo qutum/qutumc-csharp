@@ -69,7 +69,7 @@ public partial struct Lexi<K>
 }
 
 [DebuggerDisplay("u{index}: {LerMaker<K>.Kw(this),nq}")]
-public partial class LerUnit<K>
+partial class LerUnit<K>
 {
 }
 
@@ -109,34 +109,34 @@ public partial class LerMaker<K>
 {
 	private static partial string Kw(K key, Wadx wad) => $"{key}.{wad}";
 
-	static void Dumper(LerUnit<K> u, string pre, Dictionary<LerUnit<K>, bool> us = null)
+	static void Dumper(List1<Unitx, LerUnit<K>> us, Unitx ux, string pre, Dictionary<Unitx, bool> xs = null)
 	{
 		using var env = EnvWriter.Use();
-		var usNull = us == null;
-		us ??= [];
-		us[u] = false; // dumped
-		if (u.index == 1)
+		var top = xs == null;
+		xs ??= [];
+		xs[ux] = false; // dumped
+		var u = us[ux];
+		if (u.x == us.on)
 			env.WriteLine($"{nameof(LerUnit<>)}:");
-		env.WriteLine($"{u.index}: {Kw(u)} " + $"{(
+		env.WriteLine($"{u.x}: {Kw(u)} " + $"{(
 			u.how.X(out var x) ? "back" + x : u.how.Is(UnitHow.match) ? "ok" : "err"
-			)}:{u.go.index} < {pre}");
-		if (!us.ContainsKey(u.go))
-			us[u.go] = true; // not dumped yet
+			)}:{u.go} < {pre}");
+		if (!xs.ContainsKey(u.go))
+			xs[u.go] = true; // not dumped yet
 		if (u.next == null)
 			return;
-		foreach (var n in u.next.Where(n => n != null).Distinct()) {
-			var s = u.next.Select((nn, b) => nn != n ? null : ByteSet.Esc((byte)b))
-				.Where(x => x != null);
+		foreach (var n in u.next.Where(n => n.yes).Distinct()) {
+			var s = u.next.Where((nn, _) => nn == n).Select((_, b) => ByteSet.Esc((byte)b));
 			using var _ = EnvWriter.Indent("  ");
-			if (n == u)
+			if (n == u.x)
 				env.WriteLine($"dup < {string.Join(' ', s)}");
 			else
-				Dumper(n, string.Join(' ', s), us);
+				Dumper(us, n, string.Join(' ', s), xs);
 		}
-	Go: if (usNull)
-			foreach (var go in us)
+	Go: if (top)
+			foreach (var go in xs)
 				if (go.Value) {
-					Dumper(go.Key, Kw(go.Key.key, go.Key.wad - 1), us);
+					Dumper(us, go.Key, Kw(us[go.Key].key, us[go.Key].wad - 1), xs);
 					goto Go;
 				}
 	}
