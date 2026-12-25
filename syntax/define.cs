@@ -25,40 +25,6 @@ namespace qutum.syntax;
 using B = ByteSet;
 using One = ByteSet.One;
 
-/*	EXC		!	NOT
-	QUO		"	STR?
-	NUM		#	COM (HASH)
-	DOL		$
-	PER		%	MOD
-	AMP		&	AND
-	APO		'	STR?
-	LP		(	LP
-	RP		)	RP
-	AST		*	MUL
-	PLUS	+	ADD,POSI
-	COM		,	INP
-	HYP		-	SUB,NEGA
-	DOT		.	RUN
-	SLA		/	DIV
-	COL		:
-	SCOL	;
-	LT		<	LT
-	EQ		=	quote
-	GT		>	GT
-	QUE		?
-	AT		@
-	LSB		[	LSB
-	BSLA	\	byte block
-	RSB		]	RSB
-	HAT		^
-	UND		_	NAME
-	BAPO	`	PATH
-	LCB		{	LCB
-	VER		|	OR
-	RCB		}	RCB
-	TIL		~
-*/
-
 public static partial class Util
 {
 	extension(K key)
@@ -210,6 +176,10 @@ public enum Syn : Nord
 	exp, phr, inp, squ,
 }
 
+public class Synt : Synt<N, Synt, Lexi>
+{
+}
+
 public partial class Synter
 {
 	static SynGram<K, N> Grammer => new SynGram<K, N>()
@@ -264,3 +234,37 @@ public partial class Synter
 			[K.LSB, .., N.exp, K.RSB].clash.recover.synt.label("square bracket") // main lex for recovery
 	;
 }
+
+/*	EXC		!	NOT
+	QUO		"	STR?
+	NUM		#	COM (HASH)
+	DOL		$
+	PER		%	MOD
+	AMP		&	AND
+	APO		'	STR?
+	LP		(	LP
+	RP		)	RP
+	AST		*	MUL
+	PLUS	+	ADD,POSI
+	COM		,	INP
+	HYP		-	SUB,NEGA
+	DOT		.	RUN
+	SLA		/	DIV
+	COL		:
+	SCOL	;
+	LT		<	LT
+	EQ		=	quote
+	GT		>	GT
+	QUE		?
+	AT		@
+	LSB		[	LSB
+	BSLA	\	byte block
+	RSB		]	RSB
+	HAT		^
+	UND		_	NAME
+	BAPO	`	PATH
+	LCB		{	LCB
+	VER		|	OR
+	RCB		}	RCB
+	TIL		~
+*/

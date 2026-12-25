@@ -6,10 +6,6 @@
 //
 namespace qutum.syntax;
 
-public class Synt : Synt<N, Synt, Lexi>
-{
-}
-
 public sealed partial class Synter : Synter<K, N, Synt, Lexier>
 {
 	static Synter()

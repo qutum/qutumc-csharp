@@ -25,7 +25,7 @@ public sealed partial class Lexier : Lexers<Lexi>
 	public Lexier Use(Lexers<byte> read)
 	{
 		var bz = (Lexix)(dump ? 65536 : 8);
-		E.lexs = bz != E.lexs.bufSize ? new(bz) : E.lexs.Clear();
+		if (bz != E.lexs.bufSize) E.lexs = new(bz); else E.lexs.Clear();
 		inds.Clear(); inds.Ad(Bytex.Z);
 		lexs.Clear(); Add(K.IND, default, inds.head); // whole read is indent 0
 		blanks?.Clear(); errs?.Clear();
@@ -43,7 +43,7 @@ public sealed partial class Lexier : Lexers<Lexi>
 
 	public bool MoveNext()
 	{
-		if (To.LessInc(lexs.to)) return true;
+		if (To.IncTo(lexs.to)) return true;
 		var via = lexs.via;
 		while (lexs.via <= via && E.Each(out var ok) is var (key, j, info) && ok)
 			switch (key) {
@@ -62,7 +62,7 @@ public sealed partial class Lexier : Lexers<Lexi>
 				Lexi(key, j, info);
 				break;
 			}
-		return To.LessInc(lexs.to);
+		return To.IncTo(lexs.to);
 	}
 
 	void Add(K key, BytexJ j, object info) => lexs.Ad(new() { key = key, j = j, info = info });
@@ -110,7 +110,7 @@ public sealed partial class Lexier : Lexers<Lexi>
 		inds.Jot((1, inds.to)).BinFind(ind + IndMin, out int x); x++; // add half width
 		var col = ind - inds[x - 1];
 		// for x <= y <= inds.to, drop these indents
-		for (var y = inds.to; x <= y; y = inds.Less(1).to)
+		for (int y; x <= (y = inds.to); inds.Less(1))
 			if (x < y || col < IndrMin)
 				Add(inds[y] - inds[y - 1] < IndrMin ? K.DED : K.DEDR, (j.on, ^0), inds[y]);
 			else { // indent-right remains
@@ -172,7 +172,7 @@ sealed class LerEach : LerWad<K, LerLine<byte, Lexi>>
 				Error(key, wj, ok.X(out var b) ? (char)b : null);
 			}
 		}
-		if (!(yes = to.LessInc(lexs.to)))
+		if (!(yes = to.IncTo(lexs.to)))
 			return default;
 		left = lexs[to - 1];
 		right = to + 1 <= lexs.to ? lexs[to + 1] : default;
@@ -484,7 +484,7 @@ public static partial class Util
 {
 	public static IEnumerable<K> GroupEach(this K aim, bool kinds = false)
 	{
-		BitSet<int> ks = default;
+		BitSet<int> ks = new();
 		if (kinds) ks.Use(16);
 		foreach (var key in Enum.GetValues<K>())
 			if (key.InGroupAll(aim)) {

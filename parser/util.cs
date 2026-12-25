@@ -6,138 +6,187 @@
 //
 namespace qutum.parser;
 
+/// <summary>enum or typed index, enum should &lt; 0, index should >= 0;
+/// TE: enum, TX: typed index or int</summary>
 public readonly partial struct EX<TE, TX>
 	where TE : Enum where TX : IUnaryPlusOperators<TX, int>, IAdditionOperators<TX, int, TX>
 {
+	/// <summary>&lt; 0: enum, >=0: index</summary>
 	readonly int i;
 
 	private EX(TE e) => i = (int)(ValueType)e;
 	private EX(TX x) => i = +x;
+	/// <summary>save enum &lt; 0 (>= 0 become index)</summary>
 	public static implicit operator EX<TE, TX>(TE e) => new(e);
+	/// <summary>save index >= 0 (&lt; 0 become enum)</summary>
 	public static implicit operator EX<TE, TX>(TX x) => new(x);
 
+	/// <returns>!= 0</returns>
 	public bool yes => i != 0;
+	/// <returns>== 0</returns>
 	public bool no => i == 0;
+	/// <returns>true and out the enum if this &lt; 0, or false and out enum 0</returns>
 	public bool E(out TE e) => i < 0 ? true._(e = (TE)(object)i) : false._(e = default);
+	/// <returns>true and out the index if this >= 0, or false and out index 0</returns>
 	public bool X(out TX x) => i >= 0 ? true._(x = default(TX) + i) : false._(x = default);
+	/// <returns>true and out the enum and index 0 if this &lt; 0,
+	/// or false and out enum 0 and the index</returns>
 	public bool E(out TE e, out TX x) => i < 0 ? true._(e = (TE)(object)i, x = default)
 												: false._(x = default(TX) + i, e = default);
+	/// <returns>true and out the index and enum 0 if this >= 0,
+	/// or false and out index 0 and the enum</returns>
 	public bool X(out TX x, out TE e) => i >= 0 ? true._(x = default(TX) + i, e = default)
 												: false._(e = (TE)(object)i, x = default);
+	/// <returns>this == the enum even if >= 0</returns>
 	public bool Is(TE e) => i == (int)(ValueType)e;
+	/// <returns>this == the index even if &lt; 0</returns>
 	public bool Is(TX x) => i == +x;
+	/// <summary>load enum even if >= 0</summary>
 	public static explicit operator TE(EX<TE, TX> ex) => (TE)(object)ex.i;
+	/// <summary>load index even if &lt; 0</summary>
 	public static explicit operator TX(EX<TE, TX> ex) => default(TX) + ex.i;
 }
 
+/// <summary>A typed index or B typed index, both should > 0;
+/// A: typed index, B: typed index, one int allowed</summary>
 public readonly partial struct XX<A, B>
 	where A : IUnaryPlusOperators<A, int>, IAdditionOperators<A, int, A>
 	where B : IUnaryPlusOperators<B, int>, IAdditionOperators<B, int, B>
 {
+	/// <summary>> 0: A index, &lt; 0: -(B index), 0: no</summary>
 	readonly int i;
 
 	private XX(A a) => i = +a;
 	private XX(B b) => i = -+b;
+	/// <summary>save A index > 0 (&lt; 0 become B index)</summary>
 	public static implicit operator XX<A, B>(A a) => new(a);
+	/// <summary>save -(B index > 0) (&lt; 0 becomd A index)</summary>
 	public static implicit operator XX<A, B>(B b) => new(b);
 
+	/// <returns>!= 0</returns>
 	public bool yes => i != 0;
+	/// <returns>== 0</returns>
 	public bool no => i == 0;
+	/// <returns>true and out the A index if this > 0, or false and out 0</returns>
 	public bool X(out A a) => i > 0 ? true._(a = default(A) + i) : false._(a = default);
+	/// <returns>true and out the B index if -this > 0, or false and out 0</returns>
 	public bool X(out B b) => i < 0 ? true._(b = default(B) + -i) : false._(b = default);
+	/// <returns>true and out the A index and B index 0 if this > 0,
+	/// or false and out A index 0 and the B index</returns>
 	public bool X(out A a, out B b) => i > 0 ? true._(a = default(A) + i, b = default)
 											: false._(b = default(B) + -i, a = default);
+	/// <returns>true and out the B index and A index 0 if -this > 0,
+	/// or false and out B index 0 and the A index</returns>
 	public bool X(out B b, out A a) => i < 0 ? true._(b = default(B) + -i, a = default)
 											: false._(a = default(A) + i, b = default);
+	/// <returns>this == the A index even if &lt;= 0</returns>
 	public bool Is(A a) => i == +a;
+	/// <returns>-this == the B index even if &lt;= 0</returns>
 	public bool Is(B b) => i == -+b;
+	/// <summary>load A index even if &lt;= 0</summary>
 	public static explicit operator A(XX<A, B> xx) => default(A) + xx.i;
+	/// <summary>load B index even if &lt;= 0</summary>
 	public static explicit operator B(XX<A, B> xx) => default(B) + -xx.i;
 }
 
 public static partial class Util
 {
+	/// <returns>bool ignoring other arguments</returns>
 	public static bool _<A>(this bool ok, A _) => ok;
+	/// <returns>bool ignoring other arguments</returns>
 	public static bool _<A, B>(this bool ok, A _, B __) => ok;
+	/// <returns>bool ignoring other arguments</returns>
 	public static bool _<A, B, C>(this bool ok, A _, B __, C ___) => ok;
 
+	/// <returns>x >= 0, or throw an exception</returns>
 	public static int zpos<X>(this X x) where X : IUnaryPlusOperators<X, int> => (int)checked((uint)+x);
+	/// <returns>the minimum of a and b</returns>
 	public static X Min<X>(this X a, X b) where X : IUnaryPlusOperators<X, int>
 			=> +a < +b ? a : b;
+	/// <returns>the maximum of a and b</returns>
 	public static X<_> Max<_>(this X<_> a, X<_> b) => a < b ? b : a;
-	/// <summary>if x &lt; z then ++x, may == z</summary><returns>out x &lt; z</returns>
-	public static bool IncLess<X>(this ref X x, X z)
+	/// <summary>if x &lt; to then ++x, so x may == to, return if x increased</summary>
+	public static bool IncTo<X>(this ref X x, X to)
 		where X : struct, IAdditionOperators<X, int, X>, IComparisonOperators<X, X, bool>
-		=> x < z && (x += 1) < z;
-	/// <summary>if x &lt; max then ++x, may ==max</summary><returns>if x increased</returns>
-	public static bool LessInc<X>(this ref X x, X max)
+		=> x < to && true._(x += 1);
+	/// <summary>if x &lt; via then ++x, so x may == via, return out x &lt; via</summary>
+	public static bool IncVia<X>(this ref X x, X via)
 		where X : struct, IAdditionOperators<X, int, X>, IComparisonOperators<X, X, bool>
-		=> x < max && true._(x += 1);
-
-	public static bool Adds<D>(this ISet<D> s, IEnumerable<D> add)
-	{
-		if (add == null) return false;
-		var z = s.Count; s.UnionWith(add); return s.Count > z;
-	}
+		=> x < via && (x += 1) < via;
 
 	extension<D>(IEnumerable<D> s)
 	{
-		/// <summary>enumerate data, '<see cref="on"/>' based index</summary>
+		/// <summary>enumerate data, the <see cref="on"/> based index</summary>
 		public IEnumerable<(D d, int x)> Each(int on = 0)
 		{
 			foreach (var d in s) yield return (d, on++);
 		}
-		/// <summary>enumerate data, <see cref="On"/> based index</summary>
+		/// <summary>enumerate data, the <see cref="On"/> based index</summary>
 		public IEnumerator<(D d, X<D> x)> Each<On>() where On : Const
 		{
 			X<D> x = On.X<X<D>>();
 			foreach (var d in s) yield return (d, x++);
 		}
-
+		/// <summary>convert data to dictionary, data as key,
+		/// call 'value' with data and exist value to set new value</summary>
 		public Dictionary<D, V> ToDict<V>(Func<D, V, V> value)
 		{
 			var kv = new Dictionary<D, V>();
-			foreach (var d in s)
-				kv[d] = kv.TryGetValue(d, out var v) ? value(d, v) : value(d, default);
+			foreach (var d in s) {
+				kv.TryGetValue(d, out var v); kv[d] = value(d, v);
+			}
 			return kv;
 		}
+		/// <summary>convert data to dictionary, call 'key' with data to get key,
+		/// call 'value' with key and exist value to set new value</summary>
 		public Dictionary<K, V> ToDict<K, V>(Func<D, K> key, Func<K, V, V> value)
 		{
 			var kv = new Dictionary<K, V>();
 			foreach (var d in s) {
-				var k = key(d);
-				kv[k] = kv.TryGetValue(k, out var v) ? value(k, v) : value(k, default);
+				var k = key(d); kv.TryGetValue(k, out var v); kv[k] = value(k, v);
 			}
 			return kv;
 		}
+		/// <summary>convert data to dictionary that count number of each data</summary>
 		public Dictionary<D, int> ToCount() => s.ToDict<D, int>((d, z) => z + 1);
 	}
-
 	extension<D>(IEnumerable<D> s) where D : struct
 	{
-		/// <summary>enumerate data, append null if data is empty</summary>
+		/// <summary>enumerate data, append null if no data</summary>
 		public IEnumerable<D?> May()
 		{
-			bool no = true;
-			foreach (var d in s) { no = false; yield return d; }
-			if (no) yield return null;
+			var S = s.GetEnumerator();
+			if (!S.MoveNext()) { yield return null; yield break; }
+			do yield return S.Current; while (S.MoveNext());
 		}
-		/// <returns>head of checked data, or null</returns>
+		/// <returns>head of data passed check, or null if no data passed</returns>
 		public D? Head(Func<D, bool> If)
 		{
 			foreach (var d in s) if (If(d)) return d;
 			return null;
 		}
 	}
+	/// <summary>enumerate data, add to the set, return if any data added</summary>
+	public static bool Adds<D>(this ISet<D> s, IEnumerable<D> add)
+	{
+		if (add == null) return false;
+		var z = s.Count; s.UnionWith(add); return s.Count > z;
+	}
 }
 
+/// <summary><see cref="IEnumerable{}"/>, default <see cref="IEnumerable"/> methods</summary>
 public interface IEnum<out D> : IEnumerable<D> where D : allows ref struct
 {
+	/// <summary>default <see cref="IEnumerable.GetEnumerator"/>,
+	/// call <see cref="IEnumerable{}.GetEnumerator"/></summary>
 	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
+/// <summary><see cref="IEnumerator{}"/>, default <see cref="IEnumerator"/> methods</summary>
 public interface IEnumer<out D> : IEnumerator<D>
 {
+	/// <summary>default <see cref="IEnumerator.Current"/>, call <see cref="IEnumerator{}.Current"/></summary>
 	object IEnumerator.Current => Current;
+	/// <summary>default <see cref="IEnumerator.Reset"/>, throw an exception</summary>
 	void IEnumerator.Reset() => throw new NotSupportedException();
 }
 
@@ -146,20 +195,20 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 {
 	/// <summary>parent node; if null, this is root or one root of forest</summary>
 	public T up;
-	/// <summary>previous sibling node.
-	/// if not null: prev.next == this, if null and up not null: up.head == this</summary>
+	/// <summary>previous sibling node; if not null: prev.next == this;
+	/// if null and up not null: up.head == this</summary>
 	public T prev;
-	/// <summary>next sibling node.
-	/// if not null: next.prev == this, if null and up not null: up.tail == this</summary>
+	/// <summary>next sibling node; if not null: next.prev == this;
+	/// if null and up not null: up.tail == this</summary>
 	public T next;
-	/// <summary>head of sub nodes.
-	/// if not null: head.up == this && head.prev == null && tail != null, if null: tail == null</summary>
+	/// <summary>head of sub nodes; if null: tail == null;
+	/// if not null: head.up == this && head.prev == null && tail != null </summary>
 	public T head;
-	/// <summary>tail of sub nodes.
-	/// if not null: tail.up == this && tail.next == null && head != null, if null: head == null</summary>
+	/// <summary>tail of sub nodes; if null: head == null;
+	/// if not null: tail.up == this && tail.next == null && head != null</summary>
 	public T tail;
 
-	/// <returns>the most prev sibling; if up not null: == up.head</returns>
+	/// <returns>the most previous sibling, also up.head if up not null</returns>
 	public T First()
 	{
 		if (up != null)
@@ -169,7 +218,7 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 			t = t.prev;
 		return t;
 	}
-	/// <returns>the most next sibling; if up not null: == up.tail</returns>
+	/// <returns>the most next sibling, also up.tail if up not null</returns>
 	public T Last()
 	{
 		if (up != null)
@@ -180,8 +229,8 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		return t;
 	}
 
-	/// <summary>cut this from up and siblings, to be a single root
-	/// </summary><returns>this</returns>
+	/// <summary>cut this from up and siblings, to be a single root</summary>
+	/// <returns>this</returns>
 	public T Cut(bool keepLink = false)
 	{
 		if (prev == null)
@@ -195,8 +244,8 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		return (T)this;
 	}
 
-	/// <summary>append t and all siblings after this.Last; this must be root, t must be first root
-	/// </summary><returns>this</returns>
+	/// <summary>append t and all siblings after this.Last; this must be root, t must be first root</summary>
+	/// <returns>this</returns>
 	public T Append(T t)
 	{
 		if (t == null)
@@ -205,8 +254,8 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		(t.prev = Last()).next = t;
 		return (T)this;
 	}
-	/// <summary>cut all t subs from t, append them after this.Last; this must be root
-	/// </summary><returns>this</returns>
+	/// <summary>cut all t subs from t, append them after this.Last; this must be root</summary>
+	/// <returns>this</returns>
 	public T AppendSubOf(T t)
 	{
 		if (t?.head == null)
@@ -220,8 +269,8 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		return (T)this;
 	}
 
-	/// <summary>add t and all siblings after this.tail; t must be first root
-	/// </summary><returns>this</returns>
+	/// <summary>add t and all siblings after this.tail; t must be first root</summary>
+	/// <returns>this</returns>
 	public T Add(T t)
 	{
 		if (t == null)
@@ -237,8 +286,8 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		tail = end;
 		return (T)this;
 	}
-	/// <summary>add t and all siblings before this.head; t must be first root
-	/// </summary><returns>this</returns>
+	/// <summary>add t and all siblings before this.head; t must be first root</summary>
+	/// <returns>this</returns>
 	public T HeadAdd(T t)
 	{
 		if (t == null)
@@ -254,8 +303,8 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 		head = t;
 		return (T)this;
 	}
-	/// <summary>cut all t subs from t, add them after this.tail
-	/// </summary><returns>this</returns>
+	/// <summary>cut all t subs from t, add them after this.tail</summary>
+	/// <returns>this</returns>
 	public T AddSubOf(T t)
 	{
 		if (t?.head == null)
@@ -279,82 +328,105 @@ public partial class Tree<T> : IEnum<T> where T : Tree<T>
 	}
 }
 
-// 0 based bit set
-public struct BitSet<X> : IJot<X>, IEnum<X>
+/// <summary>bit set of 0 based typed indexes; X: typed index or int</summary>
+public struct BitSet<X>() : IJot<X>, IEnum<X>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X>
 {
-	ulong[] bits;
+	/// <summary>one bit one index, [0] for 0 to 63, [1] for 64 to 127...</summary>
+	ulong[] bits = [];
 	public readonly X on => default;
 	public readonly X to => via + -1;
-	public readonly X via => on + (len << 6);
+	/// <summary>extended bits index</summary>
+	public readonly X via => on + (bits.Length << 6);
+	public readonly bool any => bits.Length > 0;
+	public readonly bool nil => bits.Length == 0;
 	public readonly X size => via;
-	public readonly bool any => len > 0;
-	public readonly bool nil => len == 0;
 	public readonly Jot<X> jot => (on, to);
-	readonly int len => bits?.Length ?? 0;
-	public override readonly int GetHashCode() => HashCode.Combine(bits?[0] ?? 0, bits?[^1] ?? 0);
+	/// <returns>if bit x is 1</returns>
 	public readonly bool this[X x] => (bits[+x >> 6] & 1UL << (+x & 63)) != 0;
 
-	public BitSet<X> Use(X via) { bits ??= new ulong[(+via + 63) >> 6]; return this; }
+	/// <summary>extend bits for index [0,via), extended bits are 0, size may > via</summary>
+	public BitSet<X> Use(X via)
+	{
+		var n = (+via + 63) >> 6;
+		if (n > bits.Length) Array.Resize(ref bits, n);
+		return this;
+	}
+	/// <summary>set bit x to 1</summary>
 	public readonly BitSet<X> Yes(X x) { bits[+x >> 6] |= 1UL << (+x & 63); return this; }
+	/// <summary>new bitset, <see cref="Use"/> with via, then <see cref="Yes"/> with x</summary>
+	public static BitSet<X> One(X via, X x) => new BitSet<X>().Use(via).Yes(x);
+
+	/// <summary>for each 1 bit of s, set this bits to 1</summary>
 	public readonly bool Or(BitSet<X> s)
 	{
 		if (bits == s.bits) return false;
 		var more = false;
-		for (int z = s.len, x = 0; x < z; x++)
+		for (int x = 0; x < s.bits.Length; x++)
 			more |= bits[x] != (bits[x] |= s.bits[x]);
 		return more;
 	}
+	/// <summary>for each index of s, set this bits to 1</summary>
 	public readonly BitSet<X> Or(IEnumerable<X> s)
 	{
 		foreach (var x in s ?? []) Yes(x);
 		return this;
 	}
-	public readonly BitSet<X> NewOr(BitSet<X> s, bool may = false)
+	/// <summary>new bitset, for each 1 bit of this and s, set new bits to 1</summary>
+	public readonly BitSet<X> NewOr(BitSet<X> s)
 	{
-		var p = bits; var q = s.bits; int m = len, n = s.len;
-		if (may ? p == q || n == 0 : m == 0 && n == 0)
-			return this;
+		var p = bits; var q = s.bits; int m = p.Length, n = q.Length;
+		if (m == 0 && n == 0) return this;
+		if (p == q) return new() { bits = (ulong[])p.Clone() };
 		if (m > n)
 			(p, q, m, n) = (q, p, n, m);
 		BitSet<X> copy = new() { bits = new ulong[n] };
 		for (var x = 0; x < m; x++)
 			copy.bits[x] = p[x] | q[x];
-		for (var x = m; x < n; x++)
-			copy.bits[x] = q[x];
+		Array.Copy(q, m, copy.bits, m, n - m);
 		return copy;
 	}
+
+	/// <returns>if 1 bits of this and s are the same</returns>
 	public readonly bool Same(BitSet<X> s)
 	{
 		if (bits == s.bits) return true;
-		if (len != s.len) return false;
+		if (bits.Length != s.bits.Length) return false;
 		for (var x = 0; x < bits.Length; x++)
 			if (bits[x] != s.bits[x])
 				return false;
 		return true;
 	}
-	public static BitSet<X> One(X via, X x) => new BitSet<X>().Use(via).Yes(x);
-
-	public readonly X Min()
+	/// <returns>true and out the minimum 1 bits index, or false and out int.MaxValue if no 1 bit</returns>
+	public readonly bool Min(out X min)
 	{
 		for (int x = 0, y = 0; x < bits.Length; x++, y = 0)
 			for (ulong b = bits[x]; b != 0; b >>= 1, y++)
-				if ((b & 1ul) != 0) return default(X) + (x << 6 | y);
-		return default(X) + int.MaxValue;
+				if ((b & 1ul) != 0) return true._(min = default(X) + (x << 6 | y));
+		return false._(min = default(X) + int.MaxValue);
 	}
-	public readonly X Max()
+	/// <returns>the minimum 1 bits index, or throw exception if no 1 bit</summary>
+	public readonly X Min() => Min(out var min) ? min : throw new KeyNotFoundException();
+	/// <returns>true and out the maximum 1 bits index, or false and out int.MinValue if no 1 bit</returns>
+	public readonly bool Max(out X max)
 	{
-		for (int x = len - 1, y = 63; x >= 0; x--, y = 63)
+		for (int x = bits.Length - 1, y = 63; x >= 0; x--, y = 63)
 			for (ulong b = bits[x]; b != 0; b <<= 1, y--)
-				if ((long)b < 0) return default(X) + (x << 6 | y);
-		return default(X) + int.MinValue;
+				if ((long)b < 0) return true._(max = default(X) + (x << 6 | y));
+		return false._(max = default(X) + int.MinValue);
 	}
+	/// <returns>the maximum 1 bits index, or throw exception if no 1 bit</returns>
+	public readonly X Max() => Max(out var max) ? max : throw new KeyNotFoundException();
+	/// <summary>enumerate 1 bits indexes</summary>
 	public readonly IEnumerator<X> GetEnumerator()
 	{
-		for (int x = 0, y = 0; x < len; x++, y = 0)
+		for (int x = 0, y = 0; x < bits.Length; x++, y = 0)
 			for (ulong b = bits[x]; b != 0; b >>= 1, y++)
 				if ((b & 1ul) != 0) yield return default(X) + (x << 6 | y);
 	}
+
+	public override readonly int GetHashCode()
+		=> bits.Length == 0 ? HashCode.Combine(0) : HashCode.Combine(bits[0], bits[^1]);
 }
 
 public readonly struct StrMake
@@ -495,38 +567,5 @@ public class IndWriter(TextWriter output) : StringWriter, IDisposable
 	protected virtual void Print() => output.Flush();
 
 	public override void WriteLine() { base.WriteLine(); Flush(); }
-	public override void WriteLine(bool value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(char value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(char[] buffer) { base.WriteLine(buffer); Flush(); }
-	public override void WriteLine(char[] buffer, int index, int size)
-	{
-		base.WriteLine(buffer, index, size); Flush();
-	}
-	public override void WriteLine(decimal value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(double value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(int value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(long value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(object value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(float value) { base.WriteLine(value); Flush(); }
 	public override void WriteLine(string value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(string format, object arg0)
-	{
-		base.WriteLine(format, arg0); Flush();
-	}
-	public override void WriteLine(string format, object arg0, object arg1)
-	{
-		base.WriteLine(format, arg0, arg1); Flush();
-	}
-	public override void WriteLine(string format, object arg0, object arg1, object arg2)
-	{
-		base.WriteLine(format, arg0, arg1, arg2); Flush();
-	}
-	public override void WriteLine(string format, params ReadOnlySpan<object> arg)
-	{
-		base.WriteLine(format, arg); Flush();
-	}
-	public override void WriteLine(uint value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(ulong value) { base.WriteLine(value); Flush(); }
-	public override void WriteLine(ReadOnlySpan<char> buffer) { base.WriteLine(buffer); Flush(); }
-	public override void WriteLine(StringBuilder value) { base.WriteLine(value); Flush(); }
 }
