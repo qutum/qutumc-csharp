@@ -4,7 +4,7 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-namespace qutum.parser;
+namespace qutum.baser;
 
 /// <summary>typed index, _ for name only, actual value is int</summary>
 public readonly partial struct X<_> : IUnaryPlusOperators<X<_>, int>,

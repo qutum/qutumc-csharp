@@ -5,6 +5,7 @@
 // http://qutum.com  http://qutum.cn
 //
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using qutum.baser;
 using qutum.parser;
 using System;
 using System.Collections.Generic;

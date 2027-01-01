@@ -24,5 +24,9 @@
 		<OutputPath>..\bin\</OutputPath>
 	</PropertyGroup>
 
+	<ItemGroup>
+		<ProjectReference Include="..\baser\baser.csproj" />
+	</ItemGroup>
+
 	<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

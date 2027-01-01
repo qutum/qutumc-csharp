@@ -4,19 +4,20 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
+global using qutum.baser;
 global using qutum.parser;
 global using System;
 global using System.Collections.Generic;
 global using System.Linq;
 global using System.Text;
 //
-global using Wadx = qutum.parser.X<qutum.parser.XWad>;
-global using Bytex = qutum.parser.X<byte>;
-global using BytexJ = qutum.parser.Jot<qutum.parser.X<byte>>;
+global using Wadx = qutum.baser.X<qutum.parser.XWad>;
+global using Bytex = qutum.baser.X<byte>;
+global using BytexJ = qutum.baser.Jot<qutum.baser.X<byte>>;
 global using K = qutum.syntax.Lek;
 global using Kord = char;
 global using Lexi = qutum.parser.Lexi<qutum.syntax.Lek>;
-global using Lexix = qutum.parser.X<qutum.parser.Lexi<qutum.syntax.Lek>>;
+global using Lexix = qutum.baser.X<qutum.parser.Lexi<qutum.syntax.Lek>>;
 global using N = qutum.syntax.Syn;
 global using Nord = ushort;
 

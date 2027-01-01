@@ -4,7 +4,7 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-global using qutum.parser;
+global using qutum.baser;
 global using System;
 global using System.Collections;
 global using System.Collections.Generic;
@@ -16,35 +16,35 @@ global using System.Runtime.InteropServices;
 global using System.Text;
 //
 // wad index
-global using Wadx = qutum.parser.X<qutum.parser.XWad>;
+global using Wadx = qutum.baser.X<qutum.parser.XWad>;
 // alt index
-global using Altx = qutum.parser.X<qutum.parser.XAlt>;
+global using Altx = qutum.baser.X<qutum.parser.XAlt>;
 // alt indexes
-global using AltxS = qutum.parser.BitSet<qutum.parser.X<qutum.parser.XAlt>>;
-global using Bytex = qutum.parser.X<byte>;
-global using BytexJ = qutum.parser.Jot<qutum.parser.X<byte>>;
+global using AltxS = qutum.baser.BitSet<qutum.baser.X<qutum.parser.XAlt>>;
+global using Bytex = qutum.baser.X<byte>;
+global using BytexJ = qutum.baser.Jot<qutum.baser.X<byte>>;
 // alt.con index
-global using Conx = qutum.parser.X<qutum.parser.XAltCon>;
+global using Conx = qutum.baser.X<qutum.parser.XAltCon>;
 // SynForm index
-global using Formx = qutum.parser.X<qutum.parser.SerForm>;
-global using Itemx = qutum.parser.X<qutum.parser.XItem>;
-global using Jot = qutum.parser.Jot<int>;
+global using Formx = qutum.baser.X<qutum.parser.SerForm>;
+global using Itemx = qutum.baser.X<qutum.parser.XItem>;
+global using Jot = qutum.baser.Jot<int>;
 // key ordinal type
 global using Kord = char;
 // key ordinal index
-global using Kordx = qutum.parser.X<char>;
+global using Kordx = qutum.baser.X<char>;
 // key ordinal indexes
-global using KordxS = qutum.parser.BitSet<qutum.parser.X<char>>;
+global using KordxS = qutum.baser.BitSet<qutum.baser.X<char>>;
 // recovery key ordinal index
-global using Krecx = qutum.parser.X<sbyte>;
+global using Krecx = qutum.baser.X<sbyte>;
 // name ordinal type
 global using Nord = ushort;
 // name ordinal index
-global using Nordx = qutum.parser.X<ushort>;
+global using Nordx = qutum.baser.X<ushort>;
 // stack index
-global using Stax = qutum.parser.X<qutum.parser.Stack<char, qutum.parser.SyntStr>>;
+global using Stax = qutum.baser.X<qutum.parser.Stack<char, qutum.parser.SyntStr>>;
 // unit index
-global using Unitx = qutum.parser.X<qutum.parser.XUnit>;
+global using Unitx = qutum.baser.X<qutum.parser.XUnit>;
 
 namespace qutum.parser;
 

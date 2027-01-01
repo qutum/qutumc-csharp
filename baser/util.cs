@@ -4,7 +4,7 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-namespace qutum.parser;
+namespace qutum.baser;
 
 /// <summary>enum or typed index, enum should &lt; 0, index should >= 0;
 /// TE: enum, TX: typed index or int</summary>
@@ -478,6 +478,8 @@ public readonly struct Str
 	/// <summary>enumerate data, add each to string maker with the separator;
 	/// no separator after tail data</summary>
 	public static Str operator +(Str s, (char sep, IEnumerable s) d) => s.Multi(d.s, d.sep, false);
+
+	public void Clear() => s.Clear();
 }
 public static partial class Util
 {
