@@ -128,13 +128,14 @@ public partial class SerMaker<K, N>
 		foreach (var (_, x) in firstAs.Each()) {
 			var a = alts[x];
 			var fs = firstAs[x] = new(a.size + 1);
+			fs.Span.Fill((default, new()));
 			fs.tail.empty = true;
 			for (var want = a.to; want > 1; want--)
 				if (a[want].K(out var kx, out var nx))
 					fs[want] = (false, KordxS.One(keys.via, kx));
 				else {
 					var (e, f) = firsts[nx];
-					fs[want] = !e ? (e, f) : (fs[want + 1].empty, f.NewOr(fs[want + 1].first, true));
+					fs[want] = !e ? (e, f) : (fs[want + 1].empty, f.NewOr(fs[want + 1].first));
 				}
 		}
 	}
@@ -155,13 +156,13 @@ public partial class SerMaker<K, N>
 	}
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0079:Remove unnecessary suppression")]
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2231:Overload operator equals")]
-	public struct Clash
+	public struct Clash()
 	{
 		internal Formx shift; // shift to form index if shifts not null
-		public AltxS redus; // alt index, no reduce: null
-		public AltxS shifts; // alt index, no shift: null
+		public AltxS redus = new(); // alt index, no reduce: null
+		public AltxS shifts = new(); // alt index, no shift: null
 		public override readonly int GetHashCode() =>
-			HashCode.Combine(shifts.GetHashCode(), redus.GetHashCode());
+			HashCode.Combine(redus.GetHashCode(), shifts.GetHashCode());
 		public override readonly bool Equals(object o) =>
 			o is Clash c && redus.Same(c.redus) && shifts.Same(c.shifts);
 	}
@@ -204,6 +205,7 @@ public partial class SerMaker<K, N>
 			index = forms.via, Is = Is, clashs = new(keys.size),
 			goNs = new(names.size), goKs = new(keys.size),
 		};
+		F.clashs.Span.Fill(new());
 		forms.Ad(F);
 		return F.index;
 	}
@@ -218,7 +220,7 @@ public partial class SerMaker<K, N>
 				return;
 			var (e, f) = firstAs[a.index][want + 1];
 			foreach (var A in prods[nx])
-				if (AddItem(Is, A, Conx.l, f, e ? heads : default, clo + 1) is var y && y > Itemx.Z)
+				if (AddItem(Is, A, Conx.l, f, e ? heads : new(), clo + 1) is var y && y > Itemx.Z)
 					addHeads.Ad(y);
 		}
 		for (var x = Itemx.l; x <= Is.to + addHeads.to; x++)
@@ -237,7 +239,7 @@ public partial class SerMaker<K, N>
 				Items js = [];
 				foreach (var (A, W, heads, _) in f.Is) {
 					if (W < A.via && A[W].Equals(a[want]))
-						AddItem(js, A, W + 1, heads, default, 1);
+						AddItem(js, A, W + 1, heads, new(), 1);
 				}
 				addGos.Add(a[want], go = AddForm(Closure(js)));
 			}
@@ -257,7 +259,7 @@ public partial class SerMaker<K, N>
 		if (forms.any)
 			return;
 		Items init = [];
-		AddItem(init, alts.head, Conx.l, KordxS.One(keys.via, Kordx.l), default, 1);
+		AddItem(init, alts.head, Conx.l, KordxS.One(keys.via, Kordx.l), new(), 1);
 		AddForm(Closure(init));
 		foreach (var (f, x) in forms.Each()) {
 			if (x >= 32767) throw new("too many forms");
@@ -402,9 +404,9 @@ public partial class SerMaker<K, N>
 				es.Ad(e);
 			if (es.size > ErrZ) break;
 		}
-		StrMake err = new();
+		Str err = new();
 		foreach (var (e, x) in es.Each())
-			err += x > ErrZ ? ErrEtc : err - ErrMore + err.F(Err, e.a, e.b, e.c);
+			_ = x > ErrZ ? err + ErrEtc : err - ErrMore + err.F(Err, e.a, e.b, e.c);
 		if (err.size > 0)
 			F.err = err;
 		else if (accept)
@@ -497,7 +499,7 @@ public partial class SerMaker<K, N>
 		foreach (var a in alts)
 			foreach (var (c, x) in a.Each())
 				a[x] = c.K(out _) ? new(Key(c.k), c.k) : new(Name(c.n), c.n);
-		firsts = new(names.size);
+		(firsts = new(names.size)).Span.Fill((default, new()));
 		(firstAs = new(alts.size)).Span.Fill(new());
 	}
 }

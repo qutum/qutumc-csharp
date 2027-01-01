@@ -5,7 +5,7 @@
 // http://qutum.com  http://qutum.cn
 //
 // synter.stack
-[assembly: DebuggerTypeProxy(typeof(Dumper.Stack), Target = typeof((SerForm, int, object)))] // TODO X<L>
+[assembly: DebuggerTypeProxy(typeof(IDE.Stack), Target = typeof((SerForm, int, object)))] // TODO X<L>
 
 namespace qutum.parser;
 
@@ -45,25 +45,25 @@ public partial struct XX<A, B>
 {
 }
 
-public static partial class Dumper
+public static partial class IDE
 {
 	[DebuggerDisplay("{d,nq}")]
-	public struct Str
+	public struct S
 	{
 		[DebuggerBrowsable(DebuggerBrowsableState.Never)]
 		public string d;
 		public override readonly string ToString() => d;
-		public static implicit operator string(Str d) => d.d;
-		public static explicit operator Str(string d) => new() { d = d };
+		public static implicit operator string(S d) => d.d;
+		public static explicit operator S(string d) => new() { d = d };
 	}
 }
 
 public partial struct Lexi<K>
 {
-	public readonly string Dump(Func<object, string> dumpValue) =>
-		new StrMake(out var s) + key
+	public readonly string Dump(Func<object, string> dumpInfo) =>
+		Str.S(out var s) + key
 		+ (err < 0 ? "!" : err > 0 ? "?" : info != null ? "=" : "")
-		+ (info != null ? s + (dumpValue?.Invoke(info) ?? info.ToString()) : s);
+		+ (info != null ? s + (dumpInfo?.Invoke(info) ?? info.ToString()) : s);
 
 	public override readonly string ToString() => Dump(null);
 }
@@ -75,8 +75,8 @@ partial class LerUnit<K>
 
 public partial class Lexier<K>
 {
-	public string Dump(Func<object, string> dumpLexValue)
-		=> string.Join(" ", lexs.Select(l => l.Dump(dumpLexValue)));
+	public string Dump(Func<object, string> dumpLexInfo)
+		=> Str._ + (' ', lexs.Select(l => l.Dump(dumpLexInfo)));
 }
 
 public partial class LexGram<K>
@@ -113,7 +113,7 @@ public partial class LerMaker<K>
 	{
 		using var env = EnvWriter.Use();
 		if ((ux == units.on) is var all && all)
-			dumped.Use(units.via);
+			dumped = new BitSet<Unitx>().Use(units.via);
 		dumped.Yes(ux);
 		var u = units[ux];
 		if (u.x == units.on)
@@ -123,13 +123,13 @@ public partial class LerMaker<K>
 			)}:{u.go} < {pre}");
 		if (u.next == null)
 			return;
-		foreach (var n in u.next.Where(n => n.yes).Distinct()) {
-			var s = u.next.Each().Where(N => N.d == n).Select(n => ByteSet.Esc((byte)n.x));
+		foreach (var next in u.next.Where(n => n.yes).Distinct()) {
+			var s = u.next.Each().Where(d => d.d == next).Select(d => ByteSet.Esc((byte)d.x));
 			using var _ = EnvWriter.Indent("  ");
-			if (n == u.x)
-				env.WriteLine($"dup < {string.Join(' ', s)}");
+			if (next == u.x)
+				env.WriteLine(Str._ + "dup < " + (' ', s));
 			else
-				Dumper(n, string.Join(' ', s), dumped);
+				Dumper(next, Str._ + (' ', s), dumped);
 		}
 		if (all)
 			foreach (var no in units)
@@ -169,7 +169,7 @@ public partial class Tree<T>
 public partial class Synt<N, T, L>
 {
 	public object dump;
-	public string Dump(StrMake s, Func<Synt<N, T, L>, object> dumpInfoSynt) =>
+	public string Dump(Str s, Func<Synt<N, T, L>, object> dumpInfoSynt) =>
 		s.Use() + j.on + ':' + j.to
 		+ (err > 0 ? "!!" : err < 0 ? "!" : "")
 		+ (info is Synt<N, T, L> or null ? s : s + ' ' + info) + " : " + (dump ?? name)
@@ -186,7 +186,7 @@ public partial class SerAlt<N>
 			: dump is Func<object, string> dd ? dump = dd(this)
 			: dump?.ToString() ?? label ?? name + " alt");
 }
-[DebuggerTypeProxy(typeof(Dumper.Form))]
+[DebuggerTypeProxy(typeof(IDE.Form))]
 public partial class SerForm
 {
 	public object dump;
@@ -195,25 +195,25 @@ public partial class SerForm
 			: dump is Func<object, string> dd ? dump = dd(this)
 			: dump?.ToString() ?? base.ToString());
 }
-public static partial class Dumper
+public static partial class IDE
 {
 	public struct Form
 	{
 		[DebuggerBrowsable(DebuggerBrowsableState.Never)]
 		public string dump;
 		[DebuggerBrowsable(DebuggerBrowsableState.RootHidden)]
-		public Str[] s;
-		public Str err;
+		public S[] s;
+		public S err;
 
 		public Form(SerForm f)
 		{
 			if (f.dump is Form d)
 				(dump, s) = (d.dump, d.s);
 			else // DebuggerDisplay stupidly ignored for DebuggerTypeProxy
-				(_, _, _) = (s = [.. f.ToString().Split('\n').Select(s => (Str)s)],
+				(_, _, _) = (s = [.. f.ToString().Split('\n').Select(s => (S)s)],
 					dump = $"form {f.index} size {s?.Length}",
 					f.dump = this);
-			err = (Str)f.err;
+			err = (S)f.err;
 		}
 		public override readonly string ToString() => dump;
 	}
@@ -245,7 +245,7 @@ public partial class Synter<K, L, N, T, Ler>
 		if (d is Kord key) return key == default ? "eor" : ByteSet.Esc(key);
 		if (d is Nord name) return ByteSet.Esc((char)name);
 		if (d is SerForm f) {
-			StrMake s = new(); Altx r;
+			Str s = new(); Altx r;
 			if (dumps != Dumps)
 				s += dumps(d);
 			if (f.other.yes)
@@ -260,12 +260,12 @@ public partial class Synter<K, L, N, T, Ler>
 			return s;
 		}
 		if (dump > 0 && d is T t) {
-			StrMake s = default;
-			if (t.j.on >= 0 && t.dump is not Dumper.Str && dump >= 2) {
+			Str s = default;
+			if (t.j.on >= 0 && t.dump is not IDE.S && dump >= 2) {
 				_ = s.Use() + (t.dump ?? t.name.ToString()) + " :";
 				foreach (var lex in ler.Lexs.Jot(t.j))
 					_ = s + ' ' + lex;
-				t.dump = (Dumper.Str)(string)s;
+				t.dump = (IDE.S)(string)s;
 				s.s.Clear();
 			}
 			if ((ler as LerLine<byte, Lexi<K>>)?.LineCol((Jot<X<Lexi<K>>>)(object)t.j) is var (lco, lct, _))
@@ -282,7 +282,7 @@ public partial class SynGram<K, N>
 	{
 		public override string ToString()
 		{
-			var s = new StrMake() + name + " =";
+			var s = Str._ + name + " =";
 			foreach (var con in this)
 				s = s + ' ' + Dumps(con);
 			return s + "  "
@@ -305,18 +305,15 @@ public partial class SynGram<K, N>
 
 	public static string Dumps(object d)
 	{
-		StrMake s = default;
 		if (d is Con con)
-			d = con.K(out var _) ? con.k : con.n;
+			return con.K(out var _) ? con.k.ToString() : con.n.ToString();
 		if (d is K key)
 			return key.Equals(default(K)) ? "eor" : ByteSet.Esc(key);
-		if (d is (IEnumerable<K> keys2, StrMake s2))
-			(d, s) = (keys2, s2);
 		if (d is IEnumerable<K> keys) {
-			s.Use(out var New);
+			Str s = new();
 			foreach (var k in keys)
 				s = s - ' ' + (k.Equals(default(K)) ? "eor" : ByteSet.Esc(k));
-			return New ? s : null;
+			return s;
 		}
 		return d.ToString();
 	}
@@ -329,9 +326,9 @@ public partial class SerMaker<K, N>
 	public string Dumps(object d)
 	{
 		if (d is SerForm f) {
-			StrMake s = new();
+			Str s = new();
 			foreach (var (a, want, heads, clo) in forms[f.index].Is)
-				_ = s - '\n' + want + "_ " + a + "  " + Dumps((KeySet(heads), s)) + "  :" + clo;
+				_ = s - '\n' + want + "_ " + a + "  " + SynGram<K, N>.Dumps(KeySet(heads)) + "  :" + clo;
 			return s;
 		}
 		return SynGram<K, N>.Dumps(d);

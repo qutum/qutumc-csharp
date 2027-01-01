@@ -181,15 +181,14 @@ public partial class LerWad<K, R> :
 }
 
 /// <summary>1 based line and column, column is index of read inside line</summary>
-public readonly struct LineCol<R, C> :
+public readonly struct LineCol<R, C>(X<R> readx, int line, X<C> col) :
 	IUnaryPlusOperators<LineCol<R, C>, int>, IAdditionOperators<LineCol<R, C>, int, LineCol<R, C>>
 {
 	/// <summary>index of read</summary>
-	public readonly X<R> readx;
-	public readonly int line;
-	public readonly X<C> col;
+	public readonly X<R> readx = readx;
+	public readonly int line = line;
+	public readonly X<C> col = col;
 
-	public LineCol(X<R> readx, int line, X<C> col) { this.readx = readx; this.line = line; this.col = col; }
 	public static int operator +(LineCol<R, C> x) => +x.readx;
 	public static LineCol<R, C> operator +(LineCol<R, C> a, int b) => new(a.readx + b, a.line, a.col + b);
 	public LineCol<R2, C> New<R2>(X<R2> readx) => new(default(X<R2>) + +readx, line, col);

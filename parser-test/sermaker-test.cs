@@ -29,7 +29,7 @@ public class TestSerMaker : IDisposable
 	static void Eq((bool empty, IEnumerable<char> first) test, bool empty, string first)
 	{
 		AreEqual(empty, test.empty);
-		AreEqual(first, string.Join(" ", test.first.Order()));
+		AreEqual(first, string.Join(' ', test.first.Order()));
 	}
 
 	void ClashEq(params ReadOnlySpan<(HashSet<char>, int[] redus, int[] shifts)> aims)
@@ -40,7 +40,7 @@ public class TestSerMaker : IDisposable
 		foreach (var (keys, redus, shifts) in aims) {
 			IsTrue(tests.TryGetValue(new() {
 				redus = new AltxS().Use(via).Or(redus.Select(a => (Altx)(a ^ a >> 31))),
-				shifts = shifts == null ? default
+				shifts = shifts == null ? new()
 					: new AltxS().Use(via).Or(shifts.Select(a => (Altx)(a ^ a >> 31))),
 			}, out var t));
 			IsTrue(keys.SetEquals(mer.KeySet(t.keys)));

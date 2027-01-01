@@ -6,7 +6,7 @@
 //
 namespace qutum.syntax;
 
-public static partial class Dumper
+public static partial class Dumpy
 {
 	public static K Lek(Kord o)
 	{
@@ -29,17 +29,15 @@ public partial class Lexier
 	{
 		if (dump)
 			using (var env = EnvWriter.Use())
-				env.WriteLine($"{nameof(LerEach)}: {string.Join(" ",
-					E.lexs.Select(t => t.Dump(null)))}");
-		return string.Join(" ",
+				env.WriteLine(Str._ + nameof(LerEach) + ": " + (' ', E.lexs.Select(t => t.Dump(null))));
+		return Str._ + (' ',
 			(!all ? (IEnumerable<Lexi>)lexs.Jot((Lexix.l, to)) :
-				(errs ?? []).Concat(lexs.Jot((Lexix.l, lexs.to))).Concat(blanks ?? []).OrderBy(l => l.j.on))
-			.Select(l => l.Dump(hex ? DumpsHex : Dumps)).ToArray());
+				(errs ?? []).Concat(lexs.Jot((Lexix.l, lexs.to))).Concat(blanks ?? []).OrderBy(l => l.j.on)
+			).Select(l => l.Dump(hex ? DumpsHex : Dumps)));
 	}
 
 	public static string Dumps(object d)
-		=> d is IEnumerable<object> s ? string.Join(',', s) + ","
-			: d?.ToString() ?? "";
+		=> d is IEnumerable<object> s ? Str._ + (',', s) + ',' : d?.ToString() ?? ""; // IEnumerable<char> is not <object>
 
 	public static string DumpsHex(object d)
 	{
@@ -49,7 +47,7 @@ public partial class Lexier
 		if (b == 0) return "0p0";
 		if (b == 1 << 31) return "-0p0";
 		var sub = (b & 0x7f800000) == 0;
-		return new StrMake() + (b < 0 ? "-" : "") + (sub ? "0." : "1.") +
+		return Str._ + (b < 0 ? "-" : "") + (sub ? "0." : "1.") +
 			(b << 1 & 0xFFffff).ToString("x6") + 'p' + (sbyte)(sub ? -126 : (byte)(b >> 23) - 127);
 	}
 }
@@ -65,7 +63,7 @@ public partial class Synter
 
 	public override string Dumps(object d)
 	{
-		if (d is Kord k && k != default) return Dumper.Lek(k).ToString();
+		if (d is Kord k && k != default) return Dumpy.Lek(k).ToString();
 		if (d is Nord n) return ((Syn)n).ToString();
 		return base.Dumps(d);
 	}

@@ -194,7 +194,6 @@ public interface IArr<X, D, On> : IRead<X, D, On>
 
 /// <summary>read array jot at typed index; use 'ref this' to change the jot;
 /// X: typed index or int; On: which based</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
 public partial struct Read<X, D, On> : IRead<X, D, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
@@ -261,7 +260,6 @@ public partial struct Read<X, D, On> : IRead<X, D, On>
 
 /// <summary>read write array jot at typed index; use 'ref this' to change the jot;
 /// X: typed index or int; On: which based</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
 public partial struct Arr<X, D, On> : IArr<X, D, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
@@ -380,7 +378,6 @@ public partial struct Arr<X, D, On> : IArr<X, D, On>
 
 /// <summary>read write array jot at typed index; limited size of tails; use 'ref this' to change the jot;
 /// X: typed index or int; On: which based</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE1006:Naming Styles")]
 public partial struct Buf<X, D, On> : IArr<X, D, On>
 	where X : IUnaryPlusOperators<X, int>, IAdditionOperators<X, int, X> where On : Const
 {
@@ -430,7 +427,7 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 
 	/// <returns>no rolling: true, jot 1 [on &amp; bufSize-1, to &amp; bufSize-1], jot 2 [0,0);<br/>
 	/// rolling: false, jot 1 [on &amp; bufSize-1, bufSize-1], jot 2 [0, (t &amp; bufSize-1)+1]</returns>
-	readonly bool split(out (int o1, int z1, int o2, int z2) x)
+	readonly bool Split(out (int o1, int z1, int o2, int z2) x)
 	{
 		if (nil) return true._(x = default);
 		int o = +j.on & s.Length - 1, t = +j.to & s.Length - 1; // (via & mask) may != (to & mask) + 1
@@ -439,7 +436,7 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 	}
 	public readonly ReadOnlySpan<D> Span {
 		get {
-			if (split(out var x)) return new(s, x.o1, x.z1);
+			if (Split(out var x)) return new(s, x.o1, x.z1);
 			Span<D> S = new D[+j.size];
 			new Span<D>(s, x.o1, x.z1).CopyTo(S); new Span<D>(s, x.o2, x.z2).CopyTo(S[x.z1..]);
 			return S;
@@ -448,7 +445,7 @@ public partial struct Buf<X, D, On> : IArr<X, D, On>
 	/// <summary>copy this into another span</summary>
 	public readonly void CopyTo(Span<D> S)
 	{
-		split(out var x);
+		Split(out var x);
 		new Span<D>(s, x.o1, x.z1).CopyTo(S); new Span<D>(s, x.o2, x.z2).CopyTo(S[x.z1..]);
 	}
 

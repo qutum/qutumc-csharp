@@ -156,8 +156,10 @@ public static partial class Util
 		public IEnumerable<D?> May()
 		{
 			var S = s.GetEnumerator();
-			if (!S.MoveNext()) { yield return null; yield break; }
-			do yield return S.Current; while (S.MoveNext());
+			if (S.MoveNext())
+				do yield return S.Current;
+				while (S.MoveNext());
+			else yield return null;
 		}
 		/// <returns>head of data passed check, or null if no data passed</returns>
 		public D? Head(Func<D, bool> If)
@@ -429,105 +431,78 @@ public struct BitSet<X>() : IJot<X>, IEnum<X>
 		=> bits.Length == 0 ? HashCode.Combine(0) : HashCode.Combine(bits[0], bits[^1]);
 }
 
-public readonly struct StrMake
+/// <summary>string maker</summary>
+public readonly struct Str
 {
 	internal readonly StringBuilder s;
+	/// <summary>string length</summary>
+	public int size => s.Length;
+	public override string ToString() => s.ToString();
 
-	public StrMake() => s = new();
-	public StrMake(out StrMake s) : this() => s = this;
-	public static implicit operator StrMake(string s) => new StrMake() + s;
-	public static implicit operator string(StrMake s) => s.ToString();
+	public Str() => s = new();
+	/// <summary>new string maker</summary>
+	public static Str _ => new();
+	/// <summary>new string maker and out it</summary>
+	public static Str S(out Str s) => s = new();
+	public static implicit operator Str(string d) => _ + d;
+	public static implicit operator string(Str s) => s.ToString();
 
-	public static StrMake operator +(StrMake s, object d)
+	/// <summary>add d to string maker</summary>
+	public static Str operator +(Str s, object d)
 	{
-		if (d is not StrMake m) s.s.Append(d);
+		if (d is not Str m) s.s.Append(d);
 		else if (m.s != s.s) s.s.Append(m.s);
 		return s;
 	}
-	public static StrMake operator -(StrMake s, object d) => s.s.Length > 0 ? s + d : s;
-	public StrMake F(string format, params ReadOnlySpan<object> args)
+	/// <summary>add d to not empty string maker, such as separator</summary>
+	public static Str operator -(Str s, object d) => s.s.Length > 0 ? s + d : s;
+	/// <summary>add formatted data to string maker</summary>
+	public Str F(string format, params ReadOnlySpan<object> args)
 	{
 		s.AppendFormat(format, args); return this;
 	}
-
-	public int size => s.Length;
-	public override string ToString() => s.ToString();
+	/// <summary>enumerate data, add each to string maker with the separator;
+	/// tail: add separator after tail data</summary>
+	Str Multi(IEnumerable ds, char sep, bool tail)
+	{
+		var S = ds.GetEnumerator();
+		if (!S.MoveNext()) return this;
+		s.Append(S.Current);
+		while (S.MoveNext()) s.Append(sep).Append(S.Current);
+		if (tail) s.Append(sep);
+		return this;
+	}
+	/// <summary>enumerate data, add each to string maker with the separator;
+	/// separator after tail data</summary>
+	public static Str operator +(Str s, (IEnumerable s, char sep) d) => s.Multi(d.s, d.sep, true);
+	/// <summary>enumerate data, add each to string maker with the separator;
+	/// no separator after tail data</summary>
+	public static Str operator +(Str s, (char sep, IEnumerable s) d) => s.Multi(d.s, d.sep, false);
 }
 public static partial class Util
 {
-	public static StrMake Use(ref this StrMake s) => s = s.s == null ? new() : s;
-	public static StrMake Use(ref this StrMake s, out bool New) => s = (New = s.s == null) ? new() : s;
+	/// <summary>new string maker as s if s is only default; 'ref this'</summary>
+	public static Str Use(ref this Str s) => s = s.s == null ? new() : s;
 }
 
-public class EnvWriter : IndWriter, IDisposable
+/// <summary>text writer with indents, support eol \n and \r\n</summary>
+public class IndWriter(TextWriter write) : StringWriter, IDisposable
 {
-	protected EnvWriter() : base(null) { }
-
-	static readonly EnvWriter env = new();
-	bool pressKey;
-
-	public static EnvWriter Use(bool pressKey)
-	{
-		env.pressKey = pressKey;
-		return Use();
-	}
-	public new static EnvWriter Use()
-	{
-		if (env.output == null) {
-			Console.OutputEncoding = new UTF8Encoding(false, false);
-			env.output = Console.Out;
-			Console.SetOut(env);
-		}
-		return (EnvWriter)((IndWriter)env).Use();
-	}
-
-	protected override void Dispose(bool _)
-	{
-		if (output != null && indents.nil) {
-			Console.SetOut(output);
-			output = null;
-			try {
-				if (pressKey && !Console.IsInputRedirected
-						&& GetConsoleProcessList(procs, 1) == 1) {
-					Write("Press Any Key ... "); Flush();
-					Console.ReadKey(true);
-				}
-			}
-			catch (DllNotFoundException) { }
-		}
-		base.Dispose(true);
-	}
-
-	public new static EnvWriter Indent(string ind = "\t", string ind2 = null)
-		=> (EnvWriter)((IndWriter)env).Indent(ind, ind2);
-
-	protected override void Print(ReadOnlyMemory<char>? s)
-	{
-		base.Print(s);
-		if (Debugger.IsAttached) Debug.Write(s);
-	}
-	protected override void Print() { base.Print(); if (Debugger.IsAttached) Debug.Flush(); }
-
-	[System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0079:Remove unnecessary suppression")]
-	[System.Diagnostics.CodeAnalysis.SuppressMessage("Interoperability", "SYSLIB1054")]
-	[DllImport("kernel32.dll", SetLastError = false)]
-	static extern uint GetConsoleProcessList(uint[] procs, uint n);
-	static readonly uint[] procs = new uint[1];
-}
-
-public class IndWriter(TextWriter output) : StringWriter, IDisposable
-{
-	protected TextWriter output = output;
+	protected TextWriter write = write;
+	/// <summary>indent strings at indent level, [1] outermost; ind for next line, ind2 for more lines</summary>
 	protected Arr<int, (string ind, string ind2), X1> indents = [];
+	/// <summary>current line start, print all indents</summary>
 	protected bool lineStart = true;
 
-	public IndWriter Use() => Indent("");
+	/// <summary>add an innermost indent, one more level;
+	/// if ind2 not null, ind for first line and ind2 for more lines</summary>
 	public IndWriter Indent(string ind = "\t", string ind2 = null)
 	{
-		indents.Ad((ind ?? throw new ArgumentNullException(nameof(ind)), ind2));
+		indents.Ad((ind.ToString(), ind2));
 		return this;
 	}
 
+	/// <summary>drop the innermost indent, one less level</summary>
 	protected override void Dispose(bool _)
 	{
 		if (indents.any)
@@ -540,22 +515,21 @@ public class IndWriter(TextWriter output) : StringWriter, IDisposable
 		foreach (var cs in GetStringBuilder().GetChunks()) {
 			int x = 0, z = 0;
 			while (z >= 0 && x < cs.Length) {
-				z = cs.Span[x..].IndexOfAny('\n', '\r');
+				z = cs.Span[x..].IndexOfAny('\n', '\r'); // content in this chunk before eol
 				if (z != 0) {
-					if (lineStart) {
-						foreach (var i in indents)
-							if (i.ind?.Length > 0)
+					if (lineStart)
+						foreach (var (i, y) in indents.Each()) {
+							if (i.ind.Length > 0)
 								Print(i.ind.AsMemory());
-						foreach (var (i, y) in indents.Each())
 							if (i.ind2 != null)
 								indents[y] = (i.ind2, null);
-					}
-					lineStart = false;
+						}
 					Print(z < 0 ? cs[x..] : cs.Slice(x, z));
+					lineStart = false;
 				}
 				lineStart = z >= 0 && cs.Span[x + z] == '\n';
-				if (lineStart)
-					Print(cs.Slice(x + z, 1));
+				if (lineStart) // skip \r
+					Print("\n".AsMemory());
 				x += z + 1;
 			}
 		}
@@ -563,9 +537,62 @@ public class IndWriter(TextWriter output) : StringWriter, IDisposable
 		GetStringBuilder().Clear();
 	}
 
-	protected virtual void Print(ReadOnlyMemory<char>? s) => output.Write(s);
-	protected virtual void Print() => output.Flush();
+	protected virtual void Print(ReadOnlyMemory<char>? s) => write.Write(s);
+	protected virtual void Print() => write.Flush();
 
+	/// <summary>flush each line</summary>
 	public override void WriteLine() { base.WriteLine(); Flush(); }
+	/// <summary>flush each line</summary>
 	public override void WriteLine(string value) { base.WriteLine(value); Flush(); }
+}
+
+/// <summary>utf text writer to ouside environment with indents</summary>
+public class EnvWriter : IndWriter, IDisposable
+{
+	protected EnvWriter() : base(null)
+	{
+		Console.OutputEncoding = new UTF8Encoding(false, false);
+		write = Console.Out;
+		Console.SetOut(this);
+	}
+	protected override void Dispose(bool _)
+	{
+		base.Dispose(true);
+		if (indents.nil) {
+			Console.SetOut(write);
+			try {
+				if (pressKey && !Console.IsInputRedirected && GetConsoleProcessList(procs, 1) == 1) {
+					Write("Press Any Key ... "); Flush(); // for console but debuger
+					Console.ReadKey(true);
+				}
+			}
+			catch (DllNotFoundException) { }
+			write = null; env = null;
+		}
+	}
+
+	static EnvWriter env;
+	static bool pressKey;
+
+	public static EnvWriter Use() => Indent("");
+	public static EnvWriter Use(bool pressKey) { EnvWriter.pressKey = pressKey; return Use(); }
+	public new static EnvWriter Indent(string ind = "\t", string ind2 = null)
+		=> (EnvWriter)((IndWriter)(env ??= new())).Indent(ind, ind2);
+
+	protected override void Print(ReadOnlyMemory<char>? s)
+	{
+		base.Print(s);
+		if (Debugger.IsAttached) Debug.Write(s);
+	}
+	protected override void Print()
+	{
+		base.Print();
+		if (Debugger.IsAttached) Debug.Flush();
+	}
+
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0079:Remove unnecessary suppression")]
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("Interoperability", "SYSLIB1054")]
+	[DllImport("kernel32.dll", SetLastError = false)]
+	static extern uint GetConsoleProcessList(uint[] procs, uint n);
+	static readonly uint[] procs = new uint[1];
 }
