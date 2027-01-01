@@ -13,8 +13,6 @@ global using System.Numerics;
 global using System.Runtime.InteropServices;
 global using System.Text;
 //
-global using Bytex = qutum.baser.X<byte>;
-global using BytexJ = qutum.baser.Jot<qutum.baser.X<byte>>;
 global using Jot = qutum.baser.Jot<int>;
 
 namespace qutum.baser;

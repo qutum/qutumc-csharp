@@ -4,15 +4,15 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using qutum.baser;
-using qutum.parser;
-using qutum.syntax;
-using System;
+global using Microsoft.VisualStudio.TestTools.UnitTesting;
+global using qutum.baser;
+global using qutum.parser;
+global using qutum.syntax;
+global using System;
+global using System.Linq;
+global using System.Text;
+global using static Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 using System.Diagnostics;
-using System.Linq;
-using System.Text;
-using static Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 
 namespace qutum.test.syntax;
 

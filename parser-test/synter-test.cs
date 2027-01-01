@@ -4,17 +4,7 @@
 // Under the terms of the GNU General Public License version 3
 // http://qutum.com  http://qutum.cn
 //
-global using Altx = qutum.baser.X<qutum.parser.XAlt>;
-global using AltxS = qutum.baser.BitSet<qutum.baser.X<qutum.parser.XAlt>>;
-global using Conx = qutum.baser.X<qutum.parser.XAltCon>;
-global using Formx = qutum.baser.X<qutum.parser.SerForm>;
-global using Jot = qutum.baser.Jot<int>;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using qutum.baser;
-using qutum.parser;
-using System;
 using System.Linq;
-using static Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 
 namespace qutum.test.parser;
 
